@@ -13,6 +13,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Instance unique : relancer NEXUS ramène la fenêtre existante au premier plan.
 - Journaux quotidiens dans le dossier de l'application, conservés 14 jours.
 - Installateur NSIS pour l'utilisateur courant, en français.
+- Règles du cœur, pas encore reliées à l'interface : décision d'exécuter, de confirmer ou de
+  refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
+  et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
 
 ### Security
 - En production, `RUST_LOG` est ignorée et le message d'une panique n'est pas journalisé.
