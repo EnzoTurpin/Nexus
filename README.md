@@ -67,7 +67,8 @@ conservés 14 jours.
 ```text
 .
 ├── crates/
-│   └── nexus-core/   règles métier sans entrée-sortie (horloge injectable pour l'instant)
+│   ├── nexus-core/     règles métier sans entrée-sortie : profils, politique, budget, PIN
+│   └── nexus-storage/  stockage SQLite : registre des profils, une base par profil
 ├── src-tauri/        application de bureau : fenêtre, zone de notification, journaux, commandes IPC
 ├── src/              interface React
 │   ├── constants/    noms des commandes IPC

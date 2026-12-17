@@ -1,0 +1,20 @@
+[package]
+name = "nexus-storage"
+description = "Stockage local de NEXUS : registre des profils et une base SQLite par profil."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+argon2.workspace = true
+jiff.workspace = true
+nexus-core.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

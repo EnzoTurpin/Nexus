@@ -10,8 +10,13 @@ rust-version = "1.94.1"
 publish = false
 
 [workspace.dependencies]
+# Les crates en 0.x sont épinglées à leur version exacte (CLAUDE.md).
+argon2 = "=0.6.0"
 jiff = "1.1.1"
+nexus-core = { path = "crates/nexus-core" }
+rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
 tauri-plugin-single-instance = "2.5.5"
+tempfile = "3.27.0"
 thiserror = "2.0.21"
 tracing = "0.1.45"
 tracing-appender = "0.2.6"

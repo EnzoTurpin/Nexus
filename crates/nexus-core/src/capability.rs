@@ -5,6 +5,8 @@
 //! la vie privée. Un nouveau profil ne consent qu'à la mémoire et à l'organisation ; les autres
 //! capacités s'activent dans ses réglages, protégés par son PIN s'il en a un.
 
+use crate::stored_code::UnknownCode;
+
 /// Domaine d'action d'un outil.
 ///
 /// Chaque valeur numérique est le rang du bit de la capacité dans un [`CapabilitySet`], que la
@@ -39,8 +41,14 @@ impl Capability {
         Self::Input,
     ];
 
+    /// Code stocké : le rang du bit de la capacité, figé.
+    #[must_use]
+    pub const fn code(self) -> u8 {
+        self as u8
+    }
+
     const fn bit(self) -> u8 {
-        1 << (self as u8)
+        1 << self.code()
     }
 }
 
@@ -79,6 +87,28 @@ impl CapabilitySet {
     #[must_use]
     pub const fn without(self, capability: Capability) -> Self {
         Self(self.0 & !capability.bit())
+    }
+
+    /// Bits enregistrés en base.
+    #[must_use]
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Relit des bits enregistrés ; un bit sans capacité connue est refusé.
+    ///
+    /// # Errors
+    ///
+    /// [`UnknownCode`] si un bit ne correspond à aucune capacité.
+    pub fn from_bits(bits: u8) -> Result<Self, UnknownCode> {
+        let known = Capability::ALL
+            .into_iter()
+            .fold(0, |mask, capability| mask | capability.bit());
+        if bits & !known == 0 {
+            Ok(Self(bits))
+        } else {
+            Err(UnknownCode)
+        }
     }
 
     /// Parcourt les capacités consenties, dans l'ordre de [`Capability::ALL`].
@@ -173,7 +203,7 @@ mod tests {
         let set = CapabilitySet::new_profile_default();
 
         // Act
-        let bits = set.0;
+        let bits = set.bits();
 
         // Assert
         assert_eq!(bits, 0b0000_0011);
@@ -185,10 +215,46 @@ mod tests {
         let set = CapabilitySet::empty();
 
         // Act
-        let bits = set.with(Capability::Input).0;
+        let bits = set.with(Capability::Input).bits();
 
         // Assert
         assert_eq!(bits, 0b0100_0000);
+    }
+
+    #[test]
+    fn should_return_bit_rank_when_capability_code_requested() {
+        // Arrange
+        let capability = Capability::Screen;
+
+        // Act
+        let code = capability.code();
+
+        // Assert
+        assert_eq!(code, 5);
+    }
+
+    #[test]
+    fn should_round_trip_when_bits_are_known() {
+        // Arrange
+        let set = CapabilitySet::new_profile_default().with(Capability::Web);
+
+        // Act
+        let restored = CapabilitySet::from_bits(set.bits());
+
+        // Assert
+        assert_eq!(restored, Ok(set));
+    }
+
+    #[test]
+    fn should_reject_bits_when_unknown_bit_set() {
+        // Arrange
+        let bits = 0b1000_0000;
+
+        // Act
+        let set = CapabilitySet::from_bits(bits);
+
+        // Assert
+        assert_eq!(set, Err(UnknownCode));
     }
 
     #[test]

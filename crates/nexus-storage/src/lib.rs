@@ -1,0 +1,22 @@
+//! Stockage local de NEXUS (ADR-0006, ADR-0013).
+//!
+//! Un registre commun des profils, `profiles.sqlite`, et une base SQLite par profil. L'API est
+//! synchrone : l'appelant l'exécute hors du fil de l'interface (`spawn_blocking`). Les instants
+//! sont fournis par l'appelant, qui lit son horloge injectée.
+
+mod connection;
+mod convert;
+mod error;
+mod fts;
+mod paths;
+mod pin_hash;
+mod profile_store;
+mod registry;
+
+pub use error::StorageError;
+pub use profile_store::{
+    ActionOutcome, AuditEntry, Configuration, ConversationId, Memory, MemoryId, MessageKind,
+    NewCompaction, NewMessage, ProfileStore, RequestContext, Role, Seq, StoredMessage, UsageRecord,
+    UserResponse,
+};
+pub use registry::{PinCheck, PinReset, ProfileRegistry, UnlockedProfile};

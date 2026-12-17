@@ -1,0 +1,46 @@
+//! Erreurs du stockage.
+//!
+//! Aucune variante ne porte de contenu : ni message, ni souvenir, ni PIN.
+
+use nexus_core::PinFormatError;
+
+/// Échec d'une opération de stockage.
+#[derive(Debug, thiserror::Error)]
+pub enum StorageError {
+    // Erreurs métier : attendues, présentées à l'utilisateur.
+    #[error("profil introuvable")]
+    ProfileNotFound,
+    #[error("profil déjà existant")]
+    ProfileAlreadyExists,
+    #[error("réglages d'un autre profil que celui déverrouillé")]
+    ProfileMismatch,
+    #[error("PIN invalide")]
+    InvalidPin(#[from] PinFormatError),
+    #[error("une conversation est déjà ouverte")]
+    ConversationAlreadyOpen,
+    #[error("conversation absente ou archivée")]
+    ConversationNotOpen,
+    #[error("compaction incohérente avec l'historique")]
+    InvalidCompaction,
+    #[error("changement de configuration sans compaction complète")]
+    ConfigurationRequiresFullCompaction,
+    #[error("souvenir introuvable")]
+    MemoryNotFound,
+    #[error("souvenir vide")]
+    EmptyMemory,
+    #[error("base créée par une version plus récente de NEXUS")]
+    SchemaTooNew,
+    // Erreurs système : inattendues.
+    #[error("erreur SQLite")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("accès au dossier de données impossible")]
+    Io(#[from] std::io::Error),
+    #[error("hachage du PIN impossible")]
+    PinHash(#[source] argon2::password_hash::Error),
+    #[error("mode WAL indisponible pour cette base")]
+    WalUnavailable,
+    #[error("valeur stockée invalide")]
+    CorruptValue,
+    #[error("valeur hors des limites de la base")]
+    OutOfRange,
+}

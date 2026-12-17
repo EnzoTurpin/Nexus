@@ -38,6 +38,12 @@ impl BillingMonth {
     pub const fn month(self) -> i8 {
         self.month
     }
+
+    /// Clé enregistrée en base : `AAAAMM`, par exemple 202612.
+    #[must_use]
+    pub fn as_key(self) -> i32 {
+        i32::from(self.year) * 100 + i32::from(self.month)
+    }
 }
 
 #[cfg(test)]
@@ -108,6 +114,30 @@ mod tests {
 
         // Assert
         assert!(ordered);
+    }
+
+    #[test]
+    fn should_encode_key_as_yyyymm_when_month_is_december() {
+        // Arrange
+        let month = month_of("2026-12-15T12:00:00Z");
+
+        // Act
+        let key = month.as_key();
+
+        // Assert
+        assert_eq!(key, 202_612);
+    }
+
+    #[test]
+    fn should_pad_month_when_key_is_january() {
+        // Arrange
+        let month = month_of("2027-01-15T12:00:00Z");
+
+        // Act
+        let key = month.as_key();
+
+        // Assert
+        assert_eq!(key, 202_701);
     }
 
     #[test]
