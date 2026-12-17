@@ -1,7 +1,7 @@
 # ADR-0001 : Workspace Cargo, Tauri 2 et React/TypeScript
 
 **Date** : 2026-12-16  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 

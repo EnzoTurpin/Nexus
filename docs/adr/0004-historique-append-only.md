@@ -1,7 +1,7 @@
 # ADR-0004 : Historique des conversations en ajout seul
 
 **Date** : 2026-12-16  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 

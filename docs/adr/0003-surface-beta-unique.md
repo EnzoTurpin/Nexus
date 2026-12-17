@@ -1,7 +1,7 @@
 # ADR-0003 : Une seule surface d'API, la surface bêta
 
 **Date** : 2026-12-16  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 

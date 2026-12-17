@@ -5,7 +5,7 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 
 | Phase | Contenu | Statut |
 |---|---|---|
-| 0 | Fondations | en cours |
+| 0 | Fondations | terminée |
 | 1 | Cerveau, chat, profils, mémoire | à venir |
 | 2 | Notes, tâches et rappels ; fichiers ; lancement d'applications | à venir |
 | 3 | Voix locale | à venir |
@@ -17,7 +17,7 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 - Workspace Cargo, crate `nexus-core` (horloge injectable), application Tauri 2 avec interface React.
 - Fenêtre principale, icône dans la zone de notification, instance unique, journaux quotidiens.
 - Outillage : lint, formatage, tests et couverture côté Rust et TypeScript, `cargo deny`, CI GitHub Actions.
-- Documentation : README, CHANGELOG, ADR 0001 à 0009, addendum Rust de CLAUDE.md, sous-agents.
+- Documentation : README, CHANGELOG, ADR 0001 à 0010, addendum Rust de CLAUDE.md, sous-agents.
 
 Critères de fin : tous les contrôles au vert ; `npm run app:dev` ouvre la fenêtre, qui affiche la
 version lue par IPC ; l'icône de notification et son menu fonctionnent ; un second lancement ramène
@@ -47,16 +47,22 @@ produit l'installateur NSIS.
 
 ## Questions ouvertes
 
+Tranchées le 2026-12-17 :
+
+- **Confidentialité entre profils** : séparation logique et PIN facultatif, sans chiffrement des
+  bases ([ADR-0007](adr/0007-profils.md), [ADR-0010](adr/0010-modele-de-menace.md)).
+- **Mode autonome** : les actions sensibles et critiques sont toujours confirmées ; deux niveaux
+  d'autonomie, prudent et libre ([ADR-0009](adr/0009-politique-de-securite.md)).
+- **Dépôt** : GitHub privé, `EnzoTurpin/Nexus`.
+
 À trancher avant la phase 1 :
 
-1. **Confidentialité entre profils** : Maman doit-elle être incapable de lire les données de
-   Melvyn ? Si oui : chiffrement SQLCipher avec une clé dérivée du PIN, ou comptes Windows séparés.
-2. **Contrôle du PC** : il voit toute la session, fenêtres de l'autre profil comprises. L'accepter,
+1. **Contrôle du PC** : il voit toute la session, fenêtres de l'autre profil comprises. L'accepter,
    ou le réserver à un profil ?
-3. **Budget** : plafond mensuel par profil ? modèle plus léger pour les tâches de fond ?
-4. **Consentement** : conversations et captures partent chez Anthropic. Quel accord recueillir,
+2. **Budget** : plafond mensuel par profil ? modèle plus léger pour les tâches de fond ?
+3. **Consentement** : conversations et captures partent chez Anthropic. Quel accord recueillir,
    et pour quel profil ?
-5. **Durée d'une conversation** : une par session, ou une nouvelle après une période d'inactivité ?
-6. **Projet** : préfixe des tickets, dépôt GitHub privé (les minutes de CI Windows y sont payantes).
+4. **Durée d'une conversation** : une par session, ou une nouvelle après une période d'inactivité ?
+5. **Projet** : préfixe des tickets.
 
 Pour plus tard : micro toujours ouvert pour le mot d'éveil, ou appui pour parler (phase 3) ?

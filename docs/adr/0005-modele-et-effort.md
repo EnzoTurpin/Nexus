@@ -1,7 +1,7 @@
 # ADR-0005 : Modèle et effort
 
 **Date** : 2026-12-16  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
