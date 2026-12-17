@@ -6,7 +6,7 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 | Phase | Contenu | Statut |
 |---|---|---|
 | 0 | Fondations | terminée |
-| 1 | Cerveau, chat, profils, mémoire | à venir |
+| 1 | Cerveau, chat, profils, mémoire | en cours |
 | 2 | Notes, tâches et rappels ; fichiers ; lancement d'applications | à venir |
 | 3 | Voix locale | à venir |
 | 4 | Vision de l'écran et contrôle du PC | à venir |

@@ -3,6 +3,23 @@
 //! Cette crate ne fait aucune entrée-sortie : ses règles se testent en quelques millisecondes,
 //! sans réseau, disque ni Windows.
 
+pub mod billing_month;
+pub mod budget;
+pub mod capability;
 pub mod clock;
+pub mod pin_lockout;
+pub mod policy;
+pub mod profile;
+pub mod profile_id;
 
+pub use billing_month::BillingMonth;
+pub use budget::{BUDGET_ALERT_PERCENT, BudgetStatus, MicroUsd, budget_status};
+pub use capability::{Capability, CapabilitySet};
 pub use clock::{Clock, FixedClock, SystemClock};
+pub use pin_lockout::{
+    PIN_BASE_DELAY, PIN_FREE_ATTEMPTS, PIN_MAX_DELAY, PinAttempt, PinFailures, pin_attempt,
+    pin_lockout_delay,
+};
+pub use policy::{Autonomy, Decision, RiskLevel, decide};
+pub use profile::{DisplayName, DisplayNameError, Profile};
+pub use profile_id::{ProfileId, ProfileIdError};

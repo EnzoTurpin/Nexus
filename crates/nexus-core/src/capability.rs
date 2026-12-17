@@ -1,0 +1,205 @@
+//! Capacités : les domaines où un profil autorise NEXUS à agir.
+//!
+//! Chaque outil appartient à une capacité. Une capacité que le profil n'a pas consentie est
+//! refusée, même pour une simple lecture : une capture d'écran ne change rien au PC, mais touche à
+//! la vie privée. Un nouveau profil ne consent qu'à la mémoire et à l'organisation ; les autres
+//! capacités s'activent dans ses réglages, protégés par son PIN s'il en a un.
+
+/// Domaine d'action d'un outil.
+///
+/// Chaque valeur numérique est le rang du bit de la capacité dans un [`CapabilitySet`], que la
+/// base enregistre : ces valeurs ne changent jamais, une nouvelle capacité prend la suivante.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Capability {
+    /// Mémoire à long terme du profil.
+    Memory = 0,
+    /// Notes, tâches et rappels.
+    Organization = 1,
+    /// Fichiers des dossiers autorisés.
+    Files = 2,
+    /// Lancement et pilotage d'applications.
+    Applications = 3,
+    /// Recherche et lecture de pages web.
+    Web = 4,
+    /// Captures et lecture de l'écran.
+    Screen = 5,
+    /// Clavier et souris.
+    Input = 6,
+}
+
+impl Capability {
+    /// Toutes les capacités, dans l'ordre de déclaration.
+    pub const ALL: [Self; 7] = [
+        Self::Memory,
+        Self::Organization,
+        Self::Files,
+        Self::Applications,
+        Self::Web,
+        Self::Screen,
+        Self::Input,
+    ];
+
+    const fn bit(self) -> u8 {
+        1 << (self as u8)
+    }
+}
+
+/// Ensemble de capacités consenties par un profil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct CapabilitySet(u8);
+
+impl CapabilitySet {
+    /// Ensemble vide : aucune capacité consentie.
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self(0)
+    }
+
+    /// Consentement d'un nouveau profil : mémoire et organisation.
+    #[must_use]
+    pub const fn new_profile_default() -> Self {
+        Self::empty()
+            .with(Capability::Memory)
+            .with(Capability::Organization)
+    }
+
+    /// Indique si `capability` est consentie.
+    #[must_use]
+    pub const fn contains(self, capability: Capability) -> bool {
+        self.0 & capability.bit() != 0
+    }
+
+    /// Renvoie l'ensemble augmenté de `capability`.
+    #[must_use]
+    pub const fn with(self, capability: Capability) -> Self {
+        Self(self.0 | capability.bit())
+    }
+
+    /// Renvoie l'ensemble privé de `capability`.
+    #[must_use]
+    pub const fn without(self, capability: Capability) -> Self {
+        Self(self.0 & !capability.bit())
+    }
+
+    /// Parcourt les capacités consenties, dans l'ordre de [`Capability::ALL`].
+    pub fn iter(self) -> impl Iterator<Item = Capability> {
+        Capability::ALL
+            .into_iter()
+            .filter(move |capability| self.contains(*capability))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_contain_memory_and_organization_when_profile_is_new() {
+        // Arrange
+        let set = CapabilitySet::new_profile_default();
+
+        // Act
+        let granted: Vec<Capability> = set.iter().collect();
+
+        // Assert
+        assert_eq!(granted, [Capability::Memory, Capability::Organization]);
+    }
+
+    #[test]
+    fn should_not_contain_screen_when_profile_is_new() {
+        // Arrange
+        let set = CapabilitySet::new_profile_default();
+
+        // Act
+        let contains = set.contains(Capability::Screen);
+
+        // Assert
+        assert!(!contains);
+    }
+
+    #[test]
+    fn should_contain_capability_when_granted() {
+        // Arrange
+        let set = CapabilitySet::empty();
+
+        // Act
+        let granted = set.with(Capability::Input);
+
+        // Assert
+        assert!(granted.contains(Capability::Input));
+    }
+
+    #[test]
+    fn should_not_contain_capability_when_revoked() {
+        // Arrange
+        let set = CapabilitySet::new_profile_default();
+
+        // Act
+        let revoked = set.without(Capability::Memory);
+
+        // Assert
+        assert!(!revoked.contains(Capability::Memory));
+    }
+
+    #[test]
+    fn should_list_granted_capabilities_when_iterated() {
+        // Arrange
+        let set = CapabilitySet::empty()
+            .with(Capability::Input)
+            .with(Capability::Files);
+
+        // Act
+        let granted: Vec<Capability> = set.iter().collect();
+
+        // Assert
+        assert_eq!(granted, [Capability::Files, Capability::Input]);
+    }
+
+    #[test]
+    fn should_be_empty_when_created_empty() {
+        // Arrange
+        let set = CapabilitySet::empty();
+
+        // Act
+        let count = set.iter().count();
+
+        // Assert
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn should_keep_stored_bits_when_profile_is_new() {
+        // Arrange
+        let set = CapabilitySet::new_profile_default();
+
+        // Act
+        let bits = set.0;
+
+        // Assert
+        assert_eq!(bits, 0b0000_0011);
+    }
+
+    #[test]
+    fn should_keep_stored_bit_when_input_is_granted() {
+        // Arrange
+        let set = CapabilitySet::empty();
+
+        // Act
+        let bits = set.with(Capability::Input).0;
+
+        // Assert
+        assert_eq!(bits, 0b0100_0000);
+    }
+
+    #[test]
+    fn should_equal_empty_set_when_created_by_default() {
+        // Arrange
+        let expected = CapabilitySet::empty();
+
+        // Act
+        let set = CapabilitySet::default();
+
+        // Assert
+        assert_eq!(set, expected);
+    }
+}

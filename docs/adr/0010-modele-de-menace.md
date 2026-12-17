@@ -20,7 +20,7 @@ NEXUS se protège contre :
 | Erreur du modèle | l'agent se trompe de fichier | confirmation, corbeille plutôt que suppression, journal d'audit, arrêt d'urgence |
 | L'autre profil, par mégarde ou par curiosité | Maman ouvre NEXUS sur le profil de Melvyn | PIN facultatif sur chaque profil, qui protège aussi ses réglages ([ADR-0007](0007-profils.md)) |
 | Fuite par les journaux ou l'interface | une clé ou un message dans un fichier de log | aucune donnée personnelle ni clé journalisée ; `RUST_LOG` ignorée en production ; la clé ne quitte jamais le cœur Rust ([ADR-0008](0008-secrets.md)) |
-| Dépense non voulue | une boucle d'agent qui tourne | suivi des coûts, plafond par profil (question ouverte de la feuille de route) |
+| Dépense non voulue | une boucle d'agent qui tourne | suivi des coûts, budget mensuel par profil ([ADR-0012](0012-budget-par-profil.md)) |
 
 NEXUS **ne se protège pas** contre :
 
