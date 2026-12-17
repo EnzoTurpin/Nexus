@@ -53,16 +53,23 @@ Tranchées le 2026-12-17 :
   bases ([ADR-0007](adr/0007-profils.md), [ADR-0010](adr/0010-modele-de-menace.md)).
 - **Mode autonome** : les actions sensibles et critiques sont toujours confirmées ; deux niveaux
   d'autonomie, prudent et libre ([ADR-0009](adr/0009-politique-de-securite.md)).
-- **Dépôt** : GitHub privé, `EnzoTurpin/Nexus`.
+- **Dépôt** : GitHub privé, `EnzoTurpin/Nexus` ; tickets préfixés `NEX-`.
+- **Contrôle du PC** : accepté pour les deux profils, même s'il voit les fenêtres de l'autre
+  ([ADR-0007](adr/0007-profils.md)).
+- **Budget** : budget mensuel par profil, réglé dans ses paramètres
+  ([ADR-0012](adr/0012-budget-par-profil.md)).
+- **Consentement** : NEXUS est réservé à la famille, dont le consentement à l'envoi des
+  conversations et des captures chez Anthropic est acquis ; pas d'écran de consentement.
+- **Durée d'une conversation** : la même conversation continue tant que l'utilisateur n'en crée
+  pas une nouvelle ; les plus longues sont compactées
+  ([ADR-0011](adr/0011-conversation-continue-et-compaction.md)).
+- **Choix du modèle** : NEXUS choisit lui-même le modèle selon la tâche. Claude Opus 5.5 reste le
+  modèle de la conversation ; il peut confier une tâche délimitée (consolidation de la mémoire,
+  routine, résumé) à Claude Sonnet 5.5 ou Claude Haiku 5.5 par un outil de délégation, dans une
+  requête séparée qui ne touche pas à l'historique de la conversation. ADR à rédiger avec sa mise
+  en œuvre, au plus tard en phase 5 ; il complétera l'[ADR-0005](adr/0005-modele-et-effort.md).
+- **Écoute vocale** : micro toujours ouvert, en attente du mot d'éveil. La détection se fait en
+  local ; aucun son ne quitte le PC avant le mot d'éveil. ADR à rédiger en phase 3 (fausses
+  détections, consommation, voix de la télévision ou de l'autre profil).
 
-À trancher avant la phase 1 :
-
-1. **Contrôle du PC** : il voit toute la session, fenêtres de l'autre profil comprises. L'accepter,
-   ou le réserver à un profil ?
-2. **Budget** : plafond mensuel par profil ? modèle plus léger pour les tâches de fond ?
-3. **Consentement** : conversations et captures partent chez Anthropic. Quel accord recueillir,
-   et pour quel profil ?
-4. **Durée d'une conversation** : une par session, ou une nouvelle après une période d'inactivité ?
-5. **Projet** : préfixe des tickets.
-
-Pour plus tard : micro toujours ouvert pour le mot d'éveil, ou appui pour parler (phase 3) ?
+Plus aucune question ouverte ne bloque la phase 1.
