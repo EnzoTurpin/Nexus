@@ -548,5 +548,61 @@ main (production-ready)
 
 ---
 
+## 🦀 Addendum Rust et spécificités de NEXUS
+
+Cette section complète les règles ci-dessus pour le code Rust et pour les choix propres à NEXUS.
+
+### Nommage Rust
+
+La table « Conventions de nommage des fichiers » ne vaut que pour le TypeScript. En Rust :
+
+| Élément             | Convention           | Exemple          |
+|---------------------|----------------------|------------------|
+| Fichiers et modules | snake_case           | `logging.rs`     |
+| Crates              | kebab-case           | `nexus-core`     |
+| Types et traits     | PascalCase           | `FixedClock`     |
+| Constantes          | SCREAMING_SNAKE_CASE | `MAX_LOG_FILES`  |
+
+### Tests Rust
+
+- Tests unitaires dans le fichier testé, sous `#[cfg(test)]` ; tests d'intégration dans `crates/<crate>/tests/` ; tests de bout en bout dans `tests/e2e/`. L'interface garde `tests/unit/` et `tests/integration/`.
+- Nommage : `should_<comportement>_when_<condition>`, structure Arrange / Act / Assert.
+- Couverture ≥ 80 % sur les crates métier, mesurée par `cargo llvm-cov`. L'application Tauri (`src-tauri`) et les adaptateurs Windows et voix sont exclus du seuil : ce sont des couches de liaison, vérifiées au lancement de l'application.
+
+### Erreurs
+
+- `thiserror` dans les bibliothèques, avec des variantes métier distinctes des variantes système ; `anyhow` seulement dans `src-tauri`.
+- `unwrap` et `expect` interdits hors tests (lints clippy `unwrap_used` et `expect_used`).
+- Interdit partout : avaler une erreur avec `let _ =` ou `.ok()`. Une erreur est propagée, ou journalisée avec son contexte.
+
+### Journaux
+
+- `tracing` uniquement : `println!`, `eprintln!` et `dbg!` sont interdits (lints clippy).
+- Ne jamais journaliser le contenu d'un message, d'une conversation, d'une capture d'écran ni une clé : seulement des événements et des identifiants techniques.
+
+### Taille du code
+
+- Le lint clippy `too_many_lines` signale toute fonction de plus de 50 lignes.
+- `npm run check:size` fait échouer la CI quand un fichier source dépasse 500 lignes.
+
+### `unsafe`
+
+- Interdit dans tout le workspace (`unsafe_code = "deny"`), sauf dans `nexus-windows`, où chaque bloc porte un commentaire `// SAFETY:` qui justifie sa validité.
+
+### Dépendances Rust
+
+- Versions centralisées dans `[workspace.dependencies]` du `Cargo.toml` racine. Exception : `tauri` et `tauri-build`, que la CLI Tauri lit et modifie dans `src-tauri/Cargo.toml`.
+- `Cargo.lock` versionné.
+- Version exacte (`=x.y.z`) pour les crates en 0.x encore en bêta, comme le SDK `anthropic`.
+- `cargo deny check` à chaque PR : failles, licences et provenance (`deny.toml`).
+
+### Outillage et i18n
+
+- ESLint se configure dans `eslint.config.js` : le format `.eslintrc.*` a disparu avec ESLint 10.
+- Le français est la langue de référence des textes de l'interface (`src/i18n/fr.ts`). Côté Rust, les textes affichés sont regroupés dans `src-tauri/src/labels.rs`, chacun annoté de sa clé i18n.
+- Préfixe des tickets : à fixer (par exemple `NEX-12`).
+
+---
+
 *Ce fichier fait autorité. En cas de contradiction avec d'autres documents du projet, CLAUDE.md prévaut.*  
 *Il doit être maintenu à jour par l'équipe au fil de l'évolution du projet.*

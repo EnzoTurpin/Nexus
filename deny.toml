@@ -1,0 +1,33 @@
+# Politique des dépendances Rust, vérifiée par `cargo deny check` en CI.
+
+[graph]
+# NEXUS ne vise que Windows : les dépendances propres aux autres plateformes sont ignorées.
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# Une faille publiée dans la base RustSec ou une version retirée de crates.io bloque la CI.
+yanked = "deny"
+# Seules les dépendances directes doivent être maintenues : pour les dépendances transitives,
+# la correction passe par une mise à jour de Tauri, hors de notre contrôle.
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+# Licences présentes dans l'arbre au 2026-12-16. MPL-2.0 vient de cssparser et selectors,
+# tirés par Tauri : son copyleft ne porte que sur les fichiers de ces crates.
+allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "MPL-2.0", "Unicode-3.0", "Zlib"]
+confidence-threshold = 0.93
+
+[licenses.private]
+# Les crates du workspace ne sont pas publiées (publish = false).
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Les dépendances internes du workspace (chemin sans version) ne comptent pas comme jokers.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
