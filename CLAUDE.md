@@ -600,7 +600,7 @@ La table « Conventions de nommage des fichiers » ne vaut que pour le TypeScrip
 
 - ESLint se configure dans `eslint.config.js` : le format `.eslintrc.*` a disparu avec ESLint 10.
 - Le français est la langue de référence des textes de l'interface (`src/i18n/fr.ts`). Côté Rust, les textes affichés sont regroupés dans `src-tauri/src/labels.rs`, chacun annoté de sa clé i18n.
-- Préfixe des tickets : à fixer (par exemple `NEX-12`).
+- Préfixe des tickets : `NEX` (par exemple `NEX-12`, branche `feat/NEX-12-chat-streaming`).
 
 ---
 
