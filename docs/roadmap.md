@@ -28,19 +28,29 @@ produit l'installateur NSIS.
 
 1. `nexus-core` : profils, niveaux de risque et d'autonomie, fonction `decide`
    ([ADR-0009](adr/0009-politique-de-securite.md)).
-2. `nexus-storage` : une base SQLite par profil, migration v1 (conversations, messages, mémoire,
-   audit, consommation), triggers qui interdisent la modification de l'historique et de l'audit.
+2. `nexus-storage` : registre commun des profils avec PIN haché
+   ([ADR-0013](adr/0013-registre-des-profils.md)) et une base SQLite par profil, migration v1
+   (conversations, messages, compaction, configuration figée, mémoire, audit, consommation),
+   triggers qui interdisent la modification de l'historique et de l'audit.
 3. `nexus-agent` : client du SDK `anthropic`, conversation append-only, registre d'outils, outil
    mémoire, boucle en streaming, suivi des coûts.
 4. `src-tauri` : commandes de profil, d'envoi de message, de confirmation, d'annulation et de clé
    d'API ; arrêt d'urgence sur un raccourci global.
 5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages.
 
+Points reportés par l'audit de sécurité de l'étape 2 :
+
+- étape 3 : le nom d'outil consigné dans l'audit vient du registre des outils, pas d'un texte libre ;
+- étape 4 : les commandes de réglages et de réinitialisation du PIN affichent la trace des
+  réinitialisations au propriétaire ;
+- étape 5 : au choix du PIN, l'interface déconseille de reprendre le code d'une carte ou d'un
+  téléphone.
+
 ## Phases 2 à 5
 
 | Phase | Livrables | Risques |
 |---|---|---|
-| 2 | Notes, tâches et rappels (ordonnanceur persistant, rattrapage au démarrage, lancement avec Windows) ; fichiers (dossiers autorisés, chemins canonicalisés, jonctions refusées, corbeille) ; index des applications ; recherche web | notifications Windows invisibles tant que l'application n'est pas installée ; contournement de chemins ; coût des recherches |
+| 2 | Notes, tâches et rappels (ordonnanceur persistant, rattrapage au démarrage, lancement avec Windows) ; fichiers (dossiers autorisés, chemins canonicalisés, jonctions refusées, corbeille) ; index des applications ; recherche web | notifications Windows invisibles tant que l'application n'est pas installée ; contournement de chemins ; coût des recherches ; le dossier de données de NEXUS est interdit à l'outil fichiers, et écrire en mémoire après avoir lu un contenu extérieur demande confirmation |
 | 3 | Chaîne vocale locale : micro, rééchantillonnage, détection de voix, Whisper, agent, synthèse phrase par phrase ; appui pour parler avant le mot d'éveil | build GPU (RTX 5070 Ti) ; écho de la synthèse dans le micro ; qualité du français ; une confirmation vocale peut être usurpée |
 | 4 | Contrôle du PC : captures redimensionnées, clavier et souris via `SendInput`, UI Automation, surcouche exclue des captures | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
 | 5 | Plans multi-étapes, routines, consolidation des préférences, identification vocale, installateur signé, sauvegarde | la voix n'authentifie pas ; signature de code (SmartScreen) |
