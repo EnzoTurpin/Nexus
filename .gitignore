@@ -1,0 +1,25 @@
+# Dépendances et sorties de build
+node_modules/
+dist/
+target/
+coverage/
+src-tauri/gen/
+
+# Données locales et secrets
+*.db
+*.db-*
+*.sqlite
+.env
+.env.*
+!.env.example
+
+# Journaux
+*.log
+
+# Outils et éditeurs
+.claude/settings.local.json
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

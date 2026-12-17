@@ -1,0 +1,28 @@
+[package]
+name = "nexus"
+description = "Application de bureau NEXUS : fenêtre, icône de notification et journaux."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+# Nom distinct du binaire : sous Windows, une lib et un binaire homonymes se disputent leurs
+# fichiers de débogage.
+name = "nexus_lib"
+
+# tauri et tauri-build restent déclarés ici plutôt que dans [workspace.dependencies] : la CLI
+# Tauri lit et ajuste directement leurs features dans ce fichier.
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.1", features = ["tray-icon"] }
+tauri-plugin-single-instance.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true
