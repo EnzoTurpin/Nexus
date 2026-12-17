@@ -1,7 +1,7 @@
 # ADR-0002 : SDK Rust officiel et boucle d'agent manuelle
 
 **Date** : 2026-12-16  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 

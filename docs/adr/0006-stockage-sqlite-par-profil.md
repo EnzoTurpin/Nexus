@@ -1,7 +1,7 @@
 # ADR-0006 : Une base SQLite par profil
 
 **Date** : 2026-12-16  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
