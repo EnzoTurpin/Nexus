@@ -1,6 +1,7 @@
 //! Base d'un profil (ADR-0006) : conversations, mémoire, audit et consommation.
 
 mod audit;
+mod audit_log;
 mod configuration;
 mod context;
 mod conversation;
@@ -15,6 +16,7 @@ use std::path::Path;
 use rusqlite::Connection;
 
 pub use audit::{ActionOutcome, AuditEntry, UserResponse};
+pub use audit_log::AuditRecord;
 pub use context::{RequestContext, StoredMessage};
 pub use memory::{Memory, MemoryId};
 pub use usage::UsageRecord;

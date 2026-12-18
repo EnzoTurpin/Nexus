@@ -90,10 +90,17 @@ CREATE TABLE audit_log (
     decision      TEXT    NOT NULL CHECK (decision IN ('allow', 'confirm', 'deny')),
     user_response TEXT    CHECK (user_response IN ('approved', 'rejected')),
     outcome       TEXT    NOT NULL CHECK (outcome IN ('succeeded', 'failed', 'cancelled', 'not_run')),
+    -- Identifiant de l'appel donné par l'API ; absent pour une action hors appel d'outil.
+    call_id       TEXT    CHECK (call_id IS NULL OR length(call_id) BETWEEN 1 AND 128),
     CHECK (user_response IS NULL OR decision = 'confirm'),
     CHECK (decision <> 'deny' OR outcome = 'not_run'),
-    CHECK (decision <> 'confirm' OR outcome = 'not_run' OR user_response = 'approved')
+    -- Une action confirmée ne s'exécute qu'approuvée ; l'arrêt d'urgence pendant la question
+    -- l'annule sans réponse.
+    -- `IS` et non `=` : une réponse absente (NULL) ne doit pas valider la contrainte.
+    CHECK (decision <> 'confirm' OR outcome = 'not_run' OR user_response IS 'approved'
+           OR (outcome = 'cancelled' AND user_response IS NULL))
 ) STRICT;
+CREATE INDEX audit_log_call_id ON audit_log (call_id) WHERE call_id IS NOT NULL;
 CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit en ajout seul'); END;
 CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
