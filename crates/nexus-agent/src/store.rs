@@ -5,7 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use nexus_storage::{ProfileStore, StorageError};
+use nexus_storage::ProfileStore;
 
 use crate::error::AgentError;
 
@@ -19,10 +19,11 @@ impl SharedStore {
     }
 
     /// Exécute `operation` sur le stockage, hors du fil asynchrone.
-    pub(crate) async fn run<T, F>(&self, operation: F) -> Result<T, AgentError>
+    pub(crate) async fn run<T, E, F>(&self, operation: F) -> Result<T, AgentError>
     where
         T: Send + 'static,
-        F: FnOnce(&mut ProfileStore) -> Result<T, StorageError> + Send + 'static,
+        AgentError: From<E>,
+        F: FnOnce(&mut ProfileStore) -> Result<T, E> + Send + 'static,
     {
         let store = Arc::clone(&self.0);
         let joined = tokio::task::spawn_blocking(move || {
