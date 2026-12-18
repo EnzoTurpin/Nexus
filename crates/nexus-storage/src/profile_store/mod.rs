@@ -2,6 +2,7 @@
 
 mod audit;
 mod audit_log;
+mod audited;
 mod configuration;
 mod context;
 mod conversation;
