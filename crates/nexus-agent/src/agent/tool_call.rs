@@ -38,7 +38,7 @@ struct CallAudit {
 }
 
 impl CallAudit {
-    const fn entry(
+    fn entry(
         &self,
         user_response: Option<UserResponse>,
         outcome: ActionOutcome,
@@ -50,6 +50,7 @@ impl CallAudit {
             decision: self.decision,
             user_response,
             outcome,
+            call_id: None,
         }
     }
 }
