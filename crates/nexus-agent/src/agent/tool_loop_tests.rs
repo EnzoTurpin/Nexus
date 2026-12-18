@@ -1,86 +1,24 @@
 //! Tests de la boucle d'outils : un tour complet contre le faux serveur de l'API.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use anthropic::transport::mock::MockHttpClient;
-use anthropic::types::beta::messages::BetaMessage;
 use nexus_core::{Autonomy, CapabilitySet, MicroUsd};
-use nexus_storage::{ProfileStore, Role};
+use nexus_storage::Role;
 use serde_json::{Value, json};
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
 
-use super::Agent;
-use super::test_helpers::{sent_json, stored_roles};
+use super::test_helpers::{
+    CancellingConfirmer, approving, calling, memory_count, remember_call, send_with, sent_json,
+    sent_results, stored_roles, tool_agent,
+};
 use super::turn::MAX_TOOL_ITERATIONS;
-use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
+use crate::confirmation::ConfirmationAnswer;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::settings::TurnSettings;
-use crate::test_support::{
-    FakeConfirmer, agent_with_tools, mock_client, reply, settings, settings_with_budget,
-};
-use crate::tools::registry::ToolRegistry;
-
-/// Réponse de Claude qui appelle les outils `calls` (identifiant, nom, entrée).
-fn calling(calls: &[(&str, &str, Value)], stop_reason: &str) -> BetaMessage {
-    let content: Vec<Value> = calls
-        .iter()
-        .map(|(id, name, input)| json!({ "type": "tool_use", "id": id, "name": name, "input": input }))
-        .collect();
-    serde_json::from_value(json!({
-        "id": "msg_tools", "type": "message", "role": "assistant",
-        "model": "claude-opus-5-5", "content": content,
-        "stop_reason": stop_reason, "stop_sequence": null,
-        "usage": { "input_tokens": 1_000, "output_tokens": 100 }
-    }))
-    .expect("message valide")
-}
-
-fn remember_call(content: &str) -> BetaMessage {
-    calling(
-        &[("toolu_1", "remember", json!({ "content": content }))],
-        "tool_use",
-    )
-}
-
-fn tool_agent(
-    mock: &MockHttpClient,
-    confirmer: Arc<dyn Confirmer>,
-) -> (Agent, Arc<Mutex<ProfileStore>>) {
-    let tools = ToolRegistry::standard().expect("registre standard");
-    agent_with_tools(mock_client(mock), tools, confirmer)
-}
-
-async fn send_with(agent: &mut Agent, settings: &TurnSettings) -> Result<TurnOutcome, AgentError> {
-    let (sender, _receiver) = unbounded_channel();
-    agent
-        .send("Retiens ça", settings, &sender, &CancellationToken::new())
-        .await
-}
-
-/// Blocs de résultat du dernier message envoyé dans la requête `index`.
-fn sent_results(mock: &MockHttpClient, index: usize) -> Vec<Value> {
-    let json = sent_json(mock, index);
-    let last = json["messages"]
-        .as_array()
-        .expect("messages")
-        .last()
-        .cloned();
-    last.expect("dernier message")["content"]
-        .as_array()
-        .expect("blocs")
-        .clone()
-}
-
-fn memory_count(store: &Mutex<ProfileStore>) -> usize {
-    let store = store.lock().expect("verrou libre");
-    store.search_memories("thé", 10).expect("recherche").len()
-}
-
-fn approving() -> Arc<FakeConfirmer> {
-    Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Approved))
-}
+use crate::test_support::{FakeConfirmer, reply, settings, settings_with_budget};
 
 #[tokio::test]
 async fn should_store_memory_and_return_result_when_user_approves() {
@@ -335,16 +273,6 @@ async fn should_send_standard_tools_when_conversation_opened() {
         .expect("outils")
         .len();
     assert_eq!(tools, 4);
-}
-
-/// Confirmateur qui déclenche l'arrêt d'urgence pendant la question, sans jamais répondre.
-struct CancellingConfirmer(CancellationToken);
-
-impl Confirmer for CancellingConfirmer {
-    fn confirm<'a>(&'a self, _request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
-        self.0.cancel();
-        Box::pin(std::future::pending())
-    }
 }
 
 #[tokio::test]

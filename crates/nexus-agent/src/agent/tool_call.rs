@@ -38,11 +38,7 @@ struct CallAudit {
 }
 
 impl CallAudit {
-    fn entry(
-        &self,
-        user_response: Option<UserResponse>,
-        outcome: ActionOutcome,
-    ) -> AuditEntry {
+    fn entry(&self, user_response: Option<UserResponse>, outcome: ActionOutcome) -> AuditEntry {
         AuditEntry {
             tool: self.tool,
             capability: self.capability,
