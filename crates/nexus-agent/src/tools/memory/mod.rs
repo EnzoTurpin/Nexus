@@ -7,12 +7,14 @@ use nexus_storage::StorageError;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use self::text::checked_text;
 use super::{Tool, ToolError};
 use crate::error::AgentError;
 
 mod forget;
 mod remember;
 mod search;
+mod text;
 mod update;
 
 /// Longueur maximale d'un souvenir, en caractères.
@@ -39,18 +41,6 @@ pub(crate) fn memory_tools() -> Vec<Box<dyn Tool>> {
 fn parse<T: DeserializeOwned>(input: &Value) -> Result<T, ToolError> {
     T::deserialize(input)
         .map_err(|_| ToolError::InvalidInput("l'entrée ne respecte pas le schéma de l'outil"))
-}
-
-/// Texte débarrassé de ses blancs aux extrémités, non vide et d'au plus `max` caractères.
-fn checked_text(text: &str, max: usize, too_long: &'static str) -> Result<String, ToolError> {
-    let text = text.trim();
-    if text.is_empty() {
-        return Err(ToolError::InvalidInput("le texte est vide"));
-    }
-    if text.chars().count() > max {
-        return Err(ToolError::InvalidInput(too_long));
-    }
-    Ok(text.to_owned())
 }
 
 /// Erreur d'outil pour une erreur du stockage : un souvenir absent ou modifié est une erreur
