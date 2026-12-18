@@ -51,7 +51,8 @@ impl ActionOutcome {
 /// Action à consigner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuditEntry {
-    pub tool: String,
+    /// Nom de l'outil, tiré du registre des outils : jamais un texte fourni par le modèle.
+    pub tool: &'static str,
     pub capability: Capability,
     pub risk: RiskLevel,
     pub decision: Decision,
@@ -96,7 +97,7 @@ mod tests {
 
     fn entry() -> AuditEntry {
         AuditEntry {
-            tool: "open_application".to_owned(),
+            tool: "open_application",
             capability: Capability::Applications,
             risk: RiskLevel::Reversible,
             decision: Decision::Confirm,
