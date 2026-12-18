@@ -1,0 +1,6 @@
+# Configuration Cargo du dépôt.
+
+[env]
+# aws-lc-sys (TLS du SDK anthropic, ADR-0002) assemble du code avec NASM sous Windows x86-64.
+# Ses objets précompilés évitent d'installer NASM sur chaque poste et en CI.
+AWS_LC_SYS_PREBUILT_NASM = "1"

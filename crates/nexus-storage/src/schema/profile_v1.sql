@@ -21,7 +21,7 @@ CREATE TABLE messages (
     conversation_id INTEGER NOT NULL REFERENCES conversations (id),
     seq             INTEGER NOT NULL CHECK (seq >= 0),
     kind            TEXT    NOT NULL CHECK (kind IN ('message', 'compaction')),
-    role            TEXT    NOT NULL CHECK (role IN ('user', 'assistant')),
+    role            TEXT    NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
     created_at_ms   INTEGER NOT NULL,
     body            TEXT    NOT NULL CHECK (json_valid(body)),
     search_text     TEXT    NOT NULL,

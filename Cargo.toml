@@ -11,13 +11,23 @@ publish = false
 
 [workspace.dependencies]
 # Les crates en 0.x sont épinglées à leur version exacte (CLAUDE.md).
+# SDK officiel de l'API Claude (ADR-0002), avec rustls seulement : sans journalisation `log` ni
+# Managed Agents.
+anthropic = { version = "=0.2.0", default-features = false, features = ["rustls"] }
 argon2 = "=0.6.0"
+futures-util = { version = "0.3.34", default-features = false }
+http = "1.6.0"
 jiff = "1.1.1"
 nexus-core = { path = "crates/nexus-core" }
+nexus-storage = { path = "crates/nexus-storage" }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
+secrecy = "0.10.3"
+serde_json = "1.0.157"
 tauri-plugin-single-instance = "2.5.5"
 tempfile = "3.27.0"
 thiserror = "2.0.21"
+tokio = { version = "1.54.2", default-features = false }
+tokio-util = { version = "0.7.20", default-features = false }
 tracing = "0.1.45"
 tracing-appender = "0.2.6"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }

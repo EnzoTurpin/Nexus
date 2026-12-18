@@ -29,3 +29,19 @@ coûter cher sans que personne ne s'en aperçoive.
 - Le calcul est une estimation : la facture d'Anthropic fait foi. Un écart vient le plus souvent
   d'un tarif à mettre à jour.
 - Le seuil et le passage d'un mois à l'autre se testent sans réseau, avec une horloge fixe.
+
+## Amendement du 2026-12-17
+
+- Le coût se calcule tentative par tentative, à partir de `usage.iterations` : un repli de modèle
+  ([ADR-0005](0005-modele-et-effort.md)) ou une compaction ([ADR-0011](0011-conversation-continue-et-compaction.md))
+  ajoute une itération que le premier niveau de `usage` ne compte pas. Chaque itération est
+  enregistrée au tarif de son propre modèle.
+- Tarifs par million de jetons (entrée, écriture du cache 5 min, écriture du cache 1 h, lecture du
+  cache, sortie) : Claude Opus 5.5, 4 / 5 / 8 / 0,20 / 20 $ ; Claude Opus 5 et Opus 4.8, 5 / 6,25 /
+  10 / 0,50 / 25 $ ; Claude Sonnet 5.5, 2 / 2,5 / 4 / 0,10 / 10 $. Le coût est arrondi au
+  micro-dollar supérieur.
+- Un modèle sans tarif connu est facturé au tarif connu le plus élevé, avec un avertissement dans
+  le journal : le budget n'est jamais sous-estimé.
+- NEXUS utilise le cache automatique de 5 minutes. Le cache d'une heure, deux fois plus cher à
+  l'écriture, sera mesuré avant d'être adopté.
+- Un tour interrompu est facturé d'après la partie déjà reçue : c'est une estimation.

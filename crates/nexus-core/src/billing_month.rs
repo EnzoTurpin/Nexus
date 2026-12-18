@@ -1,13 +1,8 @@
 //! Mois de facturation : le mois civil à l'heure de Paris (ADR-0012).
-//!
-//! Le fuseau est intégré à la compilation (feature `static` de jiff) : le calcul ne peut pas
-//! échouer et donne le même résultat sous Windows et sous Linux. Ses règles sont celles de la
-//! version de jiff ; une mise à jour de jiff suffit à suivre un changement de l'heure légale.
 
 use jiff::Timestamp;
-use jiff::tz::{self, TimeZone};
 
-static PARIS: TimeZone = tz::get!("Europe/Paris");
+use crate::paris::paris_time;
 
 /// Mois civil, à l'heure de Paris, auquel une dépense est rattachée.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -20,7 +15,7 @@ impl BillingMonth {
     /// Mois de facturation qui contient `instant`.
     #[must_use]
     pub fn containing(instant: Timestamp) -> Self {
-        let local = PARIS.to_datetime(instant);
+        let local = paris_time(instant);
         Self {
             year: local.year(),
             month: local.month(),

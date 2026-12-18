@@ -68,6 +68,8 @@ pub struct Seq(i64);
 pub enum Role {
     User,
     Assistant,
+    /// Message système ajouté en cours de conversation, par exemple la date (ADR-0004).
+    System,
 }
 
 impl Role {
@@ -75,6 +77,7 @@ impl Role {
         match self {
             Self::User => "user",
             Self::Assistant => "assistant",
+            Self::System => "system",
         }
     }
 
@@ -82,6 +85,7 @@ impl Role {
         match code {
             "user" => Ok(Self::User),
             "assistant" => Ok(Self::Assistant),
+            "system" => Ok(Self::System),
             _ => Err(StorageError::CorruptValue),
         }
     }

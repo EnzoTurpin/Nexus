@@ -13,9 +13,11 @@ unmaintained = "workspace"
 ignore = []
 
 [licenses]
-# Licences présentes dans l'arbre au 2026-12-16. MPL-2.0 vient de cssparser et selectors,
-# tirés par Tauri : son copyleft ne porte que sur les fichiers de ces crates.
-allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "MPL-2.0", "Unicode-3.0", "Zlib"]
+# Licences présentes dans l'arbre au 2026-12-17. MPL-2.0 vient de cssparser et selectors,
+# tirés par Tauri : son copyleft ne porte que sur les fichiers de ces crates. ISC, licence
+# permissive proche de MIT, vient de la pile TLS du SDK anthropic (aws-lc-rs, aws-lc-sys,
+# rustls-webpki, untrusted).
+allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "Unicode-3.0", "Zlib"]
 confidence-threshold = 0.93
 
 [licenses.private]

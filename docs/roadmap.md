@@ -32,15 +32,24 @@ produit l'installateur NSIS.
    ([ADR-0013](adr/0013-registre-des-profils.md)) et une base SQLite par profil, migration v1
    (conversations, messages, compaction, configuration figée, mémoire, audit, consommation),
    triggers qui interdisent la modification de l'historique et de l'audit.
-3. `nexus-agent` : client du SDK `anthropic`, conversation append-only, registre d'outils, outil
-   mémoire, boucle en streaming, suivi des coûts.
+3. `nexus-agent`, en trois livraisons :
+   - 3a : client du SDK `anthropic`, conversation append-only avec message de date, réponses en
+     streaming et annulation, repli de modèle, coût par itération et budget mensuel ;
+   - 3b : registre d'outils, politique de sécurité et confirmation, journal d'audit, outils
+     mémoire, règle d'effort pendant un tour avec outils
+     ([ADR-0005](adr/0005-modele-et-effort.md)) ;
+   - 3c : compaction des longues conversations et changement de configuration
+     ([ADR-0011](adr/0011-conversation-continue-et-compaction.md)).
 4. `src-tauri` : commandes de profil, d'envoi de message, de confirmation, d'annulation et de clé
    d'API ; arrêt d'urgence sur un raccourci global.
 5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 
-- étape 3 : le nom d'outil consigné dans l'audit vient du registre des outils, pas d'un texte libre ;
+- étape 3b : le nom d'outil consigné dans l'audit vient du registre des outils, pas d'un texte
+  libre ;
+- étape 4 : le filtre des journaux garde `anthropic::http::body=off`, cible du SDK qui journalise
+  les prompts au niveau `trace` ;
 - étape 4 : les commandes de réglages et de réinitialisation du PIN affichent la trace des
   réinitialisations au propriétaire ;
 - étape 5 : au choix du PIN, l'interface déconseille de reprendre le code d'une carte ou d'un

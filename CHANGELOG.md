@@ -17,12 +17,19 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   (Argon2id) et verrouillage après des erreurs répétées ; une base SQLite par profil avec
   historique des conversations en ajout seul, compaction, mémoire à long terme cherchable sans
   accents, journal d'audit et suivi de la consommation.
+- Cœur de l'agent, pas encore relié à l'interface : conversation en continu avec Claude Opus 5.5,
+  annulable, avec repli automatique vers un autre modèle en cas de refus ; historique en ajout
+  seul, avec la date et l'heure de Paris à chaque message ; coût de chaque requête au tarif du
+  modèle qui l'a servie, estimé pour une réponse interrompue, et budget mensuel vérifié avant
+  chaque envoi. Une conversation que Claude refuse est archivée, et la suivante repart de zéro.
 - Règles du cœur, pas encore reliées à l'interface : décision d'exécuter, de confirmer ou de
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
 
 ### Security
 - En production, `RUST_LOG` est ignorée et le message d'une panique n'est pas journalisé.
+- En développement, le corps des requêtes à l'API Claude n'est jamais journalisé, même avec
+  `RUST_LOG=trace`.
 - Politique de sécurité du contenu complétée (`object-src`, `frame-src`, `base-uri`,
   `form-action`).
 - L'installateur ne contient plus les chemins de la machine qui l'a compilé.

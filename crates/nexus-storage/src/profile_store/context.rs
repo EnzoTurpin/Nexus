@@ -281,4 +281,19 @@ mod tests {
         // Assert
         assert_eq!(context, [0]);
     }
+
+    #[test]
+    fn should_reload_system_role_when_context_requested() {
+        // Arrange
+        let (mut store, conversation) = store_with_conversation();
+        store
+            .append_message(conversation, &message(Role::System, "date"), now())
+            .expect("message système ajouté");
+
+        // Act
+        let context = store.request_context(conversation).expect("contexte lu");
+
+        // Assert
+        assert_eq!(context.messages[0].role, Role::System);
+    }
 }
