@@ -7,6 +7,7 @@ mod configuration;
 mod context;
 mod conversation;
 mod memory;
+mod memory_guarded;
 mod memory_search;
 mod messages;
 mod usage;
