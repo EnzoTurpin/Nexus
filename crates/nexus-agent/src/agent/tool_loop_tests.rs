@@ -215,7 +215,7 @@ async fn should_stop_turn_when_budget_exhausted_between_tool_iterations() {
         &[("toolu_1", "search_memories", input)],
         "tool_use",
     ));
-    let (mut agent, _store) = tool_agent(&mock, approving());
+    let (mut agent, store) = tool_agent(&mock, approving());
     let budget = settings_with_budget(MicroUsd::from_micros(5_000));
 
     // Act
@@ -224,6 +224,7 @@ async fn should_stop_turn_when_budget_exhausted_between_tool_iterations() {
     // Assert
     assert!(matches!(outcome, Err(AgentError::BudgetExhausted)));
     assert_eq!(mock.requests().len(), 1);
+    assert_eq!(stored_roles(&store).last(), Some(&Role::User));
 }
 
 #[tokio::test]
