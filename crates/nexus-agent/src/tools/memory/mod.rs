@@ -53,10 +53,20 @@ fn checked_text(text: &str, max: usize, too_long: &'static str) -> Result<String
     Ok(text.to_owned())
 }
 
-/// Erreur d'outil pour une erreur du stockage : un souvenir absent est une erreur métier.
-fn storage_error(error: AgentError) -> ToolError {
+/// Erreur d'outil pour une erreur du stockage : un souvenir absent ou modifié est une erreur
+/// métier.
+fn storage_error(error: StorageError) -> ToolError {
     match error {
-        AgentError::Storage(StorageError::MemoryNotFound) => ToolError::NotFound,
+        StorageError::MemoryNotFound => ToolError::NotFound,
+        StorageError::MemoryChanged => ToolError::Changed,
+        other => ToolError::Failed(AgentError::Storage(other)),
+    }
+}
+
+/// Erreur d'outil pour une lecture faite par l'agent, hors transaction.
+fn agent_error(error: AgentError) -> ToolError {
+    match error {
+        AgentError::Storage(error) => storage_error(error),
         other => ToolError::Failed(other),
     }
 }
@@ -80,9 +90,16 @@ pub(crate) mod tests {
         ));
         let context = ToolContext {
             store: SharedStore::new(Arc::clone(&store)),
-            now: now(),
         };
         (context, store)
+    }
+
+    /// Exécute `call` directement sur le stockage, comme le fait l'agent dans sa transaction.
+    pub(crate) fn executed(
+        call: Box<dyn crate::tools::PreparedCall>,
+        store: &Mutex<ProfileStore>,
+    ) -> Result<String, ToolError> {
+        call.execute(&mut store.lock().expect("verrou libre"), now())
     }
 
     pub(crate) fn remembered(store: &Mutex<ProfileStore>, content: &str) -> MemoryId {
@@ -159,10 +176,22 @@ pub(crate) mod tests {
         let error = AgentError::Storage(StorageError::MemoryNotFound);
 
         // Act
-        let mapped = storage_error(error);
+        let mapped = agent_error(error);
 
         // Assert
         assert!(matches!(mapped, ToolError::NotFound));
+    }
+
+    #[test]
+    fn should_map_changed_memory_to_changed_when_storage_fails() {
+        // Arrange
+        let error = StorageError::MemoryChanged;
+
+        // Act
+        let mapped = storage_error(error);
+
+        // Assert
+        assert!(matches!(mapped, ToolError::Changed));
     }
 
     #[test]
@@ -171,7 +200,7 @@ pub(crate) mod tests {
         let error = AgentError::StoreUnavailable;
 
         // Act
-        let mapped = storage_error(error);
+        let mapped = agent_error(error);
 
         // Assert
         assert!(matches!(

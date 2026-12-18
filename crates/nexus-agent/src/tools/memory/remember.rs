@@ -1,6 +1,8 @@
 //! Retenir un nouveau souvenir.
 
+use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
+use nexus_storage::ProfileStore;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -27,8 +29,8 @@ impl Tool for Remember {
     fn description(&self) -> &'static str {
         "Retient un fait durable sur le profil ou sa famille, pour s'en servir dans les \
          conversations suivantes : une préférence, une date, une information utile. Un souvenir \
-         tient en une phrase autonome de 1 000 caractères au plus. Ne retiens ni mot de passe ni \
-         code bancaire."
+         tient en une phrase autonome de 1 000 caractères au plus, sur une seule ligne. Ne \
+         retiens ni mot de passe ni code bancaire."
     }
 
     fn input_schema(&self) -> Value {
@@ -62,25 +64,19 @@ impl Tool for Remember {
 
 impl PreparedCall for Remembering {
     fn summary<'a>(
-        &'a self,
+        &'a mut self,
         _context: &'a ToolContext,
     ) -> BoxFuture<'a, Result<String, ToolError>> {
         Box::pin(async move { Ok(format!("Retenir : « {} »", self.content)) })
     }
 
-    fn execute<'a>(
+    fn execute(
         self: Box<Self>,
-        context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>> {
-        Box::pin(async move {
-            let (content, now) = (self.content, context.now);
-            let id = context
-                .store
-                .run(move |store| store.remember(&content, now))
-                .await
-                .map_err(storage_error)?;
-            Ok(format!("Souvenir retenu, identifiant {}.", id.as_i64()))
-        })
+        store: &mut ProfileStore,
+        now: Timestamp,
+    ) -> Result<String, ToolError> {
+        let id = store.remember(&self.content, now).map_err(storage_error)?;
+        Ok(format!("Souvenir retenu, identifiant {}.", id.as_i64()))
     }
 }
 
@@ -89,18 +85,18 @@ mod tests {
     use nexus_storage::MemoryId;
 
     use super::*;
-    use crate::tools::memory::tests::context;
+    use crate::tools::memory::tests::{context, executed};
 
-    #[tokio::test]
-    async fn should_store_trimmed_memory_when_executed() {
+    #[test]
+    fn should_store_trimmed_memory_when_executed() {
         // Arrange
-        let (context, store) = context();
+        let (_context, store) = context();
         let call = Remember
             .prepare(&json!({ "content": "  Maman aime le thé vert  " }))
             .expect("entrée valide");
 
         // Act
-        let result = call.execute(&context).await;
+        let result = executed(call, &store);
 
         // Assert
         assert_eq!(
@@ -119,7 +115,7 @@ mod tests {
     async fn should_quote_content_when_summary_requested() {
         // Arrange
         let (context, _store) = context();
-        let call = Remember
+        let mut call = Remember
             .prepare(&json!({ "content": "Melvyn joue au foot le mercredi" }))
             .expect("entrée valide");
 
@@ -137,6 +133,18 @@ mod tests {
     fn should_reject_input_when_content_missing() {
         // Arrange
         let input = json!({});
+
+        // Act
+        let result = Remember.prepare(&input);
+
+        // Assert
+        assert!(matches!(result, Err(ToolError::InvalidInput(_))));
+    }
+
+    #[test]
+    fn should_reject_input_when_field_unknown() {
+        // Arrange
+        let input = json!({ "content": "thé", "pinned": true });
 
         // Act
         let result = Remember.prepare(&input);

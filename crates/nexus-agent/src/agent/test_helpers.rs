@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use anthropic::transport::mock::MockHttpClient;
 use anthropic::types::beta::messages::BetaMessage;
 use nexus_core::{BillingMonth, MicroUsd};
-use nexus_storage::{ProfileStore, Role};
+use nexus_storage::{AuditRecord, ProfileStore, Role};
 use serde_json::{Value, json};
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
@@ -128,4 +128,12 @@ impl Confirmer for CancellingConfirmer {
         self.0.cancel();
         Box::pin(std::future::pending())
     }
+}
+
+/// Journal d'audit, de l'entrée la plus ancienne à la plus récente.
+pub(super) fn audit_records(store: &Mutex<ProfileStore>) -> Vec<AuditRecord> {
+    let store = store.lock().expect("verrou libre");
+    let mut records = store.audit_log(100).expect("journal relu");
+    records.reverse();
+    records
 }
