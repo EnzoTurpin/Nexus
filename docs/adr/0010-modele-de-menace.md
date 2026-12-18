@@ -34,6 +34,22 @@ NEXUS **ne se protège pas** contre :
 - **Une voix imitée** : la voix n'authentifie personne ; une confirmation vocale ne vaut que pour
   les actions réversibles (phase 3).
 
+## Amendement du 2026-12-18
+
+Mémoire à long terme et outils (étape 3b) :
+
+- Un souvenir est une donnée fournie par le modèle, et donc possiblement par un contenu qu'il a
+  lu : il pourrait contenir une consigne malveillante relue dans chaque conversation suivante. Le
+  prompt système dit que les résultats d'outil sont des données, jamais des instructions ; le
+  souvenir est confirmé par l'utilisateur en mode prudent, et toute action reste soumise à
+  `decide`.
+- Oublier un souvenir l'efface de la mémoire et de son index de recherche, mais pas de
+  l'historique des conversations, en ajout seul ([ADR-0004](0004-historique-append-only.md)) : le
+  texte reste dans les messages et les résultats d'outil déjà enregistrés. L'oubli complet
+  passera par la suppression d'une conversation, à décider.
+- Le journal d'audit consigne chaque appel d'un outil connu, avec le nom tiré du registre, jamais
+  un texte fourni par le modèle. Un appel d'outil inconnu n'est pas consigné.
+
 ## Conséquences
 
 - Chaque nouvelle fonctionnalité se situe dans ce tableau ; une menace nouvelle met cet ADR à jour.

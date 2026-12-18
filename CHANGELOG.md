@@ -22,9 +22,18 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   seul, avec la date et l'heure de Paris à chaque message ; coût de chaque requête au tarif du
   modèle qui l'a servie, estimé pour une réponse interrompue, et budget mensuel vérifié avant
   chaque envoi. Une conversation que Claude refuse est archivée, et la suivante repart de zéro.
+- Outils de l'agent, pas encore reliés à l'interface : Claude peut chercher, retenir, modifier
+  et oublier des souvenirs dans la mémoire à long terme du profil. Chaque appel suit la politique
+  de sécurité, demande une confirmation quand elle est exigée et est consigné dans le journal
+  d'audit. Un tour compte au plus 10 séries d'appels d'outil, et le budget est revérifié avant
+  chaque requête. Les conversations ouvertes avant cette version n'ont pas d'outils.
 - Règles du cœur, pas encore reliées à l'interface : décision d'exécuter, de confirmer ou de
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
+
+### Fixed
+- Un message envoyé après une réponse interrompue n'est plus refusé par l'API : la fin de
+  l'historique est réparée avant chaque tour.
 
 ### Security
 - En production, `RUST_LOG` est ignorée et le message d'une panique n'est pas journalisé.

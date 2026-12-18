@@ -28,3 +28,17 @@ classifieur de sécurité peut refuser une requête (`stop_reason: "refusal"`).
 - Tarif : 4 $ par million de jetons en entrée, 20 $ en sortie ; le suivi des coûts arrive en
   phase 1, un éventuel plafond par profil reste à décider.
 - Le modèle et le niveau d'effort sont des constantes de `nexus-agent`, faciles à réévaluer.
+
+## Amendement du 2026-12-18
+
+L'effort reste `low` pour toutes les requêtes d'un tour, appels d'outil compris. Le passage à
+`high` après le premier appel d'outil est abandonné :
+
+- un message `user` qui ne contient que des résultats d'outil ne compte pas comme une nouvelle
+  entrée pour l'effort par message : le changement ne s'appliquerait qu'au message suivant de
+  l'utilisateur ;
+- les outils de l'étape 3b (mémoire) ne demandent pas de réflexion approfondie.
+
+La règle sera réévaluée avec les outils de la phase 2 (fichiers, contrôle du PC), mesures à
+l'appui. Un tour compte au plus 10 séries d'appels d'outil ; au-delà, les appels reçoivent un
+résultat d'erreur et le tour s'arrête sans réponse finale.
