@@ -12,7 +12,7 @@ use super::test_helpers::{
 };
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::events::TurnOutcome;
-use crate::test_support::{now, reply, settings};
+use crate::test_support::{FakeConfirmer, now, reply, settings};
 
 #[tokio::test]
 async fn should_audit_approved_success_when_user_approves() {
@@ -93,4 +93,152 @@ async fn should_audit_failure_and_keep_memory_when_changed_during_confirmation()
         (record.user_response, record.outcome),
         (Some(UserResponse::Approved), ActionOutcome::Failed)
     );
+}
+
+/// Issues consignées, de la plus ancienne à la plus récente.
+fn outcomes(store: &Mutex<ProfileStore>) -> Vec<(Decision, Option<UserResponse>, ActionOutcome)> {
+    audit_records(store)
+        .iter()
+        .map(|record| (record.decision, record.user_response, record.outcome))
+        .collect()
+}
+
+async fn audited_turn(
+    replies: Vec<anthropic::types::beta::messages::BetaMessage>,
+    confirmer: Arc<dyn Confirmer>,
+    settings: &crate::settings::TurnSettings,
+) -> Vec<(Decision, Option<UserResponse>, ActionOutcome)> {
+    let mock = MockHttpClient::new();
+    for reply in replies {
+        mock.push_message_stream(reply);
+    }
+    let (mut agent, store) = tool_agent(&mock, confirmer);
+    let _outcome = send_with(&mut agent, settings).await;
+    outcomes(&store)
+}
+
+#[tokio::test]
+async fn should_audit_rejection_when_user_rejects() {
+    // Arrange
+    let confirmer = Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Rejected));
+    let replies = vec![remember_call("thé"), reply("D'accord.", "end_turn")];
+
+    // Act
+    let audited = audited_turn(replies, confirmer, &settings()).await;
+
+    // Assert
+    assert_eq!(
+        audited,
+        [(
+            Decision::Confirm,
+            Some(UserResponse::Rejected),
+            ActionOutcome::NotRun
+        )]
+    );
+}
+
+#[tokio::test]
+async fn should_audit_denial_when_capability_not_consented() {
+    // Arrange
+    let no_memory = crate::settings::TurnSettings {
+        capabilities: nexus_core::CapabilitySet::empty(),
+        ..settings()
+    };
+    let replies = vec![remember_call("thé"), reply("Impossible.", "end_turn")];
+
+    // Act
+    let audited = audited_turn(replies, approving(), &no_memory).await;
+
+    // Assert
+    assert_eq!(audited, [(Decision::Deny, None, ActionOutcome::NotRun)]);
+}
+
+#[tokio::test]
+async fn should_audit_invalid_input_as_not_run_when_input_invalid() {
+    // Arrange
+    let replies = vec![
+        remember_call("ligne\nsuivante"),
+        reply("Pardon.", "end_turn"),
+    ];
+
+    // Act
+    let audited = audited_turn(replies, approving(), &settings()).await;
+
+    // Assert
+    assert_eq!(audited, [(Decision::Confirm, None, ActionOutcome::NotRun)]);
+}
+
+#[tokio::test]
+async fn should_not_audit_call_when_tool_unknown() {
+    // Arrange
+    let unknown = calling(&[("toolu_1", "format_disk", json!({}))], "tool_use");
+    let replies = vec![unknown, reply("Pardon.", "end_turn")];
+
+    // Act
+    let audited = audited_turn(replies, approving(), &settings()).await;
+
+    // Assert
+    assert!(audited.is_empty());
+}
+
+#[tokio::test]
+async fn should_audit_cut_calls_as_not_run_when_reply_truncated() {
+    // Arrange
+    let cut = calling(
+        &[("toolu_1", "remember", json!({ "content": "thé" }))],
+        "max_tokens",
+    );
+
+    // Act
+    let audited = audited_turn(vec![cut], approving(), &settings()).await;
+
+    // Assert
+    assert_eq!(audited, [(Decision::Confirm, None, ActionOutcome::NotRun)]);
+}
+
+#[tokio::test]
+async fn should_answer_and_audit_calls_when_stop_reason_unexpected() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let input = json!({ "content": "thé" });
+    mock.push_message_stream(calling(&[("toolu_1", "remember", input)], "end_turn"));
+    let (mut agent, store) = tool_agent(&mock, approving());
+
+    // Act
+    let outcome = send_with(&mut agent, &settings()).await;
+
+    // Assert
+    assert!(matches!(
+        outcome,
+        Err(crate::error::AgentError::InvalidResponse)
+    ));
+    assert_eq!(
+        super::test_helpers::stored_roles(&store).last(),
+        Some(&nexus_storage::Role::User)
+    );
+    assert_eq!(
+        outcomes(&store),
+        [(Decision::Confirm, None, ActionOutcome::NotRun)]
+    );
+}
+
+#[tokio::test]
+async fn should_audit_unexecuted_calls_when_tool_iterations_reach_limit() {
+    // Arrange
+    let search = || {
+        let input = json!({ "query": "thé" });
+        calling(&[("toolu_1", "search_memories", input)], "tool_use")
+    };
+    let replies = (0..=super::turn::MAX_TOOL_ITERATIONS)
+        .map(|_| search())
+        .collect();
+
+    // Act
+    let audited = audited_turn(replies, approving(), &settings()).await;
+
+    // Assert
+    let executed = (Decision::Allow, None, ActionOutcome::Succeeded);
+    let mut expected = vec![executed; super::turn::MAX_TOOL_ITERATIONS];
+    expected.push((Decision::Allow, None, ActionOutcome::NotRun));
+    assert_eq!(audited, expected);
 }

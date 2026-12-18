@@ -5,13 +5,13 @@ use std::sync::Arc;
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{Autonomy, CapabilitySet, MicroUsd};
 use nexus_storage::Role;
-use serde_json::{Value, json};
+use serde_json::json;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
 
 use super::test_helpers::{
-    CancellingConfirmer, approving, calling, memory_count, remember_call, send_with, sent_json,
-    sent_results, stored_roles, tool_agent,
+    approving, calling, memory_count, remember_call, send_with, sent_json, sent_results,
+    stored_roles, tool_agent,
 };
 use super::turn::MAX_TOOL_ITERATIONS;
 use crate::confirmation::ConfirmationAnswer;
@@ -273,49 +273,4 @@ async fn should_send_standard_tools_when_conversation_opened() {
         .expect("outils")
         .len();
     assert_eq!(tools, 4);
-}
-
-#[tokio::test]
-async fn should_answer_every_call_and_cancel_turn_when_stopped_during_confirmation() {
-    // Arrange
-    let mock = MockHttpClient::new();
-    mock.push_message_stream(calling(
-        &[
-            ("toolu_1", "remember", json!({ "content": "thé" })),
-            ("toolu_2", "remember", json!({ "content": "café" })),
-        ],
-        "tool_use",
-    ));
-    mock.push_message_stream(reply("Reprenons.", "end_turn"));
-    let cancel = CancellationToken::new();
-    let confirmer = Arc::new(CancellingConfirmer(cancel.clone()));
-    let (mut agent, _store) = tool_agent(&mock, confirmer);
-    let (sender, _receiver) = unbounded_channel();
-
-    // Act
-    let outcome = agent
-        .send("Retiens ça", &settings(), &sender, &cancel)
-        .await;
-    let next = send_with(&mut agent, &settings()).await;
-
-    // Assert
-    assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
-    assert!(matches!(next, Ok(TurnOutcome::Completed)));
-    let roles: Vec<Value> = sent_json(&mock, 1)["messages"]
-        .as_array()
-        .expect("messages")
-        .iter()
-        .map(|message| message["role"].clone())
-        .collect();
-    assert_eq!(
-        roles,
-        [
-            json!("user"),
-            json!("system"),
-            json!("assistant"),
-            json!("user"),
-            json!("user"),
-            json!("system")
-        ]
-    );
 }

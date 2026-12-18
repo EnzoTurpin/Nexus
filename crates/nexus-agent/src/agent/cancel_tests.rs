@@ -1,0 +1,170 @@
+//! Tests de l'arrêt d'urgence pendant la boucle d'outils.
+
+use std::sync::Arc;
+
+use anthropic::transport::mock::MockHttpClient;
+use nexus_core::{Autonomy, Decision, MicroUsd};
+use nexus_storage::{ActionOutcome, Role};
+use serde_json::{Value, json};
+use tokio::sync::mpsc::unbounded_channel;
+use tokio_util::sync::CancellationToken;
+
+use super::test_helpers::{
+    CancellingConfirmer, approving, audit_records, calling, remember_call, send_with, sent_json,
+    stored_roles, tool_agent,
+};
+use crate::events::{TurnEvent, TurnOutcome};
+use crate::settings::TurnSettings;
+use crate::test_support::{reply, settings, settings_with_budget};
+
+#[tokio::test]
+async fn should_answer_every_call_and_cancel_turn_when_stopped_during_confirmation() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(calling(
+        &[
+            ("toolu_1", "remember", json!({ "content": "thé" })),
+            ("toolu_2", "remember", json!({ "content": "café" })),
+        ],
+        "tool_use",
+    ));
+    mock.push_message_stream(reply("Reprenons.", "end_turn"));
+    let cancel = CancellationToken::new();
+    let confirmer = Arc::new(CancellingConfirmer(cancel.clone()));
+    let (mut agent, _store) = tool_agent(&mock, confirmer);
+    let (sender, _receiver) = unbounded_channel();
+
+    // Act
+    let outcome = agent
+        .send("Retiens ça", &settings(), &sender, &cancel)
+        .await;
+    let next = send_with(&mut agent, &settings()).await;
+
+    // Assert
+    assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
+    assert!(matches!(next, Ok(TurnOutcome::Completed)));
+    let roles: Vec<Value> = sent_json(&mock, 1)["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .map(|message| message["role"].clone())
+        .collect();
+    assert_eq!(
+        roles,
+        [
+            json!("user"),
+            json!("system"),
+            json!("assistant"),
+            json!("user"),
+            json!("user"),
+            json!("system")
+        ]
+    );
+}
+
+#[tokio::test]
+async fn should_audit_every_call_as_cancelled_when_stopped_during_confirmation() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(calling(
+        &[
+            ("toolu_1", "remember", json!({ "content": "thé" })),
+            ("toolu_2", "remember", json!({ "content": "café" })),
+        ],
+        "tool_use",
+    ));
+    let cancel = CancellationToken::new();
+    let (mut agent, store) = tool_agent(&mock, Arc::new(CancellingConfirmer(cancel.clone())));
+    let (sender, _receiver) = unbounded_channel();
+
+    // Act
+    agent
+        .send("Retiens ça", &settings(), &sender, &cancel)
+        .await
+        .expect("tour annulé");
+
+    // Assert
+    let audited: Vec<(Option<String>, ActionOutcome)> = audit_records(&store)
+        .into_iter()
+        .map(|record| (record.call_id, record.outcome))
+        .collect();
+    assert_eq!(
+        audited,
+        [
+            (Some("toolu_1".to_owned()), ActionOutcome::Cancelled),
+            (Some("toolu_2".to_owned()), ActionOutcome::Cancelled)
+        ]
+    );
+    assert!(
+        audit_records(&store)
+            .iter()
+            .all(|record| record.decision == Decision::Confirm)
+    );
+}
+
+#[tokio::test]
+async fn should_cancel_before_budget_check_when_stopped_during_last_call() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(remember_call("Maman aime le thé"));
+    let (mut agent, store) = tool_agent(&mock, approving());
+    let free = TurnSettings {
+        autonomy: Autonomy::Free,
+        ..settings_with_budget(MicroUsd::from_micros(5_000))
+    };
+    let cancel = CancellationToken::new();
+    let (sender, mut receiver) = unbounded_channel();
+    let watcher = cancel.clone();
+    tokio::spawn(async move {
+        while let Some(event) = receiver.recv().await {
+            if matches!(event, TurnEvent::ToolCall(_)) {
+                watcher.cancel();
+            }
+        }
+    });
+
+    // Act
+    let outcome = agent.send("Retiens ça", &free, &sender, &cancel).await;
+
+    // Assert
+    assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
+    assert_eq!(mock.requests().len(), 1);
+    assert_eq!(stored_roles(&store).last(), Some(&Role::User));
+}
+
+#[tokio::test]
+async fn should_answer_remaining_calls_with_emergency_message_when_stopped() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(calling(
+        &[
+            ("toolu_1", "remember", json!({ "content": "thé" })),
+            ("toolu_2", "remember", json!({ "content": "café" })),
+        ],
+        "tool_use",
+    ));
+    mock.push_message_stream(reply("Reprenons.", "end_turn"));
+    let cancel = CancellationToken::new();
+    let (mut agent, _store) = tool_agent(&mock, Arc::new(CancellingConfirmer(cancel.clone())));
+    let (sender, _receiver) = unbounded_channel();
+    agent
+        .send("Retiens ça", &settings(), &sender, &cancel)
+        .await
+        .expect("tour annulé");
+
+    // Act
+    send_with(&mut agent, &settings())
+        .await
+        .expect("tour suivant");
+
+    // Assert
+    let messages = sent_json(&mock, 1)["messages"].clone();
+    let results: Vec<&Value> = messages[3]["content"]
+        .as_array()
+        .expect("résultats")
+        .iter()
+        .map(|block| &block["content"])
+        .collect();
+    let emergency = json!("Arrêt d'urgence : cet appel n'a pas été exécuté.");
+    assert_eq!(results, [&emergency, &emergency]);
+}
