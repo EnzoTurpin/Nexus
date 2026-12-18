@@ -63,6 +63,19 @@ Points reportés par la revue de l'étape 3b :
   confirmation ([ADR-0009](adr/0009-politique-de-securite.md), à amender) ;
 - pas de filtre des mots de passe dans les souvenirs : une heuristique bloquerait des faits
   légitimes sans arrêter un secret reformulé.
+- étape 4 : quand un historique illisible est archivé, l'interface prévient l'utilisateur que
+  la conversation repart de zéro, et les appels d'outil restés sans résultat dans l'ancienne
+  sont consignés ;
+- étape 4 : un échec d'outil qui fait annuler toute la transaction par SQLite (disque plein) est
+  consigné « échoué » plutôt que « non exécuté » ;
+- étape 5 : le stockage vérifie lui-même les caractères des souvenirs, pour l'écran qui les
+  modifie ;
+- la protection « souvenir inchangé depuis la confirmation » devient obligatoire si la
+  politique cesse un jour de confirmer la modification et l'oubli ;
+- limite connue : un appel orphelin est consigné avec la décision des réglages actuels, pas de
+  ceux du tour interrompu ;
+- pas de plafond pour les modifications et les oublis de souvenir par message : chacun reste
+  confirmé, décidé le 2026-12-18.
 
 ## Phases 2 à 5
 
