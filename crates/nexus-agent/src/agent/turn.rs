@@ -1,5 +1,7 @@
 //! Boucle d'un tour : requête, appels d'outil, requête suivante, jusqu'à la réponse finale.
 
+use std::collections::BTreeMap;
+
 use anthropic::types::beta::messages::BetaMessage;
 use nexus_storage::ConversationId;
 use tokio::sync::mpsc::UnboundedSender;
@@ -18,6 +20,24 @@ use crate::settings::TurnSettings;
 /// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
 pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
 
+/// Ce que le tour a déjà fait : séries d'appels et exécutions réussies par outil.
+#[derive(Default)]
+pub(super) struct TurnState {
+    iterations: usize,
+    executed: BTreeMap<&'static str, usize>,
+}
+
+impl TurnState {
+    /// Nombre d'exécutions réussies de `tool` dans ce tour.
+    pub(super) fn executed(&self, tool: &str) -> usize {
+        self.executed.get(tool).copied().unwrap_or_default()
+    }
+
+    pub(super) fn record_execution(&mut self, tool: &'static str) {
+        *self.executed.entry(tool).or_default() += 1;
+    }
+}
+
 impl Agent {
     /// Mène le tour jusqu'à sa fin ; le message de l'utilisateur est déjà enregistré.
     pub(super) async fn run_turn(
@@ -27,9 +47,9 @@ impl Agent {
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<TurnOutcome, AgentError> {
-        let mut iterations = 0;
+        let mut state = TurnState::default();
         loop {
-            if iterations > 0 {
+            if state.iterations > 0 {
                 // Chaque requête coûte : le budget est revérifié avant chacune.
                 let now = self.clock.now();
                 check_budget(&self.store, now, settings.monthly_budget, events).await?;
@@ -41,14 +61,16 @@ impl Agent {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
             };
-            if iterations == MAX_TOOL_ITERATIONS {
+            if state.iterations == MAX_TOOL_ITERATIONS {
                 tracing::warn!("limite d'appels d'outil atteinte");
                 self.answer_unexecuted(conversation, &calls, settings, Skip::ToolLimit)
                     .await?;
                 return Ok(TurnOutcome::ToolLimitReached);
             }
-            iterations += 1;
-            let series = self.answer_calls(&calls, settings, events, cancel).await;
+            state.iterations += 1;
+            let series = self
+                .answer_calls(&calls, settings, &mut state, events, cancel)
+                .await;
             if let Some(outcome) = self.finish_series(conversation, series, cancel).await? {
                 return Ok(outcome);
             }

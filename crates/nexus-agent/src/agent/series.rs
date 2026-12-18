@@ -8,10 +8,15 @@ use tokio_util::sync::CancellationToken;
 
 use super::Agent;
 use super::tool_call::CallAnswer;
+use super::turn::TurnState;
 use super::unexecuted::{Answers, Skip};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::settings::TurnSettings;
+
+/// Nombre maximal d'appels exécutés dans une réponse : au-delà, l'utilisateur risque de
+/// confirmer par lassitude.
+pub(super) const MAX_CALLS_PER_REPLY: usize = 8;
 
 /// Ce qui a interrompu une série avant son dernier appel.
 pub(super) enum Stop {
@@ -26,12 +31,37 @@ pub(super) struct Series {
 }
 
 impl Agent {
-    /// Répond à chacun de `calls`. Après un arrêt d'urgence ou une erreur système, les appels
-    /// restants reçoivent un résultat d'erreur et sont consignés.
+    /// Répond à chacun de `calls`, dans la limite de [`MAX_CALLS_PER_REPLY`]. Les appels en
+    /// trop, et ceux qui restent après un arrêt d'urgence ou une erreur système, reçoivent un
+    /// résultat d'erreur et sont consignés.
     pub(super) async fn answer_calls(
         &self,
         calls: &[BetaToolUseBlock],
         settings: &TurnSettings,
+        state: &mut TurnState,
+        events: &UnboundedSender<TurnEvent>,
+        cancel: &CancellationToken,
+    ) -> Series {
+        let (kept, extra) = calls.split_at(calls.len().min(MAX_CALLS_PER_REPLY));
+        let mut series = self
+            .answer_in_order(kept, settings, state, events, cancel)
+            .await;
+        if !extra.is_empty() {
+            tracing::warn!(
+                extra = extra.len(),
+                "trop d'appels d'outil dans une réponse"
+            );
+            let skipped = self.unexecuted(extra, settings, Skip::TooManyCalls);
+            series.answers.extend(skipped);
+        }
+        series
+    }
+
+    async fn answer_in_order(
+        &self,
+        calls: &[BetaToolUseBlock],
+        settings: &TurnSettings,
+        state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Series {
@@ -42,7 +72,10 @@ impl Agent {
                 stop = Some(Stop::Emergency);
                 break;
             }
-            match self.answer_call(call, settings, events, cancel).await {
+            match self
+                .answer_call(call, settings, state, events, cancel)
+                .await
+            {
                 Ok(CallAnswer::Answered(result)) => answers.results.push(result),
                 Ok(CallAnswer::Cancelled) => stop = Some(Stop::Emergency),
                 Err(error) => stop = Some(Stop::System(error)),
