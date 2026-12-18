@@ -12,6 +12,7 @@ jiff.workspace = true
 nexus-core.workspace = true
 nexus-storage.workspace = true
 secrecy.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "macros"] }

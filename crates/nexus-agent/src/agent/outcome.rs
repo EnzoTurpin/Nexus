@@ -1,42 +1,98 @@
 //! Fin d'un tour : enregistrement de la réponse et de son coût, refus et interruptions.
 
-use anthropic::types::beta::messages::{BetaMessage, BetaStopReason};
+use anthropic::types::beta::messages::{
+    BetaMessage, BetaMessageParam, BetaStopReason, BetaToolUseBlock,
+};
 use nexus_storage::{ConversationId, UsageRecord};
 
 use super::Agent;
 use crate::client::Partial;
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
-use crate::history::{encode, reply_param};
+use crate::history::{drop_refused_blocks, encode, reply_param, tool_results_message};
 use crate::model::MODEL;
 use crate::usage::{estimated_records, usage_records};
 
+/// Résultat donné aux appels d'outil d'une réponse coupée par sa longueur maximale.
+const TRUNCATED_CALL: &str =
+    "Réponse coupée par sa longueur maximale : cet appel n'a pas été exécuté.";
+
+/// Suite d'une réponse complète.
+pub(super) enum Step {
+    /// Le tour est fini.
+    Done(TurnOutcome),
+    /// Claude attend les résultats de ces appels d'outil.
+    Calls(Vec<BetaToolUseBlock>),
+}
+
 impl Agent {
-    pub(super) async fn finish(
+    /// Enregistre le coût et la réponse `message`, puis dit si le tour continue.
+    pub(super) async fn settle(
         &self,
         conversation: ConversationId,
-        message: BetaMessage,
-    ) -> Result<TurnOutcome, AgentError> {
+        mut message: BetaMessage,
+    ) -> Result<Step, AgentError> {
         // Une consommation illisible ne doit pas faire perdre une réponse déjà payée.
         match usage_records(&message.usage, MODEL.as_str(), message.model.as_str()) {
             Ok(records) => self.save_usage(records).await?,
             Err(error) => tracing::warn!(%error, "consommation de la réponse illisible"),
         }
-        let outcome = match message.stop_reason {
-            Some(BetaStopReason::EndTurn | BetaStopReason::StopSequence) => TurnOutcome::Completed,
-            Some(BetaStopReason::MaxTokens) => TurnOutcome::Truncated,
-            Some(BetaStopReason::Refusal) => return self.archive_refused(conversation).await,
-            other => {
-                tracing::warn!(stop_reason = ?other, "raison d'arrêt inattendue");
-                return Err(AgentError::InvalidResponse);
+        let stop_reason = message.stop_reason.clone();
+        if stop_reason == Some(BetaStopReason::Refusal) {
+            return self.archive_refused(conversation).await.map(Step::Done);
+        }
+        drop_refused_blocks(&mut message);
+        let calls: Vec<BetaToolUseBlock> = message.tool_uses().cloned().collect();
+        // La réponse est enregistrée avant tout appel : un plantage pendant un outil laisse des
+        // appels sans résultat, que le tour suivant répare.
+        self.append(conversation, &reply_param(message)).await?;
+        match stop_reason {
+            Some(BetaStopReason::ToolUse) if !calls.is_empty() => Ok(Step::Calls(calls)),
+            Some(BetaStopReason::EndTurn | BetaStopReason::StopSequence) if calls.is_empty() => {
+                Ok(Step::Done(TurnOutcome::Completed))
             }
-        };
-        let reply = encode(&reply_param(message))?;
+            Some(BetaStopReason::MaxTokens) => {
+                self.answer_with_error(conversation, &calls, TRUNCATED_CALL)
+                    .await?;
+                Ok(Step::Done(TurnOutcome::Truncated))
+            }
+            other => {
+                tracing::warn!(stop_reason = ?other, calls = calls.len(), "raison d'arrêt inattendue");
+                Err(AgentError::InvalidResponse)
+            }
+        }
+    }
+
+    /// Répond à chacun de `calls` par le résultat d'erreur `message`, s'il y en a.
+    pub(super) async fn answer_with_error(
+        &self,
+        conversation: ConversationId,
+        calls: &[BetaToolUseBlock],
+        message: &str,
+    ) -> Result<(), AgentError> {
+        if calls.is_empty() {
+            return Ok(());
+        }
+        let results = calls
+            .iter()
+            .map(|call| call.error_result(message))
+            .collect();
+        self.append(conversation, &tool_results_message(results))
+            .await
+    }
+
+    /// Ajoute `message` à la conversation.
+    pub(super) async fn append(
+        &self,
+        conversation: ConversationId,
+        message: &BetaMessageParam,
+    ) -> Result<(), AgentError> {
+        let message = encode(message)?;
         let now = self.clock.now();
         self.store
-            .run(move |store| store.append_message(conversation, &reply, now))
+            .run(move |store| store.append_message(conversation, &message, now))
             .await?;
-        Ok(outcome)
+        Ok(())
     }
 
     /// Archive la conversation refusée : l'historique est en ajout seul, et le message refusé,
@@ -88,7 +144,7 @@ mod tests {
     use super::*;
     use crate::test_support::{
         agent_with, mock_agent, mock_client_with_timer, push_open_stream, reply, reply_events,
-        reply_events_with_usage,
+        reply_events_with_usage, settings,
     };
 
     #[tokio::test]
@@ -107,7 +163,7 @@ mod tests {
         });
 
         // Act
-        let outcome = agent.send("Bonjour", None, &sender, &cancel).await;
+        let outcome = agent.send("Bonjour", &settings(), &sender, &cancel).await;
 
         // Assert
         watcher.await.expect("surveillance terminée");

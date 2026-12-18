@@ -4,36 +4,45 @@ use std::sync::{Arc, Mutex};
 
 use anthropic::types::beta::messages::BetaMessageParam;
 use jiff::Timestamp;
-use nexus_core::{Clock, MicroUsd};
-use nexus_storage::{ConversationId, ProfileStore, RequestContext};
+use nexus_core::Clock;
+use nexus_storage::{ConversationId, ProfileStore};
 use secrecy::SecretString;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
 use crate::budget::check_budget;
-use crate::client::{ModelClient, StreamOutcome};
+use crate::client::ModelClient;
 use crate::configuration::current_configuration;
+use crate::confirmation::Confirmer;
 use crate::date_message::date_message;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::history::encode;
-use crate::request::build_request;
+use crate::settings::TurnSettings;
 use crate::store::SharedStore;
+use crate::tools::registry::ToolRegistry;
 
 mod outcome;
 mod repair;
 #[cfg(test)]
 mod test_helpers;
+mod tool_call;
+#[cfg(test)]
+mod tool_loop_tests;
+mod turn;
 
 /// Agent conversationnel d'un profil déverrouillé.
 pub struct Agent {
     client: ModelClient,
     store: SharedStore,
     clock: Arc<dyn Clock>,
+    tools: ToolRegistry,
+    confirmer: Arc<dyn Confirmer>,
 }
 
 impl Agent {
-    /// Agent qui parle à l'API avec `api_key` et enregistre tout dans `store`.
+    /// Agent qui parle à l'API avec `api_key`, enregistre tout dans `store` et demande à
+    /// `confirmer` d'autoriser les actions qui l'exigent.
     ///
     /// # Errors
     ///
@@ -42,19 +51,30 @@ impl Agent {
         api_key: &SecretString,
         store: Arc<Mutex<ProfileStore>>,
         clock: Arc<dyn Clock>,
+        confirmer: Arc<dyn Confirmer>,
     ) -> Result<Self, AgentError> {
-        Ok(Self::with_client(ModelClient::new(api_key)?, store, clock))
+        Ok(Self::with_client(
+            ModelClient::new(api_key)?,
+            store,
+            clock,
+            ToolRegistry::standard()?,
+            confirmer,
+        ))
     }
 
     pub(crate) fn with_client(
         client: ModelClient,
         store: Arc<Mutex<ProfileStore>>,
         clock: Arc<dyn Clock>,
+        tools: ToolRegistry,
+        confirmer: Arc<dyn Confirmer>,
     ) -> Self {
         Self {
             client,
             store: SharedStore::new(store),
             clock,
+            tools,
+            confirmer,
         }
     }
 
@@ -65,7 +85,7 @@ impl Agent {
     /// [`AgentError::Storage`] ou [`AgentError::StoreUnavailable`] si le stockage échoue.
     pub async fn start_new_conversation(&mut self) -> Result<ConversationId, AgentError> {
         let now = self.clock.now();
-        let configuration = current_configuration();
+        let configuration = current_configuration(&self.tools);
         self.store
             .run(move |store| {
                 if let Some(open) = store.current_conversation()? {
@@ -76,7 +96,8 @@ impl Agent {
             .await
     }
 
-    /// Envoie `text` à Claude et relaie sa réponse dans `events`.
+    /// Envoie `text` à Claude, exécute les outils qu'il appelle et relaie sa réponse dans
+    /// `events`. `settings` est relu à chaque tour : budget, autonomie et capacités du profil.
     ///
     /// Les tours se suivent : `&mut self` empêche d'en lancer deux à la fois.
     ///
@@ -87,7 +108,7 @@ impl Agent {
     pub async fn send(
         &mut self,
         text: &str,
-        monthly_budget: Option<MicroUsd>,
+        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<TurnOutcome, AgentError> {
@@ -95,28 +116,21 @@ impl Agent {
             return Err(AgentError::EmptyMessage);
         }
         let now = self.clock.now();
-        check_budget(&self.store, now, monthly_budget, events).await?;
-        let (conversation, context) = self.append_user_turn(text, now).await?;
-        let params = build_request(&context)?;
-        match self.client.stream(params, cancel, events).await? {
-            StreamOutcome::Interrupted { partial, error } => {
-                self.record_interrupted(&partial).await?;
-                error.map_or(Ok(TurnOutcome::Cancelled), Err)
-            }
-            StreamOutcome::Completed(message) => self.finish(conversation, *message).await,
-        }
+        check_budget(&self.store, now, settings.monthly_budget, events).await?;
+        let conversation = self.append_user_turn(text, now).await?;
+        self.run_turn(conversation, settings, events, cancel).await
     }
 
-    /// Répare la fin de l'historique si besoin, enregistre le message de l'utilisateur puis celui
-    /// de la date, et relit la conversation.
+    /// Répare la fin de l'historique si besoin, puis enregistre le message de l'utilisateur et
+    /// celui de la date.
     async fn append_user_turn(
         &self,
         text: &str,
         now: Timestamp,
-    ) -> Result<(ConversationId, RequestContext), AgentError> {
+    ) -> Result<ConversationId, AgentError> {
         let user = encode(&BetaMessageParam::user(text))?;
         let date = encode(&date_message(now))?;
-        let configuration = current_configuration();
+        let configuration = current_configuration(&self.tools);
         self.store
             .run(move |store| {
                 let conversation = match store.current_conversation()? {
@@ -129,7 +143,7 @@ impl Agent {
                 }
                 store.append_message(conversation, &user, now)?;
                 store.append_message(conversation, &date, now)?;
-                Ok::<_, AgentError>((conversation, store.request_context(conversation)?))
+                Ok::<_, AgentError>(conversation)
             })
             .await
     }
@@ -143,11 +157,15 @@ mod tests {
     use serde_json::{Value, json};
     use tokio::sync::mpsc::unbounded_channel;
 
+    use nexus_core::MicroUsd;
     use nexus_storage::Role;
 
     use super::test_helpers::{send, sent_json, sent_messages, stored_roles};
     use super::*;
-    use crate::test_support::{mock_agent, now, reply};
+    use crate::confirmation::ConfirmationAnswer;
+    use crate::test_support::{
+        FakeConfirmer, mock_agent, now, reply, settings, settings_with_budget,
+    };
 
     #[tokio::test]
     async fn should_store_user_date_and_assistant_messages_when_turn_completes() {
@@ -217,7 +235,7 @@ mod tests {
         let (sender, _receiver) = unbounded_channel();
 
         // Act
-        let outcome = agent.send("Bonjour", None, &sender, &cancel).await;
+        let outcome = agent.send("Bonjour", &settings(), &sender, &cancel).await;
 
         // Assert
         assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
@@ -234,7 +252,7 @@ mod tests {
         cancel.cancel();
         let (sender, _receiver) = unbounded_channel();
         agent
-            .send("Annulé", None, &sender, &cancel)
+            .send("Annulé", &settings(), &sender, &cancel)
             .await
             .expect("tour annulé");
 
@@ -267,11 +285,11 @@ mod tests {
         let mock = MockHttpClient::new();
         let (mut agent, _store) = mock_agent(&mock);
         let (sender, _receiver) = unbounded_channel();
-        let budget = Some(MicroUsd::from_micros(0));
+        let budget = settings_with_budget(MicroUsd::from_micros(0));
 
         // Act
         let outcome = agent
-            .send("Bonjour", budget, &sender, &CancellationToken::new())
+            .send("Bonjour", &budget, &sender, &CancellationToken::new())
             .await;
 
         // Assert
@@ -339,9 +357,10 @@ mod tests {
             ProfileStore::open_in_memory().expect("stockage en mémoire"),
         ));
         let clock: Arc<dyn Clock> = Arc::new(nexus_core::FixedClock::new(now()));
+        let confirmer = Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Rejected));
 
         // Act
-        let agent = Agent::new(&key, store, clock);
+        let agent = Agent::new(&key, store, clock, confirmer);
 
         // Assert
         assert!(agent.is_ok());

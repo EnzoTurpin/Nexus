@@ -62,7 +62,9 @@ mod tests {
 
     fn stored(param: &BetaMessageParam) -> StoredMessage {
         let mut store = ProfileStore::open_in_memory().expect("stockage en mémoire");
-        let configuration = crate::configuration::current_configuration();
+        let configuration = crate::configuration::current_configuration(
+            &crate::tools::registry::ToolRegistry::empty(),
+        );
         let conversation = store
             .open_conversation(&configuration, Timestamp::UNIX_EPOCH)
             .expect("conversation ouverte");

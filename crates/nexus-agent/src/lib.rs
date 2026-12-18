@@ -8,6 +8,7 @@ mod betas;
 mod budget;
 mod client;
 mod configuration;
+pub mod confirmation;
 mod date_message;
 mod error;
 mod events;
@@ -15,13 +16,16 @@ mod history;
 mod model;
 mod pricing;
 mod request;
+mod settings;
 mod store;
 #[cfg(test)]
 mod test_support;
+mod tools;
 mod usage;
 
 pub use agent::Agent;
 pub use error::AgentError;
 pub use events::{TurnEvent, TurnOutcome};
 pub use secrecy::SecretString;
+pub use settings::TurnSettings;
 pub use tokio_util::sync::CancellationToken;

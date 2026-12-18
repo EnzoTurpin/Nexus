@@ -11,6 +11,8 @@ pub enum TurnEvent {
     TextDelta(String),
     /// Le seuil d'alerte du budget mensuel est atteint, pour la première fois ce mois-ci.
     BudgetAlert,
+    /// Un outil, nommé par le registre, commence son exécution.
+    ToolCall(&'static str),
 }
 
 impl fmt::Debug for TurnEvent {
@@ -19,6 +21,7 @@ impl fmt::Debug for TurnEvent {
         match self {
             Self::TextDelta(_) => formatter.write_str("TextDelta(..)"),
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
+            Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),
         }
     }
 }
@@ -33,9 +36,12 @@ pub enum TurnOutcome {
     /// Claude a refusé de répondre, même après le repli de modèle. Sa réponse n'est pas
     /// enregistrée et la conversation est archivée : le tour suivant en ouvre une nouvelle.
     Refused,
-    /// L'utilisateur a interrompu la réponse : elle n'est pas enregistrée (ADR-0004), son coût
-    /// estimé l'est.
+    /// L'utilisateur a interrompu la réponse ou l'attente d'une confirmation : la réponse en
+    /// cours n'est pas enregistrée (ADR-0004), son coût estimé l'est.
     Cancelled,
+    /// Claude a appelé des outils trop de fois dans ce tour : les derniers appels ne sont pas
+    /// exécutés et le tour s'arrête sans réponse finale.
+    ToolLimitReached,
 }
 
 /// Transmet `event` à l'interface, si elle écoute encore.
