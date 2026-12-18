@@ -29,8 +29,10 @@ impl Tool for ForgetMemory {
     }
 
     fn description(&self) -> &'static str {
-        "Efface définitivement un souvenir, quand l'utilisateur le demande ou qu'il est devenu \
-         inutile. L'identifiant vient d'une recherche dans les souvenirs."
+        "Efface un souvenir de la mémoire à long terme, quand l'utilisateur le demande ou qu'il \
+         est devenu inutile. L'identifiant vient d'une recherche dans les souvenirs. Les \
+         conversations passées gardent le texte là où il a été dit : ne prétends pas qu'il a \
+         disparu partout."
     }
 
     fn input_schema(&self) -> Value {
@@ -44,7 +46,8 @@ impl Tool for ForgetMemory {
         })
     }
 
-    /// L'effacement est définitif : l'index de recherche est lui aussi purgé (ADR-0010).
+    /// L'effacement de la mémoire est définitif, index de recherche compris ; les conversations
+    /// passées gardent le texte (ADR-0010).
     fn risk(&self) -> RiskLevel {
         RiskLevel::Critical
     }
@@ -172,6 +175,19 @@ mod tests {
 
         // Assert
         assert!(matches!(result, Err(ToolError::NotFound)));
+    }
+
+    #[test]
+    fn should_mention_past_conversations_when_forget_described() {
+        // Arrange
+        let tool = ForgetMemory;
+
+        // Act
+        let description = tool.description();
+
+        // Assert
+        assert!(description.contains("conversations passées"));
+        assert!(!description.contains("définitivement"));
     }
 
     #[test]
