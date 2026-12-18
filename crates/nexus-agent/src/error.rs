@@ -47,6 +47,9 @@ pub enum AgentError {
     /// Un message enregistré ne se relit pas.
     #[error("l'historique enregistré est illisible")]
     CorruptHistory,
+    /// Deux outils portent le même nom.
+    #[error("deux outils portent le même nom")]
+    DuplicateTool,
     /// Un message ne se convertit pas en JSON.
     #[error("un message ne se convertit pas en JSON")]
     Encoding,

@@ -12,12 +12,12 @@ use tokio_util::sync::CancellationToken;
 use super::Agent;
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
-use crate::test_support::now;
+use crate::test_support::{now, settings};
 
 pub(super) async fn send(agent: &mut Agent, text: &str) -> Result<TurnOutcome, AgentError> {
     let (sender, _receiver) = unbounded_channel();
     agent
-        .send(text, None, &sender, &CancellationToken::new())
+        .send(text, &settings(), &sender, &CancellationToken::new())
         .await
 }
 

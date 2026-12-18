@@ -1,0 +1,147 @@
+//! Retenir un nouveau souvenir.
+
+use nexus_core::{Capability, RiskLevel};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::{MAX_MEMORY_CHARS, TOO_LONG_MEMORY, checked_text, parse, storage_error};
+use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError};
+
+pub(super) struct Remember;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Input {
+    content: String,
+}
+
+struct Remembering {
+    content: String,
+}
+
+impl Tool for Remember {
+    fn name(&self) -> &'static str {
+        "remember"
+    }
+
+    fn description(&self) -> &'static str {
+        "Retient un fait durable sur le profil ou sa famille, pour s'en servir dans les \
+         conversations suivantes : une préférence, une date, une information utile. Un souvenir \
+         tient en une phrase autonome de 1 000 caractères au plus. Ne retiens ni mot de passe ni \
+         code bancaire."
+    }
+
+    fn input_schema(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string",
+                    "description": "Le fait à retenir, en une phrase autonome."
+                }
+            },
+            "required": ["content"],
+            "additionalProperties": false
+        })
+    }
+
+    fn risk(&self) -> RiskLevel {
+        RiskLevel::Reversible
+    }
+
+    fn capability(&self) -> Capability {
+        Capability::Memory
+    }
+
+    fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
+        let input: Input = parse(input)?;
+        let content = checked_text(&input.content, MAX_MEMORY_CHARS, TOO_LONG_MEMORY)?;
+        Ok(Box::new(Remembering { content }))
+    }
+}
+
+impl PreparedCall for Remembering {
+    fn summary<'a>(
+        &'a self,
+        _context: &'a ToolContext,
+    ) -> BoxFuture<'a, Result<String, ToolError>> {
+        Box::pin(async move { Ok(format!("Retenir : « {} »", self.content)) })
+    }
+
+    fn execute<'a>(
+        self: Box<Self>,
+        context: &'a ToolContext,
+    ) -> BoxFuture<'a, Result<String, ToolError>> {
+        Box::pin(async move {
+            let (content, now) = (self.content, context.now);
+            let id = context
+                .store
+                .run(move |store| store.remember(&content, now))
+                .await
+                .map_err(storage_error)?;
+            Ok(format!("Souvenir retenu, identifiant {}.", id.as_i64()))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nexus_storage::MemoryId;
+
+    use super::*;
+    use crate::tools::memory::tests::context;
+
+    #[tokio::test]
+    async fn should_store_trimmed_memory_when_executed() {
+        // Arrange
+        let (context, store) = context();
+        let call = Remember
+            .prepare(&json!({ "content": "  Maman aime le thé vert  " }))
+            .expect("entrée valide");
+
+        // Act
+        let result = call.execute(&context).await;
+
+        // Assert
+        assert_eq!(
+            result.expect("souvenir retenu"),
+            "Souvenir retenu, identifiant 1."
+        );
+        let stored = store
+            .lock()
+            .expect("verrou libre")
+            .memory(MemoryId::from_raw(1))
+            .expect("souvenir lu");
+        assert_eq!(stored.content, "Maman aime le thé vert");
+    }
+
+    #[tokio::test]
+    async fn should_quote_content_when_summary_requested() {
+        // Arrange
+        let (context, _store) = context();
+        let call = Remember
+            .prepare(&json!({ "content": "Melvyn joue au foot le mercredi" }))
+            .expect("entrée valide");
+
+        // Act
+        let summary = call.summary(&context).await;
+
+        // Assert
+        assert_eq!(
+            summary.expect("résumé"),
+            "Retenir : « Melvyn joue au foot le mercredi »"
+        );
+    }
+
+    #[test]
+    fn should_reject_input_when_content_missing() {
+        // Arrange
+        let input = json!({});
+
+        // Act
+        let result = Remember.prepare(&input);
+
+        // Assert
+        assert!(matches!(result, Err(ToolError::InvalidInput(_))));
+    }
+}
