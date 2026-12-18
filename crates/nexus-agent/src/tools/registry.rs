@@ -39,6 +39,11 @@ impl ToolRegistry {
         }
     }
 
+    /// Outils enregistrés, triés par nom.
+    pub(crate) fn tools(&self) -> impl Iterator<Item = &dyn Tool> {
+        self.tools.values().map(AsRef::as_ref)
+    }
+
     /// Outil nommé `name`, s'il est enregistré.
     pub(crate) fn get(&self, name: &str) -> Option<&dyn Tool> {
         self.tools.get(name).map(AsRef::as_ref)

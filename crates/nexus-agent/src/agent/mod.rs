@@ -2,8 +2,6 @@
 
 use std::sync::{Arc, Mutex};
 
-use anthropic::types::beta::messages::BetaMessageParam;
-use jiff::Timestamp;
 use nexus_core::Clock;
 use nexus_storage::{ConversationId, ProfileStore};
 use secrecy::SecretString;
@@ -14,10 +12,8 @@ use crate::budget::check_budget;
 use crate::client::ModelClient;
 use crate::configuration::current_configuration;
 use crate::confirmation::Confirmer;
-use crate::date_message::date_message;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
-use crate::history::encode;
 use crate::settings::TurnSettings;
 use crate::store::SharedStore;
 use crate::tools::registry::ToolRegistry;
@@ -37,6 +33,7 @@ mod tool_call;
 mod tool_loop_tests;
 mod turn;
 mod unexecuted;
+mod user_turn;
 
 /// Agent conversationnel d'un profil déverrouillé.
 pub struct Agent {
@@ -124,35 +121,8 @@ impl Agent {
         }
         let now = self.clock.now();
         check_budget(&self.store, now, settings.monthly_budget, events).await?;
-        let conversation = self.append_user_turn(text, now).await?;
+        let conversation = self.append_user_turn(text, now, settings).await?;
         self.run_turn(conversation, settings, events, cancel).await
-    }
-
-    /// Répare la fin de l'historique si besoin, puis enregistre le message de l'utilisateur et
-    /// celui de la date.
-    async fn append_user_turn(
-        &self,
-        text: &str,
-        now: Timestamp,
-    ) -> Result<ConversationId, AgentError> {
-        let user = encode(&BetaMessageParam::user(text))?;
-        let date = encode(&date_message(now))?;
-        let configuration = current_configuration(&self.tools);
-        self.store
-            .run(move |store| {
-                let conversation = match store.current_conversation()? {
-                    Some(open) => open,
-                    None => store.open_conversation(&configuration, now)?,
-                };
-                let history = store.request_context(conversation)?;
-                for repair in repair::repair_messages(history.messages.last())? {
-                    store.append_message(conversation, &repair, now)?;
-                }
-                store.append_message(conversation, &user, now)?;
-                store.append_message(conversation, &date, now)?;
-                Ok::<_, AgentError>(conversation)
-            })
-            .await
     }
 }
 
