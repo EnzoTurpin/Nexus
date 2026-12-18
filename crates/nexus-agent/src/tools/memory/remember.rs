@@ -60,7 +60,15 @@ impl Tool for Remember {
         let content = checked_text(&input.content, MAX_MEMORY_CHARS, TOO_LONG_MEMORY)?;
         Ok(Box::new(Remembering { content }))
     }
+
+    /// Un texte lu par Claude pourrait lui faire retenir de nombreux faux souvenirs : trois par
+    /// message suffisent à un usage normal.
+    fn per_turn_limit(&self) -> Option<usize> {
+        Some(MAX_REMEMBERED_PER_TURN)
+    }
 }
+
+const MAX_REMEMBERED_PER_TURN: usize = 3;
 
 impl PreparedCall for Remembering {
     fn summary<'a>(

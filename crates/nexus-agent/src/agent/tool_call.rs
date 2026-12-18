@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Agent;
 use super::call_audit::CallAudit;
+use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
@@ -18,6 +19,9 @@ use crate::settings::TurnSettings;
 use crate::tools::{PreparedCall, ToolContext};
 
 const UNKNOWN_TOOL: &str = "Cet outil n'existe pas. Utilise seulement les outils proposés.";
+
+const PER_TURN_LIMIT: &str = "Limite atteinte pour cet outil dans ce message : cet appel n'a \
+pas été exécuté. Ne le relance pas avant le prochain message de l'utilisateur.";
 
 const REJECTED: &str =
     "L'utilisateur a refusé cette action ; ne la relance pas sans nouvelle demande.";
@@ -45,6 +49,7 @@ impl Agent {
         &self,
         call: &BetaToolUseBlock,
         settings: &TurnSettings,
+        state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<CallAnswer, AgentError> {
@@ -57,6 +62,12 @@ impl Agent {
         if audit.decision == Decision::Deny {
             let message = denied_message(audit.capability);
             return self.not_run(&audit, None, call, &message).await;
+        }
+        if tool
+            .per_turn_limit()
+            .is_some_and(|limit| state.executed(audit.tool) >= limit)
+        {
+            return self.not_run(&audit, None, call, PER_TURN_LIMIT).await;
         }
         let mut prepared = match tool.prepare(&call.input) {
             Ok(prepared) => prepared,
@@ -76,7 +87,7 @@ impl Agent {
             user_response = Some(UserResponse::Approved);
         }
         emit(events, TurnEvent::ToolCall(audit.tool));
-        self.execute_call(audit, user_response, call, prepared)
+        self.execute_call(audit, user_response, call, prepared, state)
             .await
     }
 
@@ -130,6 +141,7 @@ impl Agent {
         user_response: Option<UserResponse>,
         call: &BetaToolUseBlock,
         prepared: Box<dyn PreparedCall>,
+        state: &mut TurnState,
     ) -> Result<CallAnswer, AgentError> {
         let now = self.clock.now();
         let call_id = call.id.clone();
@@ -144,7 +156,10 @@ impl Agent {
             })
             .await?;
         let result = match executed {
-            Ok(text) => call.result(text),
+            Ok(text) => {
+                state.record_execution(audit.tool);
+                call.result(text)
+            }
             Err(error) => {
                 tracing::warn!(tool = audit.tool, %error, "échec d'un outil");
                 call.error_result(error.message_for_model())

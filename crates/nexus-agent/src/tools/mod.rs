@@ -70,6 +70,10 @@ pub(crate) trait Tool: Send + Sync {
     fn capability(&self) -> Capability;
     /// Valide l'entrée et prépare l'appel, sans rien exécuter.
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError>;
+    /// Nombre maximal d'exécutions réussies dans un tour, s'il y en a un.
+    fn per_turn_limit(&self) -> Option<usize> {
+        None
+    }
 }
 
 /// Appel validé, prêt à être confirmé puis exécuté.

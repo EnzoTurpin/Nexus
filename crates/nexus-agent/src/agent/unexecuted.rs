@@ -24,6 +24,8 @@ pub(super) enum Skip {
     EmergencyStop,
     /// Une erreur système a interrompu la série d'appels.
     SystemError,
+    /// La réponse contient plus d'appels que NEXUS n'en exécute à la fois.
+    TooManyCalls,
 }
 
 impl Skip {
@@ -41,6 +43,10 @@ impl Skip {
             }
             Self::EmergencyStop => "Arrêt d'urgence : cet appel n'a pas été exécuté.",
             Self::SystemError => "Erreur interne de NEXUS : cet appel n'a pas été exécuté.",
+            Self::TooManyCalls => {
+                "Trop d'appels d'outil dans une même réponse : cet appel n'a pas été exécuté. \
+                 Fais moins d'appels à la fois."
+            }
         }
     }
 

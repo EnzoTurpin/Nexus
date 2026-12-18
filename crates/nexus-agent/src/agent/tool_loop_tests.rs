@@ -274,3 +274,105 @@ async fn should_send_standard_tools_when_conversation_opened() {
         .len();
     assert_eq!(tools, 4);
 }
+
+/// Réponse qui appelle `remember` `count` fois, avec des identifiants distincts.
+fn remembering(count: usize) -> anthropic::types::beta::messages::BetaMessage {
+    let ids: Vec<String> = (1..=count).map(|index| format!("toolu_{index}")).collect();
+    let calls: Vec<(&str, &str, serde_json::Value)> = ids
+        .iter()
+        .enumerate()
+        .map(|(index, id)| {
+            (
+                id.as_str(),
+                "remember",
+                json!({ "content": format!("fait {index}") }),
+            )
+        })
+        .collect();
+    calling(&calls, "tool_use")
+}
+
+fn free() -> TurnSettings {
+    TurnSettings {
+        autonomy: Autonomy::Free,
+        ..settings()
+    }
+}
+
+#[tokio::test]
+async fn should_refuse_fourth_remember_when_three_executed_in_turn() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(remembering(4));
+    mock.push_message_stream(reply("C'est noté.", "end_turn"));
+    let (mut agent, store) = tool_agent(&mock, approving());
+
+    // Act
+    send_with(&mut agent, &free()).await.expect("tour terminé");
+
+    // Assert
+    let errors: Vec<bool> = sent_results(&mock, 1)
+        .iter()
+        .map(|result| result.get("is_error").is_some())
+        .collect();
+    assert_eq!(errors, [false, false, false, true]);
+    let stored = store
+        .lock()
+        .expect("verrou libre")
+        .search_memories("fait", 10);
+    assert_eq!(stored.expect("recherche").len(), 3);
+}
+
+#[tokio::test]
+async fn should_reset_remember_count_when_new_turn_starts() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(remembering(3));
+    mock.push_message_stream(reply("C'est noté.", "end_turn"));
+    mock.push_message_stream(remember_call("Melvyn aime le foot"));
+    mock.push_message_stream(reply("C'est noté.", "end_turn"));
+    let (mut agent, _store) = tool_agent(&mock, approving());
+    send_with(&mut agent, &free()).await.expect("premier tour");
+
+    // Act
+    send_with(&mut agent, &free()).await.expect("second tour");
+
+    // Assert
+    assert!(sent_results(&mock, 3)[0].get("is_error").is_none());
+}
+
+#[tokio::test]
+async fn should_answer_extra_calls_with_error_when_reply_exceeds_cap() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let searches: Vec<(String, &str, serde_json::Value)> = (1..=10)
+        .map(|index| {
+            (
+                format!("toolu_{index}"),
+                "search_memories",
+                json!({ "query": "thé" }),
+            )
+        })
+        .collect();
+    let calls: Vec<(&str, &str, serde_json::Value)> = searches
+        .iter()
+        .map(|(id, name, input)| (id.as_str(), *name, input.clone()))
+        .collect();
+    mock.push_message_stream(calling(&calls, "tool_use"));
+    mock.push_message_stream(reply("Voilà.", "end_turn"));
+    let (mut agent, store) = tool_agent(&mock, approving());
+
+    // Act
+    send_with(&mut agent, &settings())
+        .await
+        .expect("tour terminé");
+
+    // Assert
+    let results = sent_results(&mock, 1);
+    let errors = results
+        .iter()
+        .filter(|result| result["is_error"] == true)
+        .count();
+    assert_eq!((results.len(), errors), (10, 2));
+    assert_eq!(super::test_helpers::audit_records(&store).len(), 10);
+}
