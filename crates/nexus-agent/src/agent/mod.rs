@@ -21,6 +21,7 @@ use crate::request::build_request;
 use crate::store::SharedStore;
 
 mod outcome;
+mod repair;
 #[cfg(test)]
 mod test_helpers;
 
@@ -106,7 +107,8 @@ impl Agent {
         }
     }
 
-    /// Enregistre le message de l'utilisateur puis celui de la date, et relit la conversation.
+    /// Répare la fin de l'historique si besoin, enregistre le message de l'utilisateur puis celui
+    /// de la date, et relit la conversation.
     async fn append_user_turn(
         &self,
         text: &str,
@@ -121,9 +123,13 @@ impl Agent {
                     Some(open) => open,
                     None => store.open_conversation(&configuration, now)?,
                 };
+                let history = store.request_context(conversation)?;
+                for repair in repair::repair_messages(history.messages.last())? {
+                    store.append_message(conversation, &repair, now)?;
+                }
                 store.append_message(conversation, &user, now)?;
                 store.append_message(conversation, &date, now)?;
-                Ok((conversation, store.request_context(conversation)?))
+                Ok::<_, AgentError>((conversation, store.request_context(conversation)?))
             })
             .await
     }
@@ -219,7 +225,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn should_send_valid_turn_sequence_when_turn_follows_cancellation() {
+    async fn should_follow_date_message_with_assistant_when_turn_follows_cancellation() {
         // Arrange
         let mock = MockHttpClient::new();
         mock.push_message_stream(reply("Oui", "end_turn"));
@@ -248,6 +254,7 @@ mod tests {
             [
                 json!("user"),
                 json!("system"),
+                json!("assistant"),
                 json!("user"),
                 json!("system")
             ]

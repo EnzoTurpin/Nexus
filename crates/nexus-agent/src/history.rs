@@ -3,7 +3,9 @@
 //! Le corps enregistré est le JSON exact du message. Relu, il se renvoie à l'identique : le
 //! préfixe des requêtes ne change jamais, ce qui garde le cache et la réflexion valides.
 
-use anthropic::types::beta::messages::{BetaMessage, BetaMessageParam};
+use anthropic::types::beta::messages::{
+    BetaMessage, BetaMessageContentParam, BetaMessageParam, BetaToolResultBlockParam,
+};
 use nexus_storage::{NewMessage, Role};
 use serde_json::Value;
 
@@ -53,6 +55,13 @@ pub(crate) fn decode(body: &str) -> Result<BetaMessageParam, AgentError> {
 /// Après un repli en cours de réponse, les blocs que l'API refuse avant le dernier bloc
 /// `fallback` sont retirés ; le bloc `fallback` reste à sa place.
 pub(crate) fn reply_param(mut message: BetaMessage) -> BetaMessageParam {
+    drop_refused_blocks(&mut message);
+    BetaMessageParam::from(message)
+}
+
+/// Retire de `message` les blocs que l'API refuse avant le dernier bloc `fallback` : ils viennent
+/// du modèle qui a refusé, et ses appels d'outil ne doivent pas être exécutés.
+pub(crate) fn drop_refused_blocks(message: &mut BetaMessage) {
     let last_fallback = message
         .content
         .iter()
@@ -65,7 +74,12 @@ pub(crate) fn reply_param(mut message: BetaMessage) -> BetaMessageParam {
             keep
         });
     }
-    BetaMessageParam::from(message)
+}
+
+/// Message `user` qui renvoie à Claude les résultats d'outil, dans l'ordre des appels.
+pub(crate) fn tool_results_message(results: Vec<BetaToolResultBlockParam>) -> BetaMessageParam {
+    let blocks = results.into_iter().map(Into::into).collect();
+    BetaMessageParam::user(BetaMessageContentParam::Blocks(blocks))
 }
 
 /// Texte cherchable d'un contenu : la chaîne seule, ou les blocs de texte, un par ligne.
