@@ -86,6 +86,10 @@ impl Agent {
             }
             user_response = Some(UserResponse::Approved);
         }
+        // L'arrêt d'urgence a pu suivre de près l'approbation : il l'emporte.
+        if cancel.is_cancelled() {
+            return Ok(CallAnswer::Cancelled);
+        }
         emit(events, TurnEvent::ToolCall(audit.tool));
         self.execute_call(audit, user_response, call, prepared, state)
             .await
