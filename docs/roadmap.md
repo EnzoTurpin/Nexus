@@ -52,6 +52,18 @@ Points reportés par l'audit de sécurité de l'étape 2 :
 - étape 5 : au choix du PIN, l'interface déconseille de reprendre le code d'une carte ou d'un
   téléphone.
 
+Points reportés par la revue de l'étape 3b :
+
+- étape 4 : les réglages du profil sont relus à chaque requête d'un tour, et non plus figés au
+  début du tour ;
+- étape 4 : la demande de confirmation est structurée (outil, action, texte) plutôt qu'une phrase,
+  porte un identifiant à usage unique, et expire en refus si personne ne répond ;
+- étape 5 : écran des souvenirs, qui montre d'où vient chacun ;
+- phase 2 : retenir un souvenir après avoir lu un contenu extérieur demande toujours
+  confirmation ([ADR-0009](adr/0009-politique-de-securite.md), à amender) ;
+- pas de filtre des mots de passe dans les souvenirs : une heuristique bloquerait des faits
+  légitimes sans arrêter un secret reformulé.
+
 ## Phases 2 à 5
 
 | Phase | Livrables | Risques |

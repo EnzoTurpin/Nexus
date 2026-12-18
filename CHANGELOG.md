@@ -13,6 +13,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Instance unique : relancer NEXUS ramène la fenêtre existante au premier plan.
 - Journaux quotidiens dans le dossier de l'application, conservés 14 jours.
 - Installateur NSIS pour l'utilisateur courant, en français.
+- Journal d'audit relisible, du plus récent au plus ancien, avec l'identifiant de chaque appel
+  d'outil.
 - Stockage local, pas encore relié à l'interface : registre des profils avec PIN haché
   (Argon2id) et verrouillage après des erreurs répétées ; une base SQLite par profil avec
   historique des conversations en ajout seul, compaction, mémoire à long terme cherchable sans
@@ -34,8 +36,23 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ### Fixed
 - Un message envoyé après une réponse interrompue n'est plus refusé par l'API : la fin de
   l'historique est réparée avant chaque tour.
+- Un historique illisible n'empêche plus d'écrire : la conversation est archivée et le message
+  part dans une nouvelle.
+- Une erreur interne au milieu d'une série d'appels d'outil ne fait plus perdre les résultats déjà
+  obtenus, et un arrêt d'urgence pendant le dernier appel annule le tour avant toute nouvelle
+  requête.
+- Un appel d'outil coupé par la longueur maximale de la réponse est enregistré avec une entrée
+  vide, que l'API accepte de relire.
+- Le journal d'audit refusait une confirmation annulée sans réponse, et acceptait à tort une
+  action confirmée sans réponse de l'utilisateur.
 
 ### Security
+- Chaque outil de la mémoire s'exécute dans la même transaction que son entrée d'audit. Chaque
+  appel d'un outil connu est consigné, même non exécuté, avec son identifiant.
+- Une réponse exécute au plus 8 appels d'outil, et un tour retient au plus 3 souvenirs.
+- Les souvenirs refusent les sauts de ligne et les caractères invisibles, sont rendus au modèle
+  comme des données, et ne sont modifiés ou oubliés que s'ils n'ont pas changé depuis la
+  confirmation.
 - En production, `RUST_LOG` est ignorée et le message d'une panique n'est pas journalisé.
 - En développement, le corps des requêtes à l'API Claude n'est jamais journalisé, même avec
   `RUST_LOG=trace`.

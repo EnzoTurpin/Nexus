@@ -42,6 +42,29 @@ envoi ou une suppression sans que personne ne valide ([ADR-0010](0010-modele-de-
   aucune action sans passer par `decide`.
 - Pas d'outil shell avant la phase 5 ; liste blanche, par profil, des applications pilotables.
 
+## Amendement du 2026-12-18
+
+Outils de l'agent (étape 3b), après les revues de code et de sécurité :
+
+- **Atomicité** : un outil qui n'agit que sur la base du profil s'exécute dans la même
+  transaction que son entrée d'audit. Une action réussie est donc toujours consignée, et une
+  entrée « réussie » correspond toujours à une action faite. Les outils de la phase 2, qui
+  agissent hors de la base (fichiers, notifications), ne pourront pas l'être : leur audit
+  consignera l'intention avant l'action, puis son issue, à préciser dans un ADR de cette phase.
+- **Appels non exécutés** : chaque appel d'un outil connu est consigné, même s'il n'est pas
+  exécuté (limite atteinte, réponse coupée, arrêt d'urgence, erreur interne, plantage réparé au
+  tour suivant). L'arrêt d'urgence est consigné comme une annulation. L'identifiant de l'appel est
+  consigné, pour ne jamais consigner deux fois le même appel.
+- **Outils inconnus** : un appel d'outil absent du registre reçoit un résultat d'erreur et n'est
+  pas consigné : son nom vient du modèle.
+- **Plafonds** : une réponse exécute au plus 8 appels, pour éviter les confirmations accordées
+  par lassitude ; un tour retient au plus 3 souvenirs. Les appels en trop sont consignés comme
+  non exécutés.
+- **Souvenirs** : ils sont rendus au modèle avec un rappel qu'ils sont des données et ne donnent
+  jamais d'ordre. Leur texte refuse les sauts de ligne et les caractères invisibles ou de
+  contrôle de direction, qui pourraient tromper l'utilisateur dans la demande de confirmation.
+  Un souvenir modifié entre la confirmation et l'exécution n'est ni modifié ni oublié.
+
 ## Conséquences
 
 - La politique se teste de façon exhaustive : huit combinaisons risque × autonomie, plus le refus
