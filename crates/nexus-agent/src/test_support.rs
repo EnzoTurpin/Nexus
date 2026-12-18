@@ -1,0 +1,115 @@
+//! Outils partagés par les tests de l'agent : faux serveur de l'API et réponses types.
+
+use std::sync::{Arc, Mutex};
+
+use anthropic::Client;
+use anthropic::transport::Body;
+use anthropic::transport::mock::{InstantSleep, MockHttpClient};
+use anthropic::types::beta::messages::BetaMessage;
+use futures_util::StreamExt;
+use futures_util::stream;
+use jiff::Timestamp;
+use nexus_core::FixedClock;
+use nexus_storage::ProfileStore;
+use serde_json::{Value, json};
+
+use crate::agent::Agent;
+use crate::client::ModelClient;
+
+pub(crate) fn now() -> Timestamp {
+    "2026-12-17T13:05:00Z".parse().expect("instant valide")
+}
+
+/// Client branché sur `mock`, sans nouvelle tentative ni attente entre deux essais.
+pub(crate) fn mock_client(mock: &MockHttpClient) -> ModelClient {
+    let client = Client::builder()
+        .api_key("test-key")
+        .http_client(mock.clone())
+        .async_sleep(InstantSleep::new())
+        .max_retries(0)
+        .build()
+        .expect("client de test valide");
+    ModelClient::from_client(client)
+}
+
+/// Client branché sur `mock` avec la vraie minuterie : une réponse qui reste ouverte n'expire
+/// pas aussitôt, ce qui laisse le temps d'annuler.
+pub(crate) fn mock_client_with_timer(mock: &MockHttpClient) -> ModelClient {
+    let client = Client::builder()
+        .api_key("test-key")
+        .http_client(mock.clone())
+        .max_retries(0)
+        .build()
+        .expect("client de test valide");
+    ModelClient::from_client(client)
+}
+
+/// Agent branché sur `mock` et sur un stockage en mémoire, qu'il renvoie aussi.
+pub(crate) fn mock_agent(mock: &MockHttpClient) -> (Agent, Arc<Mutex<ProfileStore>>) {
+    agent_with(mock_client(mock))
+}
+
+/// Agent qui utilise `client` et un stockage en mémoire, qu'il renvoie aussi.
+pub(crate) fn agent_with(client: ModelClient) -> (Agent, Arc<Mutex<ProfileStore>>) {
+    let store = Arc::new(Mutex::new(
+        ProfileStore::open_in_memory().expect("stockage en mémoire"),
+    ));
+    let agent = Agent::with_client(client, Arc::clone(&store), Arc::new(FixedClock::new(now())));
+    (agent, store)
+}
+
+/// Réponse de Claude avec `text`, arrêtée pour `stop_reason`.
+pub(crate) fn reply(text: &str, stop_reason: &str) -> BetaMessage {
+    serde_json::from_value(json!({
+        "id": "msg_test", "type": "message", "role": "assistant",
+        "model": "claude-opus-5-5",
+        "content": [{ "type": "text", "text": text }],
+        "stop_reason": stop_reason, "stop_sequence": null,
+        "usage": { "input_tokens": 1_000, "output_tokens": 100 }
+    }))
+    .expect("message valide")
+}
+
+/// Événements d'une réponse en continu avec `text`, dont l'événement final porte `usage`.
+pub(crate) fn reply_events_with_usage(text: &str, usage: Value) -> Vec<(String, Value)> {
+    let events = [
+        json!({ "type": "message_start", "message": {
+            "id": "msg_test", "type": "message", "role": "assistant",
+            "model": "claude-opus-5-5", "content": [], "stop_reason": null,
+            "stop_sequence": null, "usage": { "input_tokens": 1_000, "output_tokens": 1 } } }),
+        json!({ "type": "content_block_start", "index": 0,
+                "content_block": { "type": "text", "text": "" } }),
+        json!({ "type": "content_block_delta", "index": 0,
+                "delta": { "type": "text_delta", "text": text } }),
+        json!({ "type": "content_block_stop", "index": 0 }),
+        json!({ "type": "message_delta",
+                "delta": { "stop_reason": "end_turn", "stop_sequence": null },
+                "usage": usage }),
+        json!({ "type": "message_stop" }),
+    ];
+    events
+        .into_iter()
+        .map(|event| (event["type"].as_str().unwrap_or("").to_owned(), event))
+        .collect()
+}
+
+/// Événements d'une réponse en continu avec `text`.
+pub(crate) fn reply_events(text: &str) -> Vec<(String, Value)> {
+    reply_events_with_usage(text, json!({ "output_tokens": 100 }))
+}
+
+/// Réponse en continu qui envoie le début d'un message puis reste ouverte.
+pub(crate) fn push_open_stream(mock: &MockHttpClient, text: &str) {
+    let mut events = reply_events(text);
+    events.truncate(3);
+    let body = events
+        .iter()
+        .map(|(name, data)| format!("event: {name}\ndata: {data}\n\n"))
+        .collect::<String>();
+    let chunks = stream::iter([Ok::<_, std::io::Error>(body)]).chain(stream::pending());
+    let response = http::Response::builder()
+        .header(http::header::CONTENT_TYPE, "text/event-stream")
+        .body(Body::from_stream(chunks))
+        .expect("réponse valide");
+    mock.push_response(response);
+}

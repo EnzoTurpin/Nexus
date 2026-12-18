@@ -1,0 +1,27 @@
+//! Agent de NEXUS : conversation avec l'API Claude, coûts et budget.
+//!
+//! L'agent enregistre chaque message tel qu'il est envoyé à l'API, avant et après chaque réponse,
+//! et la consommation de chaque requête au tarif du modèle qui l'a servie.
+
+mod agent;
+mod betas;
+mod budget;
+mod client;
+mod configuration;
+mod date_message;
+mod error;
+mod events;
+mod history;
+mod model;
+mod pricing;
+mod request;
+mod store;
+#[cfg(test)]
+mod test_support;
+mod usage;
+
+pub use agent::Agent;
+pub use error::AgentError;
+pub use events::{TurnEvent, TurnOutcome};
+pub use secrecy::SecretString;
+pub use tokio_util::sync::CancellationToken;

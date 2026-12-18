@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager as _, Runtime};
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling::{InitError, RollingFileAppender, Rotation};
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::filter::ParseError;
 use tracing_subscriber::util::{SubscriberInitExt as _, TryInitError};
 
 /// Variable d'environnement qui règle le filtre des journaux.
@@ -18,6 +19,9 @@ const FILTER_VARIABLE: &str = "RUST_LOG";
 /// Filtre appliqué quand la variable est absente, vide ou invalide : les avertissements de toutes
 /// les dépendances (Tauri, WebView2…) et les informations de NEXUS.
 const DEFAULT_FILTER: &str = "warn,nexus=info";
+/// Directive ajoutée à tout filtre lu dans `RUST_LOG` : la cible `anthropic::http::body` du SDK
+/// journalise au niveau `trace` le corps des requêtes, donc les conversations, sans les masquer.
+const SILENCED_REQUEST_BODIES: &str = "anthropic::http::body=off";
 /// Nombre de fichiers journaliers conservés : les plus anciens sont supprimés.
 const MAX_LOG_FILES: usize = 14;
 /// Vrai pour une compilation de développement. En production, `RUST_LOG` est ignorée : un
@@ -113,7 +117,7 @@ fn choose_filter(variable: Result<String, VarError>) -> FilterChoice {
     match variable {
         // Une valeur vide serait acceptée par EnvFilter et couperait les journaux sans prévenir.
         Ok(value) if value.trim().is_empty() => default_filter(None),
-        Ok(value) => match EnvFilter::try_new(&value) {
+        Ok(value) => match EnvFilter::try_new(&value).and_then(silence_request_bodies) {
             Ok(filter) => FilterChoice {
                 filter,
                 warning: None,
@@ -127,6 +131,10 @@ fn choose_filter(variable: Result<String, VarError>) -> FilterChoice {
             "filtre de journaux illisible (pas en UTF-8), filtre par défaut appliqué".to_owned(),
         )),
     }
+}
+
+fn silence_request_bodies(filter: EnvFilter) -> Result<EnvFilter, ParseError> {
+    Ok(filter.add_directive(SILENCED_REQUEST_BODIES.parse()?))
 }
 
 fn default_filter(warning: Option<String>) -> FilterChoice {
@@ -175,8 +183,26 @@ mod tests {
         let choice = choose_filter(variable);
 
         // Assert
-        assert_eq!(choice.filter.to_string(), normalized("nexus=debug"));
+        assert_eq!(
+            choice.filter.to_string(),
+            normalized(&format!("nexus=debug,{SILENCED_REQUEST_BODIES}"))
+        );
         assert!(choice.warning.is_none());
+    }
+
+    #[test]
+    fn should_silence_request_bodies_when_the_variable_enables_sdk_traces() {
+        // Arrange
+        let variable = Ok("anthropic::http::body=trace,anthropic=trace".to_owned());
+
+        // Act
+        let choice = choose_filter(variable);
+
+        // Assert
+        assert_eq!(
+            choice.filter.to_string(),
+            normalized(&format!("anthropic=trace,{SILENCED_REQUEST_BODIES}"))
+        );
     }
 
     #[test]

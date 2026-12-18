@@ -30,3 +30,18 @@ de sécurité et demander des confirmations.
   prix de plus de code à tester.
 - La version exacte bloque les mises à jour automatiques : elles se font à la main, en lisant le
   CHANGELOG du SDK.
+
+## Amendement du 2026-12-17
+
+- Le SDK est épinglé en `=0.2.0`, sortie le même jour que la 0.1.0. Ses changements cassants
+  (télémétrie, détail des erreurs, en-têtes beta obsolètes) ne touchent pas NEXUS.
+- Depuis la 0.2.0, le texte d'une erreur de l'API et une erreur de décodage peuvent citer la
+  réponse : `nexus-agent` les convertit en variantes sans texte et ne les journalise jamais.
+- Le SDK garde la clé dans une simple `String`, non effacée de la mémoire, et
+  `Client::api_key()` la rend. `nexus-agent` la reçoit en `SecretString`, ne lit aucune
+  variable d'environnement et ne garde pas le client hors de la crate.
+- `AWS_LC_SYS_PREBUILT_NASM=1` est posée dans `.cargo/config.toml` : le build utilise les objets
+  assembleur précompilés livrés dans la crate `aws-lc-sys`, que la somme de contrôle de crates.io
+  et `Cargo.lock` garantissent. La pile TLS apporte la licence ISC, ajoutée à `deny.toml`.
+- Le module de simulation du SDK (`test-util`) couvre les réponses en continu : les tests de
+  l'agent tournent sans réseau, sans trait d'abstraction du client.
