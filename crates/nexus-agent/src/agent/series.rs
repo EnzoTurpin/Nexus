@@ -24,6 +24,16 @@ pub(super) enum Stop {
     System(AgentError),
 }
 
+impl Stop {
+    /// Raison donnée aux appels que l'arrêt laisse sans exécution.
+    const fn skip(&self) -> Skip {
+        match self {
+            Self::Emergency => Skip::EmergencyStop,
+            Self::System(_) => Skip::SystemError,
+        }
+    }
+}
+
 /// Réponses d'une série, et ce qui l'a interrompue s'il y a lieu.
 pub(super) struct Series {
     answers: Answers,
@@ -51,7 +61,9 @@ impl Agent {
                 extra = extra.len(),
                 "trop d'appels d'outil dans une réponse"
             );
-            let skipped = self.unexecuted(extra, settings, Skip::TooManyCalls);
+            // Après un arrêt, les appels en trop suivent le sort des autres appels restants.
+            let skip = series.stop.as_ref().map_or(Skip::TooManyCalls, Stop::skip);
+            let skipped = self.unexecuted(extra, settings, skip);
             series.answers.extend(skipped);
         }
         series
@@ -85,10 +97,7 @@ impl Agent {
             }
         }
         if let Some(stop) = &stop {
-            let skip = match stop {
-                Stop::Emergency => Skip::EmergencyStop,
-                Stop::System(_) => Skip::SystemError,
-            };
+            let skip = stop.skip();
             let rest = calls.get(answers.results.len()..).unwrap_or_default();
             answers.extend(self.unexecuted(rest, settings, skip));
         }
@@ -117,5 +126,151 @@ impl Agent {
                 Ok(stopped.then_some(TurnOutcome::Cancelled))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use anthropic::transport::mock::MockHttpClient;
+    use nexus_core::{Capability, Decision, RiskLevel};
+    use nexus_storage::{ActionOutcome, AuditEntry, ProfileStore, Role};
+    use serde_json::json;
+
+    use super::super::test_helpers::{approving, calling, stored_roles, tool_agent};
+    use super::*;
+    use crate::configuration::current_configuration;
+    use crate::history::encode;
+    use crate::test_support::{now, settings};
+    use crate::tools::registry::ToolRegistry;
+
+    /// Agent et conversation ouverte qui finit par trois appels de `search_memories`.
+    fn agent_with_calls() -> (
+        Agent,
+        Arc<Mutex<ProfileStore>>,
+        ConversationId,
+        Vec<BetaToolUseBlock>,
+    ) {
+        let (agent, store) = tool_agent(&MockHttpClient::new(), approving());
+        let reply = calling(
+            &[
+                ("toolu_1", "search_memories", json!({ "query": "thé" })),
+                ("toolu_2", "search_memories", json!({ "query": "café" })),
+                ("toolu_3", "search_memories", json!({ "query": "jus" })),
+            ],
+            "tool_use",
+        );
+        let calls: Vec<BetaToolUseBlock> = reply.tool_uses().cloned().collect();
+        let configuration =
+            current_configuration(&ToolRegistry::standard().expect("registre standard"));
+        let conversation = {
+            let mut store = store.lock().expect("verrou libre");
+            let conversation = store
+                .open_conversation(&configuration, now())
+                .expect("conversation ouverte");
+            let message = encode(&reply.into()).expect("encodé");
+            store
+                .append_message(conversation, &message, now())
+                .expect("message ajouté");
+            conversation
+        };
+        (agent, store, conversation, calls)
+    }
+
+    #[tokio::test]
+    async fn should_keep_results_and_return_original_error_when_system_error_stops_series() {
+        // Arrange
+        let (agent, store, conversation, calls) = agent_with_calls();
+        let mut answers = Answers::default();
+        answers.results.push(calls[0].result("[]"));
+        answers.extend(agent.unexecuted(&calls[1..], &settings(), Skip::SystemError));
+        let series = Series {
+            answers,
+            stop: Some(Stop::System(AgentError::InvalidResponse)),
+        };
+
+        // Act
+        let outcome = agent
+            .finish_series(conversation, series, &CancellationToken::new())
+            .await;
+
+        // Assert
+        assert!(matches!(outcome, Err(AgentError::InvalidResponse)));
+        assert_eq!(stored_roles(&store).last(), Some(&Role::User));
+    }
+
+    #[tokio::test]
+    async fn should_return_original_error_when_results_cannot_be_written() {
+        // Arrange
+        let (agent, store, conversation, calls) = agent_with_calls();
+        let refused = AuditEntry {
+            tool: "search_memories",
+            capability: Capability::Memory,
+            risk: RiskLevel::Read,
+            decision: Decision::Deny,
+            user_response: None,
+            outcome: ActionOutcome::Succeeded,
+            call_id: None,
+        };
+        let answers = Answers {
+            results: vec![calls[0].error_result("Erreur interne")],
+            entries: vec![refused],
+        };
+        let series = Series {
+            answers,
+            stop: Some(Stop::System(AgentError::InvalidResponse)),
+        };
+
+        // Act
+        let outcome = agent
+            .finish_series(conversation, series, &CancellationToken::new())
+            .await;
+
+        // Assert
+        assert!(matches!(outcome, Err(AgentError::InvalidResponse)));
+        assert_eq!(stored_roles(&store).last(), Some(&Role::Assistant));
+    }
+
+    #[tokio::test]
+    async fn should_cancel_extra_calls_when_emergency_stop_precedes_cap() {
+        // Arrange
+        let (agent, _store) = tool_agent(&MockHttpClient::new(), approving());
+        let ids: Vec<String> = (1..=MAX_CALLS_PER_REPLY + 1)
+            .map(|i| format!("toolu_{i}"))
+            .collect();
+        let reply = calling(
+            &ids.iter()
+                .map(|id| (id.as_str(), "search_memories", json!({ "query": "thé" })))
+                .collect::<Vec<_>>(),
+            "tool_use",
+        );
+        let calls: Vec<BetaToolUseBlock> = reply.tool_uses().cloned().collect();
+        let cancel = CancellationToken::new();
+        cancel.cancel();
+        let (sender, _receiver) = tokio::sync::mpsc::unbounded_channel();
+
+        // Act
+        let series = agent
+            .answer_calls(
+                &calls,
+                &settings(),
+                &mut TurnState::default(),
+                &sender,
+                &cancel,
+            )
+            .await;
+
+        // Assert
+        let outcomes: Vec<ActionOutcome> = series
+            .answers
+            .entries
+            .iter()
+            .map(|entry| entry.outcome)
+            .collect();
+        assert_eq!(
+            outcomes,
+            vec![ActionOutcome::Cancelled; MAX_CALLS_PER_REPLY + 1]
+        );
     }
 }

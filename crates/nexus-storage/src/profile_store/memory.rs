@@ -1,7 +1,8 @@
 //! Mémoire à long terme : souvenirs modifiables et cherchables sans accents.
 //!
-//! Oublier supprime réellement le souvenir, y compris sur le disque (`secure_delete`) et dans
-//! l'index de recherche ; l'audit ne garde que le nom de l'outil. Les messages, eux, restent
+//! Oublier supprime le souvenir de la base, dont les pages libérées sont écrasées
+//! (`secure_delete`), et de l'index de recherche. Le journal WAL peut garder l'ancienne page
+//! jusqu'au prochain point de contrôle ; l'audit ne garde que le nom de l'outil. Les messages, eux, restent
 //! en ajout seul : un fait dit dans une conversation n'en est pas effacé.
 
 use std::fmt;

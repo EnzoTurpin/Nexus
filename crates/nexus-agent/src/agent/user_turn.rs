@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use anthropic::types::beta::messages::BetaMessageParam;
 use jiff::Timestamp;
-use nexus_storage::{ActionOutcome, ConversationId, NewMessage, ProfileStore};
+use nexus_storage::{ActionOutcome, ConversationId, NewMessage, ProfileStore, StorageError};
 
 use super::Agent;
 use super::call_audit::CallAudit;
@@ -66,9 +66,20 @@ fn checked_repair(
     store: &ProfileStore,
     conversation: ConversationId,
 ) -> Result<Repair, AgentError> {
-    let context = store.request_context(conversation)?;
+    let context = store
+        .request_context(conversation)
+        .map_err(unreadable_as_corrupt)?;
     build_request(&context)?;
     repair_messages(context.messages.last())
+}
+
+/// Une valeur enregistrée hors de son domaine rend l'historique illisible comme un message mal
+/// formé : la conversation est archivée plutôt que de bloquer chaque tour.
+fn unreadable_as_corrupt(error: StorageError) -> AgentError {
+    match error {
+        StorageError::CorruptValue => AgentError::CorruptHistory,
+        other => AgentError::Storage(other),
+    }
 }
 
 /// Consigne les appels orphelins d'outils connus qui ne le sont pas encore, puis ajoute les
@@ -141,6 +152,18 @@ mod tests {
                 .append_message(conversation, &message, now())
                 .expect("message ajouté");
         }
+    }
+
+    #[test]
+    fn should_treat_out_of_domain_value_as_corrupt_history_when_reading_conversation() {
+        // Arrange
+        let error = StorageError::CorruptValue;
+
+        // Act
+        let mapped = unreadable_as_corrupt(error);
+
+        // Assert
+        assert!(matches!(mapped, AgentError::CorruptHistory));
     }
 
     #[tokio::test]

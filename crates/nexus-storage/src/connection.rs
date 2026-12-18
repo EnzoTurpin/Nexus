@@ -39,7 +39,8 @@ pub(crate) fn open_memory(migrations: &[&str]) -> Result<Connection, StorageErro
 /// - `busy_timeout` : une écriture concurrente attend au lieu d'échouer aussitôt ;
 /// - `recursive_triggers` : un `INSERT OR REPLACE` déclenche aussi les triggers de suppression,
 ///   et ne peut donc pas contourner l'ajout seul ;
-/// - `secure_delete` : un contenu supprimé, comme un souvenir oublié, est écrasé sur le disque.
+/// - `secure_delete` : un contenu supprimé, comme un souvenir oublié, est écrasé dans la
+///   base ; le journal WAL peut en garder une copie jusqu'au prochain point de contrôle.
 fn prepare(connection: &mut Connection, migrations: &[&str]) -> Result<(), StorageError> {
     connection.busy_timeout(BUSY_TIMEOUT)?;
     connection.pragma_update(None, "foreign_keys", true)?;

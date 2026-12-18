@@ -61,16 +61,18 @@ fn unanswered_calls(
     let Some(blocks) = json["content"].as_array() else {
         return Ok((None, Vec::new()));
     };
-    let orphans: Vec<OrphanCall> = blocks
+    // Un appel illisible resterait sans résultat, et l'API refuserait la conversation.
+    let orphans = blocks
         .iter()
         .filter(|block| block["type"] == "tool_use")
-        .filter_map(|block| {
+        .map(|block| {
             Some(OrphanCall {
                 id: block["id"].as_str()?.to_owned(),
                 name: block["name"].as_str()?.to_owned(),
             })
         })
-        .collect();
+        .collect::<Option<Vec<OrphanCall>>>()
+        .ok_or(AgentError::CorruptHistory)?;
     if orphans.is_empty() {
         return Ok((None, orphans));
     }
