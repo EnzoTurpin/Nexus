@@ -28,6 +28,9 @@ pub enum StorageError {
     MemoryNotFound,
     #[error("souvenir vide")]
     EmptyMemory,
+    /// Le souvenir a changé depuis qu'il a été montré à l'utilisateur.
+    #[error("souvenir modifié entre-temps")]
+    MemoryChanged,
     #[error("base créée par une version plus récente de NEXUS")]
     SchemaTooNew,
     // Erreurs système : inattendues.
