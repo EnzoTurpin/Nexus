@@ -17,39 +17,72 @@ const INTERRUPTED_REPLY: &str = "(réponse interrompue)";
 pub(crate) const INTERRUPTED_CALL: &str = "Appel interrompu avant son résultat : son issue est inconnue. Ne le relance pas sans \
      nouvelle demande.";
 
-/// Messages à ajouter après `last` pour que la conversation reste une suite valide.
-pub(super) fn repair_messages(last: Option<&StoredMessage>) -> Result<Vec<NewMessage>, AgentError> {
+/// Appel d'outil resté sans résultat. Son nom vient du modèle : il n'est jamais journalisé.
+pub(super) struct OrphanCall {
+    pub(super) id: String,
+    pub(super) name: String,
+}
+
+/// Messages à ajouter pour réparer la fin de l'historique, et appels qu'ils referment.
+#[derive(Default)]
+pub(super) struct Repair {
+    pub(super) messages: Vec<NewMessage>,
+    pub(super) orphans: Vec<OrphanCall>,
+}
+
+/// Réparation à ajouter après `last` pour que la conversation reste une suite valide.
+pub(super) fn repair_messages(last: Option<&StoredMessage>) -> Result<Repair, AgentError> {
     let Some(last) = last else {
-        return Ok(Vec::new());
+        return Ok(Repair::default());
     };
-    let repair = match last.role {
-        Role::System => Some(BetaMessageParam::assistant(INTERRUPTED_REPLY)),
+    let (message, orphans) = match last.role {
+        Role::System => (
+            Some(BetaMessageParam::assistant(INTERRUPTED_REPLY)),
+            Vec::new(),
+        ),
         Role::Assistant => unanswered_calls(&decode(&last.body)?)?,
-        Role::User => None,
+        Role::User => (None, Vec::new()),
     };
-    if repair.is_some() {
-        tracing::info!("fin de l'historique réparée avant le tour");
+    if message.is_some() {
+        tracing::info!(
+            orphans = orphans.len(),
+            "fin de l'historique réparée avant le tour"
+        );
     }
-    repair.iter().map(encode).collect()
+    let messages = message.iter().map(encode).collect::<Result<_, _>>()?;
+    Ok(Repair { messages, orphans })
 }
 
 /// Résultats d'erreur pour les appels d'outil d'une réponse de Claude, s'il y en a.
-fn unanswered_calls(reply: &BetaMessageParam) -> Result<Option<BetaMessageParam>, AgentError> {
+fn unanswered_calls(
+    reply: &BetaMessageParam,
+) -> Result<(Option<BetaMessageParam>, Vec<OrphanCall>), AgentError> {
     let json = serde_json::to_value(reply).map_err(|_| AgentError::Encoding)?;
     let Some(blocks) = json["content"].as_array() else {
-        return Ok(None);
+        return Ok((None, Vec::new()));
     };
-    let results: Vec<BetaToolResultBlockParam> = blocks
+    let orphans: Vec<OrphanCall> = blocks
         .iter()
         .filter(|block| block["type"] == "tool_use")
-        .filter_map(|block| block["id"].as_str())
-        .map(|id| {
-            BetaToolResultBlockParam::new(id)
+        .filter_map(|block| {
+            Some(OrphanCall {
+                id: block["id"].as_str()?.to_owned(),
+                name: block["name"].as_str()?.to_owned(),
+            })
+        })
+        .collect();
+    if orphans.is_empty() {
+        return Ok((None, orphans));
+    }
+    let results = orphans
+        .iter()
+        .map(|orphan| {
+            BetaToolResultBlockParam::new(&orphan.id)
                 .content(INTERRUPTED_CALL)
                 .is_error(true)
         })
         .collect();
-    Ok((!results.is_empty()).then(|| tool_results_message(results)))
+    Ok((Some(tool_results_message(results)), orphans))
 }
 
 #[cfg(test)]
@@ -81,6 +114,7 @@ mod tests {
         assert_eq!(stored.kind, MessageKind::Message);
         repair_messages(Some(&stored))
             .expect("réparation calculée")
+            .messages
             .iter()
             .map(|message| serde_json::from_str(&message.body).expect("JSON"))
             .collect()
@@ -129,6 +163,23 @@ mod tests {
     }
 
     #[test]
+    fn should_name_orphan_calls_when_previous_turn_crashed() {
+        // Arrange
+        let last = stored(&assistant_calling(&["toolu_1"]));
+
+        // Act
+        let repair = repair_messages(Some(&last)).expect("réparation calculée");
+
+        // Assert
+        let orphans: Vec<(&str, &str)> = repair
+            .orphans
+            .iter()
+            .map(|orphan| (orphan.id.as_str(), orphan.name.as_str()))
+            .collect();
+        assert_eq!(orphans, [("toolu_1", "remember")]);
+    }
+
+    #[test]
     fn should_leave_history_unchanged_when_last_reply_has_no_call() {
         // Arrange
         let last = BetaMessageParam::assistant("Bonjour !");
@@ -161,6 +212,6 @@ mod tests {
         let repairs = repair_messages(last).expect("réparation calculée");
 
         // Assert
-        assert!(repairs.is_empty());
+        assert!(repairs.messages.is_empty());
     }
 }
