@@ -1,14 +1,16 @@
 //! Outils que Claude peut appeler, et leur registre (ADR-0009).
 //!
 //! Un outil déclare son risque et la capacité qu'il exerce : la politique de `nexus-core` en
-//! déduit s'il s'exécute, demande une confirmation ou est refusé. Son entrée est validée avant
-//! la politique et la confirmation, pour que l'utilisateur confirme ce qui sera vraiment exécuté.
+//! déduit s'il s'exécute, demande une confirmation ou est refusé. Un appel refusé n'est pas
+//! analysé ; sinon son entrée est validée avant la confirmation, pour que l'utilisateur confirme
+//! ce qui sera vraiment exécuté.
 
 use std::future::Future;
 use std::pin::Pin;
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
+use nexus_storage::ProfileStore;
 use serde_json::Value;
 
 use crate::error::AgentError;
@@ -20,10 +22,9 @@ pub(crate) mod registry;
 /// Futur renvoyé par un outil : mis en boîte pour que le trait reste utilisable en `dyn`.
 pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
-/// Ce dont un outil a besoin pour s'exécuter.
+/// Ce dont un appel a besoin pour préparer sa confirmation.
 pub(crate) struct ToolContext {
     pub(crate) store: SharedStore,
-    pub(crate) now: Timestamp,
 }
 
 /// Échec d'un outil. Le texte renvoyé à Claude est une constante : jamais le détail d'une erreur.
@@ -35,6 +36,9 @@ pub(crate) enum ToolError {
     /// L'élément visé n'existe pas.
     #[error("élément introuvable")]
     NotFound,
+    /// L'élément visé a changé depuis qu'il a été montré à l'utilisateur.
+    #[error("élément modifié entre-temps")]
+    Changed,
     /// L'outil a échoué pour une raison système.
     #[error("échec de l'outil")]
     Failed(#[from] AgentError),
@@ -46,6 +50,9 @@ impl ToolError {
         match self {
             Self::InvalidInput(reason) => format!("Entrée invalide : {reason}"),
             Self::NotFound => "Élément introuvable.".to_owned(),
+            Self::Changed => {
+                "L'élément a été modifié entre-temps : relis-le avant de réessayer.".to_owned()
+            }
             Self::Failed(_) => "L'outil a échoué. Réessaie plus tard.".to_owned(),
         }
     }
@@ -67,13 +74,19 @@ pub(crate) trait Tool: Send + Sync {
 
 /// Appel validé, prêt à être confirmé puis exécuté.
 pub(crate) trait PreparedCall: Send + Sync {
-    /// Phrase montrée à l'utilisateur quand l'appel demande sa confirmation.
-    fn summary<'a>(&'a self, context: &'a ToolContext) -> BoxFuture<'a, Result<String, ToolError>>;
-    /// Exécute l'appel et rend le texte renvoyé à Claude.
-    fn execute<'a>(
-        self: Box<Self>,
+    /// Phrase montrée à l'utilisateur quand l'appel demande sa confirmation. L'appel peut
+    /// retenir ce qu'il a montré, pour ne s'exécuter que si rien n'a changé depuis.
+    fn summary<'a>(
+        &'a mut self,
         context: &'a ToolContext,
     ) -> BoxFuture<'a, Result<String, ToolError>>;
+    /// Exécute l'appel dans la transaction de son entrée d'audit et rend le texte renvoyé à
+    /// Claude. Il ne doit pas ouvrir de transaction.
+    fn execute(
+        self: Box<Self>,
+        store: &mut ProfileStore,
+        now: Timestamp,
+    ) -> Result<String, ToolError>;
 }
 
 #[cfg(test)]

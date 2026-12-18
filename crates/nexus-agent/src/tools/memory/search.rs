@@ -1,6 +1,8 @@
 //! Recherche dans les souvenirs du profil.
 
+use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
+use nexus_storage::ProfileStore;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -61,32 +63,28 @@ impl Tool for SearchMemories {
 
 impl PreparedCall for Search {
     fn summary<'a>(
-        &'a self,
+        &'a mut self,
         _context: &'a ToolContext,
     ) -> BoxFuture<'a, Result<String, ToolError>> {
         Box::pin(async move { Ok(format!("Chercher dans les souvenirs : « {} »", self.query)) })
     }
 
-    fn execute<'a>(
+    fn execute(
         self: Box<Self>,
-        context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>> {
-        Box::pin(async move {
-            let query = self.query;
-            let memories = context
-                .store
-                .run(move |store| store.search_memories(&query, MAX_RESULTS))
-                .await
-                .map_err(storage_error)?;
-            if memories.is_empty() {
-                return Ok("Aucun souvenir ne correspond.".to_owned());
-            }
-            let found: Vec<Value> = memories
-                .iter()
-                .map(|memory| json!({ "id": memory.id.as_i64(), "content": memory.content }))
-                .collect();
-            Ok(Value::Array(found).to_string())
-        })
+        store: &mut ProfileStore,
+        _now: Timestamp,
+    ) -> Result<String, ToolError> {
+        let memories = store
+            .search_memories(&self.query, MAX_RESULTS)
+            .map_err(storage_error)?;
+        if memories.is_empty() {
+            return Ok("Aucun souvenir ne correspond.".to_owned());
+        }
+        let found: Vec<Value> = memories
+            .iter()
+            .map(|memory| json!({ "id": memory.id.as_i64(), "content": memory.content }))
+            .collect();
+        Ok(Value::Array(found).to_string())
     }
 }
 
@@ -95,24 +93,24 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::tools::memory::tests::{context, remembered};
+    use crate::tools::memory::tests::{context, executed, remembered};
 
-    async fn run(query: &str) -> (Result<String, ToolError>, i64) {
-        let (context, store) = context();
+    fn run(query: &str) -> (Result<String, ToolError>, i64) {
+        let (_context, store) = context();
         let id = remembered(&store, "Le code du portail est 1234");
         let call = SearchMemories
             .prepare(&json!({ "query": query }))
             .expect("entrée valide");
-        (call.execute(&context).await, id.as_i64())
+        (executed(call, &store), id.as_i64())
     }
 
-    #[tokio::test]
-    async fn should_return_matching_memory_with_id_when_found() {
+    #[test]
+    fn should_return_matching_memory_with_id_when_found() {
         // Arrange
         let query = "portail";
 
         // Act
-        let (result, id) = run(query).await;
+        let (result, id) = run(query);
 
         // Assert
         let found: Value = serde_json::from_str(&result.expect("recherche faite")).expect("JSON");
@@ -122,13 +120,13 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn should_say_nothing_matches_when_no_memory_found() {
+    #[test]
+    fn should_say_nothing_matches_when_no_memory_found() {
         // Arrange
         let query = "anniversaire";
 
         // Act
-        let (result, _) = run(query).await;
+        let (result, _) = run(query);
 
         // Assert
         assert_eq!(
@@ -150,5 +148,17 @@ mod tests {
             result,
             Err(ToolError::InvalidInput(TOO_LONG_QUERY))
         ));
+    }
+
+    #[test]
+    fn should_reject_input_when_field_unknown() {
+        // Arrange
+        let input = json!({ "query": "thé", "limit": 100 });
+
+        // Act
+        let result = SearchMemories.prepare(&input);
+
+        // Assert
+        assert!(matches!(result, Err(ToolError::InvalidInput(_))));
     }
 }

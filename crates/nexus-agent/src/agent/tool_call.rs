@@ -1,15 +1,16 @@
 //! Réponse à un appel d'outil : politique, validation, confirmation, exécution et audit
-//! (ADR-0009). Tout appel d'un outil connu laisse une entrée dans le journal d'audit.
+//! (ADR-0009).
 
 use std::ops::ControlFlow;
 
 use anthropic::types::beta::messages::{BetaToolResultBlockParam, BetaToolUseBlock};
-use nexus_core::{Capability, Decision, RiskLevel, decide};
-use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
+use nexus_core::{Capability, Decision};
+use nexus_storage::{ActionOutcome, UserResponse};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
 use super::Agent;
+use super::call_audit::CallAudit;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
@@ -27,28 +28,6 @@ pub(super) enum CallAnswer {
     Answered(BetaToolResultBlockParam),
     /// L'arrêt d'urgence a interrompu l'attente de la confirmation.
     Cancelled,
-}
-
-/// Ce que le journal d'audit retient d'un appel, hors réponse de l'utilisateur et issue.
-struct CallAudit {
-    tool: &'static str,
-    capability: Capability,
-    risk: RiskLevel,
-    decision: Decision,
-}
-
-impl CallAudit {
-    fn entry(&self, user_response: Option<UserResponse>, outcome: ActionOutcome) -> AuditEntry {
-        AuditEntry {
-            tool: self.tool,
-            capability: self.capability,
-            risk: self.risk,
-            decision: self.decision,
-            user_response,
-            outcome,
-            call_id: None,
-        }
-    }
 }
 
 /// Résultat d'erreur d'un appel refusé par la politique : il nomme la capacité et dit comment
@@ -74,47 +53,30 @@ impl Agent {
             tracing::warn!("appel d'un outil inconnu");
             return Ok(CallAnswer::Answered(call.error_result(UNKNOWN_TOOL)));
         };
-        let audit = CallAudit {
-            tool: tool.name(),
-            capability: tool.capability(),
-            risk: tool.risk(),
-            decision: decide(
-                tool.risk(),
-                tool.capability(),
-                settings.autonomy,
-                settings.capabilities,
-            ),
-        };
+        let audit = CallAudit::for_tool(tool, settings);
         if audit.decision == Decision::Deny {
-            return self
-                .not_run(&audit, None, call, &denied_message(audit.capability))
-                .await;
+            let message = denied_message(audit.capability);
+            return self.not_run(&audit, None, call, &message).await;
         }
-        let prepared = match tool.prepare(&call.input) {
+        let mut prepared = match tool.prepare(&call.input) {
             Ok(prepared) => prepared,
             Err(error) => {
-                return self
-                    .not_run(&audit, None, call, &error.message_for_model())
-                    .await;
+                let message = error.message_for_model();
+                return self.not_run(&audit, None, call, &message).await;
             }
         };
-        let context = ToolContext {
-            store: self.store.clone(),
-            now: self.clock.now(),
-        };
-        let user_response = if audit.decision == Decision::Confirm {
+        let mut user_response = None;
+        if audit.decision == Decision::Confirm {
             let asked = self
-                .confirm_call(&audit, call, prepared.as_ref(), &context, cancel)
+                .confirm_call(&audit, call, prepared.as_mut(), cancel)
                 .await?;
             if let ControlFlow::Break(answer) = asked {
                 return Ok(answer);
             }
-            Some(UserResponse::Approved)
-        } else {
-            None
-        };
-        emit(events, TurnEvent::ToolCall(tool.name()));
-        self.execute_call(&audit, user_response, call, prepared, &context)
+            user_response = Some(UserResponse::Approved);
+        }
+        emit(events, TurnEvent::ToolCall(audit.tool));
+        self.execute_call(audit, user_response, call, prepared)
             .await
     }
 
@@ -123,16 +85,17 @@ impl Agent {
         &self,
         audit: &CallAudit,
         call: &BetaToolUseBlock,
-        prepared: &dyn PreparedCall,
-        context: &ToolContext,
+        prepared: &mut dyn PreparedCall,
         cancel: &CancellationToken,
     ) -> Result<ControlFlow<CallAnswer>, AgentError> {
-        let summary = match prepared.summary(context).await {
+        let context = ToolContext {
+            store: self.store.clone(),
+        };
+        let summary = match prepared.summary(&context).await {
             Ok(summary) => summary,
             Err(error) => {
-                let answer = self
-                    .not_run(audit, None, call, &error.message_for_model())
-                    .await?;
+                let message = error.message_for_model();
+                let answer = self.not_run(audit, None, call, &message).await?;
                 return Ok(ControlFlow::Break(answer));
             }
         };
@@ -150,39 +113,46 @@ impl Agent {
         match answer {
             Some(ConfirmationAnswer::Approved) => Ok(ControlFlow::Continue(())),
             Some(ConfirmationAnswer::Rejected) => {
-                let answer = self
-                    .not_run(audit, Some(UserResponse::Rejected), call, REJECTED)
-                    .await?;
+                let response = Some(UserResponse::Rejected);
+                let answer = self.not_run(audit, response, call, REJECTED).await?;
                 Ok(ControlFlow::Break(answer))
             }
             None => {
-                self.record_action(audit.entry(None, ActionOutcome::NotRun))
-                    .await?;
+                let entry = audit.entry(&call.id, None, ActionOutcome::NotRun);
+                self.record_action(entry).await?;
                 Ok(ControlFlow::Break(CallAnswer::Cancelled))
             }
         }
     }
 
+    /// Exécute l'appel et consigne son issue dans la même transaction : une action réussie
+    /// laisse toujours une entrée d'audit.
     async fn execute_call(
         &self,
-        audit: &CallAudit,
+        audit: CallAudit,
         user_response: Option<UserResponse>,
         call: &BetaToolUseBlock,
         prepared: Box<dyn PreparedCall>,
-        context: &ToolContext,
     ) -> Result<CallAnswer, AgentError> {
-        let (outcome, result) = match prepared.execute(context).await {
-            Ok(text) => (ActionOutcome::Succeeded, call.result(text)),
+        let now = self.clock.now();
+        let call_id = call.id.clone();
+        let executed = self
+            .store
+            .run(move |store| {
+                store.run_audited(
+                    now,
+                    |outcome| audit.entry(&call_id, user_response, outcome),
+                    |store| prepared.execute(store, now),
+                )
+            })
+            .await?;
+        let result = match executed {
+            Ok(text) => call.result(text),
             Err(error) => {
                 tracing::warn!(tool = audit.tool, %error, "échec d'un outil");
-                (
-                    ActionOutcome::Failed,
-                    call.error_result(error.message_for_model()),
-                )
+                call.error_result(error.message_for_model())
             }
         };
-        self.record_action(audit.entry(user_response, outcome))
-            .await?;
         Ok(CallAnswer::Answered(result))
     }
 
@@ -194,12 +164,12 @@ impl Agent {
         call: &BetaToolUseBlock,
         message: &str,
     ) -> Result<CallAnswer, AgentError> {
-        self.record_action(audit.entry(user_response, ActionOutcome::NotRun))
-            .await?;
+        let entry = audit.entry(&call.id, user_response, ActionOutcome::NotRun);
+        self.record_action(entry).await?;
         Ok(CallAnswer::Answered(call.error_result(message)))
     }
 
-    async fn record_action(&self, entry: AuditEntry) -> Result<(), AgentError> {
+    async fn record_action(&self, entry: nexus_storage::AuditEntry) -> Result<(), AgentError> {
         let now = self.clock.now();
         self.store
             .run(move |store| store.record_action(&entry, now))

@@ -22,6 +22,9 @@ use crate::settings::TurnSettings;
 use crate::store::SharedStore;
 use crate::tools::registry::ToolRegistry;
 
+#[cfg(test)]
+mod audit_tests;
+mod call_audit;
 mod outcome;
 mod repair;
 #[cfg(test)]
