@@ -4,10 +4,11 @@
 //! préfixe des requêtes ne change jamais, ce qui garde le cache et la réflexion valides.
 
 use anthropic::types::beta::messages::{
-    BetaMessage, BetaMessageContentParam, BetaMessageParam, BetaToolResultBlockParam,
+    BetaContentBlock, BetaMessage, BetaMessageContentParam, BetaMessageParam,
+    BetaToolResultBlockParam,
 };
 use nexus_storage::{NewMessage, Role};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::error::AgentError;
 
@@ -50,18 +51,28 @@ pub(crate) fn decode(body: &str) -> Result<BetaMessageParam, AgentError> {
     }
 }
 
-/// Réponse de Claude telle qu'elle sera renvoyée dans les requêtes suivantes.
+/// Clé sous laquelle le SDK range l'entrée illisible d'un appel coupé en cours de réponse.
+const CUT_INPUT_KEY: &str = "INVALID_JSON";
+
+/// Prépare une réponse complète pour l'historique, où elle sera renvoyée telle quelle.
 ///
 /// Après un repli en cours de réponse, les blocs que l'API refuse avant le dernier bloc
-/// `fallback` sont retirés ; le bloc `fallback` reste à sa place.
-pub(crate) fn reply_param(mut message: BetaMessage) -> BetaMessageParam {
-    drop_refused_blocks(&mut message);
-    BetaMessageParam::from(message)
+/// `fallback` sont retirés ; le bloc `fallback` reste à sa place. L'entrée illisible d'un
+/// appel coupé par la longueur maximale devient `{}`, que l'API accepte de relire.
+pub(crate) fn prepare_reply(message: &mut BetaMessage) {
+    drop_refused_blocks(message);
+    for block in &mut message.content {
+        if let BetaContentBlock::ToolUse(call) = block
+            && call.input.get(CUT_INPUT_KEY).is_some()
+        {
+            call.input = Value::Object(Map::new());
+        }
+    }
 }
 
 /// Retire de `message` les blocs que l'API refuse avant le dernier bloc `fallback` : ils viennent
 /// du modèle qui a refusé, et ses appels d'outil ne doivent pas être exécutés.
-pub(crate) fn drop_refused_blocks(message: &mut BetaMessage) {
+fn drop_refused_blocks(message: &mut BetaMessage) {
     let last_fallback = message
         .content
         .iter()
@@ -101,6 +112,39 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    fn reply_param(mut message: BetaMessage) -> BetaMessageParam {
+        prepare_reply(&mut message);
+        BetaMessageParam::from(message)
+    }
+
+    #[test]
+    fn should_replace_cut_tool_input_with_empty_object_when_reply_prepared() {
+        // Arrange
+        let mut message = assistant(json!([{ "type": "tool_use", "id": "toolu_1",
+            "name": "remember", "input": { "INVALID_JSON": "{\"content\": \"th" } }]));
+
+        // Act
+        prepare_reply(&mut message);
+
+        // Assert
+        let json = serde_json::to_value(&message).expect("JSON");
+        assert_eq!(json["content"][0]["input"], json!({}));
+    }
+
+    #[test]
+    fn should_keep_tool_input_when_it_parsed() {
+        // Arrange
+        let mut message = assistant(json!([{ "type": "tool_use", "id": "toolu_1",
+            "name": "remember", "input": { "content": "thé" } }]));
+
+        // Act
+        prepare_reply(&mut message);
+
+        // Assert
+        let json = serde_json::to_value(&message).expect("JSON");
+        assert_eq!(json["content"][0]["input"], json!({ "content": "thé" }));
+    }
 
     fn assistant(content: Value) -> BetaMessage {
         serde_json::from_value(json!({

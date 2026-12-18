@@ -10,7 +10,7 @@ use super::unexecuted::Skip;
 use crate::client::Partial;
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
-use crate::history::{drop_refused_blocks, encode, reply_param};
+use crate::history::{encode, prepare_reply};
 use crate::model::MODEL;
 use crate::settings::TurnSettings;
 use crate::usage::{estimated_records, usage_records};
@@ -40,11 +40,12 @@ impl Agent {
         if stop_reason == Some(BetaStopReason::Refusal) {
             return self.archive_refused(conversation).await.map(Step::Done);
         }
-        drop_refused_blocks(&mut message);
+        prepare_reply(&mut message);
         let calls: Vec<BetaToolUseBlock> = message.tool_uses().cloned().collect();
         // La réponse est enregistrée avant tout appel : un plantage pendant un outil laisse des
         // appels sans résultat, que le tour suivant répare.
-        self.append(conversation, &reply_param(message)).await?;
+        self.append(conversation, &BetaMessageParam::from(message))
+            .await?;
         match stop_reason {
             Some(BetaStopReason::ToolUse) if !calls.is_empty() => Ok(Step::Calls(calls)),
             Some(BetaStopReason::EndTurn | BetaStopReason::StopSequence) if calls.is_empty() => {

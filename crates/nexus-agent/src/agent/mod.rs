@@ -32,6 +32,8 @@ mod tool_call;
 #[cfg(test)]
 mod tool_loop_tests;
 mod turn;
+#[cfg(test)]
+mod turn_tests;
 mod unexecuted;
 mod user_turn;
 
