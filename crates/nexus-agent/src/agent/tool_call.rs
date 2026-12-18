@@ -117,11 +117,8 @@ impl Agent {
                 let answer = self.not_run(audit, response, call, REJECTED).await?;
                 Ok(ControlFlow::Break(answer))
             }
-            None => {
-                let entry = audit.entry(&call.id, None, ActionOutcome::NotRun);
-                self.record_action(entry).await?;
-                Ok(ControlFlow::Break(CallAnswer::Cancelled))
-            }
+            // La série consigne l'annulation, avec les appels restants.
+            None => Ok(ControlFlow::Break(CallAnswer::Cancelled)),
         }
     }
 

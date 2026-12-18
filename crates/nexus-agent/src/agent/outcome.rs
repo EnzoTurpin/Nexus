@@ -6,16 +6,14 @@ use anthropic::types::beta::messages::{
 use nexus_storage::{ConversationId, UsageRecord};
 
 use super::Agent;
+use super::unexecuted::Skip;
 use crate::client::Partial;
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
-use crate::history::{drop_refused_blocks, encode, reply_param, tool_results_message};
+use crate::history::{drop_refused_blocks, encode, reply_param};
 use crate::model::MODEL;
+use crate::settings::TurnSettings;
 use crate::usage::{estimated_records, usage_records};
-
-/// Résultat donné aux appels d'outil d'une réponse coupée par sa longueur maximale.
-const TRUNCATED_CALL: &str =
-    "Réponse coupée par sa longueur maximale : cet appel n'a pas été exécuté.";
 
 /// Suite d'une réponse complète.
 pub(super) enum Step {
@@ -31,6 +29,7 @@ impl Agent {
         &self,
         conversation: ConversationId,
         mut message: BetaMessage,
+        settings: &TurnSettings,
     ) -> Result<Step, AgentError> {
         // Une consommation illisible ne doit pas faire perdre une réponse déjà payée.
         match usage_records(&message.usage, MODEL.as_str(), message.model.as_str()) {
@@ -52,33 +51,17 @@ impl Agent {
                 Ok(Step::Done(TurnOutcome::Completed))
             }
             Some(BetaStopReason::MaxTokens) => {
-                self.answer_with_error(conversation, &calls, TRUNCATED_CALL)
+                self.answer_unexecuted(conversation, &calls, settings, Skip::Truncated)
                     .await?;
                 Ok(Step::Done(TurnOutcome::Truncated))
             }
             other => {
                 tracing::warn!(stop_reason = ?other, calls = calls.len(), "raison d'arrêt inattendue");
+                self.answer_unexecuted(conversation, &calls, settings, Skip::UnexpectedStop)
+                    .await?;
                 Err(AgentError::InvalidResponse)
             }
         }
-    }
-
-    /// Répond à chacun de `calls` par le résultat d'erreur `message`, s'il y en a.
-    pub(super) async fn answer_with_error(
-        &self,
-        conversation: ConversationId,
-        calls: &[BetaToolUseBlock],
-        message: &str,
-    ) -> Result<(), AgentError> {
-        if calls.is_empty() {
-            return Ok(());
-        }
-        let results = calls
-            .iter()
-            .map(|call| call.error_result(message))
-            .collect();
-        self.append(conversation, &tool_results_message(results))
-            .await
     }
 
     /// Ajoute `message` à la conversation.

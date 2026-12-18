@@ -25,14 +25,18 @@ use crate::tools::registry::ToolRegistry;
 #[cfg(test)]
 mod audit_tests;
 mod call_audit;
+#[cfg(test)]
+mod cancel_tests;
 mod outcome;
 mod repair;
+mod series;
 #[cfg(test)]
 mod test_helpers;
 mod tool_call;
 #[cfg(test)]
 mod tool_loop_tests;
 mod turn;
+mod unexecuted;
 
 /// Agent conversationnel d'un profil déverrouillé.
 pub struct Agent {
