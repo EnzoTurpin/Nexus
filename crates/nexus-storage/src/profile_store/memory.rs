@@ -7,15 +7,29 @@
 use std::fmt;
 
 use jiff::Timestamp;
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 
 use super::ProfileStore;
-use crate::convert::to_millis;
+use crate::convert::{from_millis, to_millis};
 use crate::error::StorageError;
 
 /// Identifiant d'un souvenir.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MemoryId(pub(super) i64);
+
+impl MemoryId {
+    /// Identifiant tel que l'agent le transmet au modèle, puis le relit dans un appel d'outil.
+    #[must_use]
+    pub const fn from_raw(raw: i64) -> Self {
+        Self(raw)
+    }
+
+    /// Valeur brute de l'identifiant.
+    #[must_use]
+    pub const fn as_i64(self) -> i64 {
+        self.0
+    }
+}
 
 /// Souvenir relu.
 #[derive(Clone, PartialEq, Eq)]
@@ -36,6 +50,29 @@ impl fmt::Debug for Memory {
 }
 
 impl ProfileStore {
+    /// Souvenir d'identifiant `id`.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::MemoryNotFound`] si aucun souvenir ne porte cet identifiant.
+    pub fn memory(&self, id: MemoryId) -> Result<Memory, StorageError> {
+        let row: Option<(String, i64, i64)> = self
+            .connection
+            .query_row(
+                "SELECT content, created_at_ms, updated_at_ms FROM memories WHERE id = ?1",
+                [id.0],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        let (content, created_ms, updated_ms) = row.ok_or(StorageError::MemoryNotFound)?;
+        Ok(Memory {
+            id,
+            content,
+            created_at: from_millis(created_ms)?,
+            updated_at: from_millis(updated_ms)?,
+        })
+    }
+
     /// Retient un souvenir.
     ///
     /// # Errors
@@ -122,6 +159,42 @@ pub(crate) mod tests {
 
         // Act
         let result = store.forget(id);
+
+        // Assert
+        assert!(matches!(result, Err(StorageError::MemoryNotFound)));
+    }
+
+    #[test]
+    fn should_round_trip_raw_id_when_memory_id_converted() {
+        // Arrange
+        let id = MemoryId::from_raw(42);
+
+        // Act
+        let raw = id.as_i64();
+
+        // Assert
+        assert_eq!(raw, 42);
+    }
+
+    #[test]
+    fn should_return_memory_when_reading_existing_id() {
+        // Arrange
+        let (store, id) = store_remembering("code du portail : 1234");
+
+        // Act
+        let memory = store.memory(id).expect("souvenir lu");
+
+        // Assert
+        assert_eq!(memory.content, "code du portail : 1234");
+    }
+
+    #[test]
+    fn should_return_not_found_when_reading_missing_memory() {
+        // Arrange
+        let store = ProfileStore::open_in_memory().expect("base ouverte");
+
+        // Act
+        let result = store.memory(MemoryId::from_raw(7));
 
         // Assert
         assert!(matches!(result, Err(StorageError::MemoryNotFound)));
