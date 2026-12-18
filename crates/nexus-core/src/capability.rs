@@ -47,6 +47,18 @@ impl Capability {
         self as u8
     }
 
+    /// Capacité de code stocké `code`.
+    ///
+    /// # Errors
+    ///
+    /// [`UnknownCode`] si aucune capacité ne porte ce code.
+    pub fn from_code(code: u8) -> Result<Self, UnknownCode> {
+        Self::ALL
+            .into_iter()
+            .find(|capability| capability.code() == code)
+            .ok_or(UnknownCode)
+    }
+
     const fn bit(self) -> u8 {
         1 << self.code()
     }
@@ -195,6 +207,30 @@ mod tests {
 
         // Assert
         assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn should_round_trip_capability_when_code_read() {
+        // Arrange
+        let codes = Capability::ALL.map(Capability::code);
+
+        // Act
+        let read = codes.map(Capability::from_code);
+
+        // Assert
+        assert_eq!(read, Capability::ALL.map(Ok));
+    }
+
+    #[test]
+    fn should_reject_capability_when_code_out_of_range() {
+        // Arrange
+        let code = 7;
+
+        // Act
+        let capability = Capability::from_code(code);
+
+        // Assert
+        assert_eq!(capability, Err(UnknownCode));
     }
 
     #[test]
