@@ -30,3 +30,19 @@ voire provoque une erreur.
   suivante.
 - L'invariant se teste : pour deux requêtes successives, `system` et `tools` sont identiques, et les
   messages de la première forment un préfixe de ceux de la seconde.
+
+## Amendement du 2026-12-18
+
+Mise en œuvre de la boucle d'outils (étape 3b) :
+
+- La réponse de Claude est enregistrée avant l'exécution de ses appels d'outil, puis les résultats
+  le sont dans un message `user`. Un plantage entre les deux laisse des `tool_use` sans résultat.
+- Au début de chaque tour, la fin de l'historique est réparée par ajout, jamais par suppression :
+  des `tool_use` restés sans réponse reçoivent un résultat d'erreur « appel interrompu, issue
+  inconnue » ; un message système final, laissé par une réponse interrompue, est suivi d'une
+  réponse de remplacement « (réponse interrompue) », car l'API exige qu'un message système précède
+  une réponse de Claude ou termine la conversation.
+- Une réponse coupée par sa longueur maximale, ou un tour arrêté par la limite d'appels, reçoit
+  aussitôt des résultats d'erreur pour ses appels non exécutés.
+- Les conversations ouvertes avant l'étape 3b gardent leur liste d'outils vide : les outils
+  n'apparaissent qu'à la conversation suivante.

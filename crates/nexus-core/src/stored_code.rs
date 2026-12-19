@@ -37,6 +37,33 @@ impl Decision {
     }
 }
 
+impl FromStr for RiskLevel {
+    type Err = UnknownCode;
+
+    fn from_str(code: &str) -> Result<Self, Self::Err> {
+        match code {
+            "read" => Ok(Self::Read),
+            "reversible" => Ok(Self::Reversible),
+            "sensitive" => Ok(Self::Sensitive),
+            "critical" => Ok(Self::Critical),
+            _ => Err(UnknownCode),
+        }
+    }
+}
+
+impl FromStr for Decision {
+    type Err = UnknownCode;
+
+    fn from_str(code: &str) -> Result<Self, Self::Err> {
+        match code {
+            "allow" => Ok(Self::Allow),
+            "confirm" => Ok(Self::Confirm),
+            "deny" => Ok(Self::Deny),
+            _ => Err(UnknownCode),
+        }
+    }
+}
+
 impl Autonomy {
     /// Code stocké de l'autonomie.
     #[must_use]
@@ -63,6 +90,62 @@ impl FromStr for Autonomy {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn should_round_trip_risk_when_stored_code_read() {
+        // Arrange
+        let risks = [
+            RiskLevel::Read,
+            RiskLevel::Reversible,
+            RiskLevel::Sensitive,
+            RiskLevel::Critical,
+        ];
+
+        // Act
+        let parsed: Vec<_> = risks.iter().map(|risk| risk.as_str().parse()).collect();
+
+        // Assert
+        assert_eq!(parsed, risks.map(Ok));
+    }
+
+    #[test]
+    fn should_round_trip_decision_when_stored_code_read() {
+        // Arrange
+        let decisions = [Decision::Allow, Decision::Confirm, Decision::Deny];
+
+        // Act
+        let parsed: Vec<_> = decisions
+            .iter()
+            .map(|decision| decision.as_str().parse())
+            .collect();
+
+        // Assert
+        assert_eq!(parsed, decisions.map(Ok));
+    }
+
+    #[test]
+    fn should_reject_risk_when_stored_code_unknown() {
+        // Arrange
+        let code = "harmless";
+
+        // Act
+        let risk = code.parse::<RiskLevel>();
+
+        // Assert
+        assert_eq!(risk, Err(UnknownCode));
+    }
+
+    #[test]
+    fn should_reject_decision_when_stored_code_unknown() {
+        // Arrange
+        let code = "maybe";
+
+        // Act
+        let decision = code.parse::<Decision>();
+
+        // Assert
+        assert_eq!(decision, Err(UnknownCode));
+    }
 
     #[test]
     fn should_parse_free_when_stored_text_is_free() {

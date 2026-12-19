@@ -1,0 +1,194 @@
+//! Réponse à un appel d'outil : politique, validation, confirmation, exécution et audit
+//! (ADR-0009).
+
+use std::ops::ControlFlow;
+
+use anthropic::types::beta::messages::{BetaToolResultBlockParam, BetaToolUseBlock};
+use nexus_core::{Capability, Decision};
+use nexus_storage::{ActionOutcome, UserResponse};
+use tokio::sync::mpsc::UnboundedSender;
+use tokio_util::sync::CancellationToken;
+
+use super::Agent;
+use super::call_audit::CallAudit;
+use super::turn::TurnState;
+use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
+use crate::error::AgentError;
+use crate::events::{TurnEvent, emit};
+use crate::settings::TurnSettings;
+use crate::tools::{PreparedCall, ToolContext};
+
+const UNKNOWN_TOOL: &str = "Cet outil n'existe pas. Utilise seulement les outils proposés.";
+
+const PER_TURN_LIMIT: &str = "Limite atteinte pour cet outil dans ce message : cet appel n'a \
+pas été exécuté. Ne le relance pas avant le prochain message de l'utilisateur.";
+
+const REJECTED: &str =
+    "L'utilisateur a refusé cette action ; ne la relance pas sans nouvelle demande.";
+
+/// Réponse à un appel d'outil.
+pub(super) enum CallAnswer {
+    /// Résultat à renvoyer à Claude.
+    Answered(BetaToolResultBlockParam),
+    /// L'arrêt d'urgence a interrompu l'attente de la confirmation.
+    Cancelled,
+}
+
+/// Résultat d'erreur d'un appel refusé par la politique : il nomme la capacité et dit comment
+/// l'activer, pour que Claude n'essaie pas de la contourner.
+fn denied_message(capability: Capability) -> String {
+    format!(
+        "Action refusée : la capacité « {capability:?} » n'est pas activée pour ce profil. Ne \
+         cherche pas à la contourner ; l'utilisateur peut l'activer dans les réglages."
+    )
+}
+
+impl Agent {
+    /// Décide, confirme si besoin, exécute et consigne l'appel `call`.
+    pub(super) async fn answer_call(
+        &self,
+        call: &BetaToolUseBlock,
+        settings: &TurnSettings,
+        state: &mut TurnState,
+        events: &UnboundedSender<TurnEvent>,
+        cancel: &CancellationToken,
+    ) -> Result<CallAnswer, AgentError> {
+        let Some(tool) = self.tools.get(&call.name) else {
+            // Le nom vient du modèle : il n'est ni journalisé ni consigné.
+            tracing::warn!("appel d'un outil inconnu");
+            return Ok(CallAnswer::Answered(call.error_result(UNKNOWN_TOOL)));
+        };
+        let audit = CallAudit::for_tool(tool, settings);
+        if audit.decision == Decision::Deny {
+            let message = denied_message(audit.capability);
+            return self.not_run(&audit, None, call, &message).await;
+        }
+        if tool
+            .per_turn_limit()
+            .is_some_and(|limit| state.executed(audit.tool) >= limit)
+        {
+            return self.not_run(&audit, None, call, PER_TURN_LIMIT).await;
+        }
+        let mut prepared = match tool.prepare(&call.input) {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                let message = error.message_for_model();
+                return self.not_run(&audit, None, call, &message).await;
+            }
+        };
+        let mut user_response = None;
+        if audit.decision == Decision::Confirm {
+            let asked = self
+                .confirm_call(&audit, call, prepared.as_mut(), cancel)
+                .await?;
+            if let ControlFlow::Break(answer) = asked {
+                return Ok(answer);
+            }
+            user_response = Some(UserResponse::Approved);
+        }
+        // L'arrêt d'urgence a pu suivre de près l'approbation : il l'emporte.
+        if cancel.is_cancelled() {
+            return Ok(CallAnswer::Cancelled);
+        }
+        emit(events, TurnEvent::ToolCall(audit.tool));
+        self.execute_call(audit, user_response, call, prepared, state)
+            .await
+    }
+
+    /// Demande à l'utilisateur s'il autorise l'appel ; l'arrêt d'urgence annule l'attente.
+    async fn confirm_call(
+        &self,
+        audit: &CallAudit,
+        call: &BetaToolUseBlock,
+        prepared: &mut dyn PreparedCall,
+        cancel: &CancellationToken,
+    ) -> Result<ControlFlow<CallAnswer>, AgentError> {
+        let context = ToolContext {
+            store: self.store.clone(),
+        };
+        let summary = match prepared.summary(&context).await {
+            Ok(summary) => summary,
+            Err(error) => {
+                let message = error.message_for_model();
+                let answer = self.not_run(audit, None, call, &message).await?;
+                return Ok(ControlFlow::Break(answer));
+            }
+        };
+        let request = ConfirmationRequest {
+            tool: audit.tool,
+            capability: audit.capability,
+            risk: audit.risk,
+            summary,
+        };
+        let answer = tokio::select! {
+            biased;
+            () = cancel.cancelled() => None,
+            answer = self.confirmer.confirm(&request) => Some(answer),
+        };
+        match answer {
+            Some(ConfirmationAnswer::Approved) => Ok(ControlFlow::Continue(())),
+            Some(ConfirmationAnswer::Rejected) => {
+                let response = Some(UserResponse::Rejected);
+                let answer = self.not_run(audit, response, call, REJECTED).await?;
+                Ok(ControlFlow::Break(answer))
+            }
+            // La série consigne l'annulation, avec les appels restants.
+            None => Ok(ControlFlow::Break(CallAnswer::Cancelled)),
+        }
+    }
+
+    /// Exécute l'appel et consigne son issue dans la même transaction : une action réussie
+    /// laisse toujours une entrée d'audit.
+    async fn execute_call(
+        &self,
+        audit: CallAudit,
+        user_response: Option<UserResponse>,
+        call: &BetaToolUseBlock,
+        prepared: Box<dyn PreparedCall>,
+        state: &mut TurnState,
+    ) -> Result<CallAnswer, AgentError> {
+        let now = self.clock.now();
+        let call_id = call.id.clone();
+        let executed = self
+            .store
+            .run(move |store| {
+                store.run_audited(
+                    now,
+                    |outcome| audit.entry(&call_id, user_response, outcome),
+                    |store| prepared.execute(store, now),
+                )
+            })
+            .await?;
+        let result = match executed {
+            Ok(text) => {
+                state.record_execution(audit.tool);
+                call.result(text)
+            }
+            Err(error) => {
+                tracing::warn!(tool = audit.tool, %error, "échec d'un outil");
+                call.error_result(error.message_for_model())
+            }
+        };
+        Ok(CallAnswer::Answered(result))
+    }
+
+    /// Consigne un appel non exécuté et rend le résultat d'erreur `message`.
+    async fn not_run(
+        &self,
+        audit: &CallAudit,
+        user_response: Option<UserResponse>,
+        call: &BetaToolUseBlock,
+        message: &str,
+    ) -> Result<CallAnswer, AgentError> {
+        let entry = audit.entry(&call.id, user_response, ActionOutcome::NotRun);
+        self.record_action(entry).await?;
+        Ok(CallAnswer::Answered(call.error_result(message)))
+    }
+
+    async fn record_action(&self, entry: nexus_storage::AuditEntry) -> Result<(), AgentError> {
+        let now = self.clock.now();
+        self.store
+            .run(move |store| store.record_action(&entry, now))
+            .await
+    }
+}

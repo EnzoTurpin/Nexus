@@ -9,12 +9,15 @@ use anthropic::types::beta::messages::BetaMessage;
 use futures_util::StreamExt;
 use futures_util::stream;
 use jiff::Timestamp;
-use nexus_core::FixedClock;
+use nexus_core::{Autonomy, CapabilitySet, FixedClock, MicroUsd};
 use nexus_storage::ProfileStore;
 use serde_json::{Value, json};
 
 use crate::agent::Agent;
 use crate::client::ModelClient;
+use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
+use crate::settings::TurnSettings;
+use crate::tools::registry::ToolRegistry;
 
 pub(crate) fn now() -> Timestamp {
     "2026-12-17T13:05:00Z".parse().expect("instant valide")
@@ -49,13 +52,72 @@ pub(crate) fn mock_agent(mock: &MockHttpClient) -> (Agent, Arc<Mutex<ProfileStor
     agent_with(mock_client(mock))
 }
 
-/// Agent qui utilise `client` et un stockage en mémoire, qu'il renvoie aussi.
+/// Agent qui utilise `client` et un stockage en mémoire, qu'il renvoie aussi. Il n'a aucun outil.
 pub(crate) fn agent_with(client: ModelClient) -> (Agent, Arc<Mutex<ProfileStore>>) {
+    let confirmer = Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Approved));
+    agent_with_tools(client, ToolRegistry::empty(), confirmer)
+}
+
+/// Agent qui utilise `client`, `tools`, `confirmer` et un stockage en mémoire, qu'il renvoie
+/// aussi.
+pub(crate) fn agent_with_tools(
+    client: ModelClient,
+    tools: ToolRegistry,
+    confirmer: Arc<dyn Confirmer>,
+) -> (Agent, Arc<Mutex<ProfileStore>>) {
     let store = Arc::new(Mutex::new(
         ProfileStore::open_in_memory().expect("stockage en mémoire"),
     ));
-    let agent = Agent::with_client(client, Arc::clone(&store), Arc::new(FixedClock::new(now())));
+    let clock = Arc::new(FixedClock::new(now()));
+    let agent = Agent::with_client(client, Arc::clone(&store), clock, tools, confirmer);
     (agent, store)
+}
+
+/// Réglages d'un profil prudent, avec les capacités par défaut et sans budget.
+pub(crate) fn settings() -> TurnSettings {
+    TurnSettings {
+        monthly_budget: None,
+        autonomy: Autonomy::Cautious,
+        capabilities: CapabilitySet::new_profile_default(),
+    }
+}
+
+/// Réglages par défaut avec le budget mensuel `budget`.
+pub(crate) fn settings_with_budget(budget: MicroUsd) -> TurnSettings {
+    TurnSettings {
+        monthly_budget: Some(budget),
+        ..settings()
+    }
+}
+
+/// Confirmateur qui donne toujours la même réponse et garde les demandes reçues.
+pub(crate) struct FakeConfirmer {
+    answer: ConfirmationAnswer,
+    requests: Mutex<Vec<ConfirmationRequest>>,
+}
+
+impl FakeConfirmer {
+    pub(crate) const fn answering(answer: ConfirmationAnswer) -> Self {
+        Self {
+            answer,
+            requests: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub(crate) fn requests(&self) -> Vec<ConfirmationRequest> {
+        self.requests.lock().expect("verrou libre").clone()
+    }
+}
+
+impl Confirmer for FakeConfirmer {
+    fn confirm<'a>(&'a self, request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
+        self.requests
+            .lock()
+            .expect("verrou libre")
+            .push(request.clone());
+        let answer = self.answer;
+        Box::pin(async move { answer })
+    }
 }
 
 /// Réponse de Claude avec `text`, arrêtée pour `stop_reason`.

@@ -24,6 +24,14 @@ impl UserResponse {
             Self::Rejected => "rejected",
         }
     }
+
+    pub(super) fn from_code(code: &str) -> Result<Self, StorageError> {
+        match code {
+            "approved" => Ok(Self::Approved),
+            "rejected" => Ok(Self::Rejected),
+            _ => Err(StorageError::CorruptValue),
+        }
+    }
 }
 
 /// Issue d'une action.
@@ -46,18 +54,31 @@ impl ActionOutcome {
             Self::NotRun => "not_run",
         }
     }
+
+    pub(super) fn from_code(code: &str) -> Result<Self, StorageError> {
+        match code {
+            "succeeded" => Ok(Self::Succeeded),
+            "failed" => Ok(Self::Failed),
+            "cancelled" => Ok(Self::Cancelled),
+            "not_run" => Ok(Self::NotRun),
+            _ => Err(StorageError::CorruptValue),
+        }
+    }
 }
 
 /// Action à consigner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuditEntry {
-    pub tool: String,
+    /// Nom de l'outil, tiré du registre des outils : jamais un texte fourni par le modèle.
+    pub tool: &'static str,
     pub capability: Capability,
     pub risk: RiskLevel,
     pub decision: Decision,
     /// Présente seulement si la décision demandait une confirmation.
     pub user_response: Option<UserResponse>,
     pub outcome: ActionOutcome,
+    /// Identifiant de l'appel d'outil donné par l'API, s'il y en a un.
+    pub call_id: Option<String>,
 }
 
 impl ProfileStore {
@@ -74,7 +95,7 @@ impl ProfileStore {
     ) -> Result<(), StorageError> {
         self.connection.execute(
             "INSERT INTO audit_log (at_ms, tool, capability, risk, decision, user_response, \
-             outcome) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+             outcome, call_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 to_millis(now),
                 entry.tool,
@@ -83,9 +104,24 @@ impl ProfileStore {
                 entry.decision.as_str(),
                 entry.user_response.map(UserResponse::as_str),
                 entry.outcome.as_str(),
+                entry.call_id,
             ],
         )?;
         Ok(())
+    }
+
+    /// Dit si l'appel d'outil `call_id` est déjà consigné.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si la lecture échoue.
+    pub fn is_call_audited(&self, call_id: &str) -> Result<bool, StorageError> {
+        let found = self.connection.query_row(
+            "SELECT EXISTS (SELECT 1 FROM audit_log WHERE call_id = ?1)",
+            [call_id],
+            |row| row.get(0),
+        )?;
+        Ok(found)
     }
 }
 
@@ -96,13 +132,140 @@ mod tests {
 
     fn entry() -> AuditEntry {
         AuditEntry {
-            tool: "open_application".to_owned(),
+            tool: "open_application",
             capability: Capability::Applications,
             risk: RiskLevel::Reversible,
             decision: Decision::Confirm,
             user_response: Some(UserResponse::Approved),
             outcome: ActionOutcome::Succeeded,
+            call_id: Some("toolu_1".to_owned()),
         }
+    }
+
+    fn accepts(
+        decision: Decision,
+        user_response: Option<UserResponse>,
+        outcome: ActionOutcome,
+    ) -> bool {
+        let mut store = ProfileStore::open_in_memory().expect("base ouverte");
+        let candidate = AuditEntry {
+            decision,
+            user_response,
+            outcome,
+            ..entry()
+        };
+        store.record_action(&candidate, now()).is_ok()
+    }
+
+    #[test]
+    fn should_accept_entry_when_denied_and_not_run() {
+        // Arrange
+        let (decision, outcome) = (Decision::Deny, ActionOutcome::NotRun);
+
+        // Act
+        let accepted = accepts(decision, None, outcome);
+
+        // Assert
+        assert!(accepted);
+    }
+
+    #[test]
+    fn should_accept_entry_when_confirm_not_run_without_response() {
+        // Arrange
+        let (decision, outcome) = (Decision::Confirm, ActionOutcome::NotRun);
+
+        // Act
+        let accepted = accepts(decision, None, outcome);
+
+        // Assert
+        assert!(accepted);
+    }
+
+    #[test]
+    fn should_accept_entry_when_confirm_rejected_and_not_run() {
+        // Arrange
+        let response = Some(UserResponse::Rejected);
+
+        // Act
+        let accepted = accepts(Decision::Confirm, response, ActionOutcome::NotRun);
+
+        // Assert
+        assert!(accepted);
+    }
+
+    #[test]
+    fn should_accept_entry_when_confirm_cancelled_without_response() {
+        // Arrange
+        let (decision, outcome) = (Decision::Confirm, ActionOutcome::Cancelled);
+
+        // Act
+        let accepted = accepts(decision, None, outcome);
+
+        // Assert
+        assert!(accepted);
+    }
+
+    #[test]
+    fn should_reject_entry_when_confirm_succeeded_without_response() {
+        // Arrange
+        let (decision, outcome) = (Decision::Confirm, ActionOutcome::Succeeded);
+
+        // Act
+        let accepted = accepts(decision, None, outcome);
+
+        // Assert
+        assert!(!accepted);
+    }
+
+    #[test]
+    fn should_reject_entry_when_denied_with_approval() {
+        // Arrange
+        let response = Some(UserResponse::Approved);
+
+        // Act
+        let accepted = accepts(Decision::Deny, response, ActionOutcome::NotRun);
+
+        // Assert
+        assert!(!accepted);
+    }
+
+    #[test]
+    fn should_reject_entry_when_denied_and_cancelled() {
+        // Arrange
+        let (decision, outcome) = (Decision::Deny, ActionOutcome::Cancelled);
+
+        // Act
+        let accepted = accepts(decision, None, outcome);
+
+        // Assert
+        assert!(!accepted);
+    }
+
+    #[test]
+    fn should_reject_entry_when_rejected_and_cancelled() {
+        // Arrange
+        let response = Some(UserResponse::Rejected);
+
+        // Act
+        let accepted = accepts(Decision::Confirm, response, ActionOutcome::Cancelled);
+
+        // Assert
+        assert!(!accepted);
+    }
+
+    #[test]
+    fn should_report_call_audited_when_entry_has_its_id() {
+        // Arrange
+        let store = store_with_action();
+
+        // Act
+        let audited = (
+            store.is_call_audited("toolu_1").expect("lecture"),
+            store.is_call_audited("toolu_2").expect("lecture"),
+        );
+
+        // Assert
+        assert_eq!(audited, (true, false));
     }
 
     fn store_with_action() -> ProfileStore {

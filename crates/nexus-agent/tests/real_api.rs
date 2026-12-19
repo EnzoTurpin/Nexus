@@ -10,8 +10,11 @@
 mod support {
     use std::sync::{Arc, Mutex};
 
-    use nexus_agent::{Agent, SecretString};
-    use nexus_core::SystemClock;
+    use nexus_agent::confirmation::{
+        ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer,
+    };
+    use nexus_agent::{Agent, SecretString, TurnSettings};
+    use nexus_core::{Autonomy, CapabilitySet, SystemClock};
     use nexus_storage::ProfileStore;
 
     pub fn agent() -> Agent {
@@ -24,8 +27,26 @@ mod support {
             &SecretString::from(key),
             Arc::new(Mutex::new(store)),
             Arc::new(SystemClock),
+            Arc::new(RejectAll),
         )
         .expect("agent construit")
+    }
+
+    /// Profil sans capacité : aucun outil ne s'exécute pendant ce test.
+    pub fn settings() -> TurnSettings {
+        TurnSettings {
+            monthly_budget: None,
+            autonomy: Autonomy::Cautious,
+            capabilities: CapabilitySet::empty(),
+        }
+    }
+
+    struct RejectAll;
+
+    impl Confirmer for RejectAll {
+        fn confirm<'a>(&'a self, _request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
+            Box::pin(async { ConfirmationAnswer::Rejected })
+        }
     }
 }
 
@@ -43,7 +64,7 @@ async fn should_stream_a_reply_when_calling_the_real_api() {
     let outcome = agent
         .send(
             "Réponds seulement : bonjour.",
-            None,
+            &support::settings(),
             &sender,
             &CancellationToken::new(),
         )

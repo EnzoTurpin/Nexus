@@ -1,0 +1,101 @@
+//! Boucle d'un tour : requête, appels d'outil, requête suivante, jusqu'à la réponse finale.
+
+use std::collections::BTreeMap;
+
+use anthropic::types::beta::messages::BetaMessage;
+use nexus_storage::ConversationId;
+use tokio::sync::mpsc::UnboundedSender;
+use tokio_util::sync::CancellationToken;
+
+use super::Agent;
+use super::outcome::Step;
+use super::unexecuted::Skip;
+use crate::budget::check_budget;
+use crate::client::StreamOutcome;
+use crate::error::AgentError;
+use crate::events::{TurnEvent, TurnOutcome};
+use crate::request::build_request;
+use crate::settings::TurnSettings;
+
+/// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
+pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
+
+/// Ce que le tour a déjà fait : séries d'appels et exécutions réussies par outil.
+#[derive(Default)]
+pub(super) struct TurnState {
+    iterations: usize,
+    executed: BTreeMap<&'static str, usize>,
+}
+
+impl TurnState {
+    /// Nombre d'exécutions réussies de `tool` dans ce tour.
+    pub(super) fn executed(&self, tool: &str) -> usize {
+        self.executed.get(tool).copied().unwrap_or_default()
+    }
+
+    pub(super) fn record_execution(&mut self, tool: &'static str) {
+        *self.executed.entry(tool).or_default() += 1;
+    }
+}
+
+impl Agent {
+    /// Mène le tour jusqu'à sa fin ; le message de l'utilisateur est déjà enregistré.
+    pub(super) async fn run_turn(
+        &self,
+        conversation: ConversationId,
+        settings: &TurnSettings,
+        events: &UnboundedSender<TurnEvent>,
+        cancel: &CancellationToken,
+    ) -> Result<TurnOutcome, AgentError> {
+        let mut state = TurnState::default();
+        loop {
+            if state.iterations > 0 {
+                // Chaque requête coûte : le budget est revérifié avant chacune.
+                let now = self.clock.now();
+                check_budget(&self.store, now, settings.monthly_budget, events).await?;
+            }
+            let Some(message) = self.next_reply(conversation, events, cancel).await? else {
+                return Ok(TurnOutcome::Cancelled);
+            };
+            let calls = match self.settle(conversation, message, settings).await? {
+                Step::Done(outcome) => return Ok(outcome),
+                Step::Calls(calls) => calls,
+            };
+            if state.iterations == MAX_TOOL_ITERATIONS {
+                tracing::warn!("limite d'appels d'outil atteinte");
+                self.answer_unexecuted(conversation, &calls, settings, Skip::ToolLimit)
+                    .await?;
+                return Ok(TurnOutcome::ToolLimitReached);
+            }
+            state.iterations += 1;
+            let series = self
+                .answer_calls(&calls, settings, &mut state, events, cancel)
+                .await;
+            if let Some(outcome) = self.finish_series(conversation, series, cancel).await? {
+                return Ok(outcome);
+            }
+        }
+    }
+
+    /// Envoie la conversation et rend la réponse complète, ou rien si l'utilisateur l'a
+    /// interrompue ; le coût d'une réponse interrompue est estimé et enregistré.
+    async fn next_reply(
+        &self,
+        conversation: ConversationId,
+        events: &UnboundedSender<TurnEvent>,
+        cancel: &CancellationToken,
+    ) -> Result<Option<BetaMessage>, AgentError> {
+        let context = self
+            .store
+            .run(move |store| store.request_context(conversation))
+            .await?;
+        let params = build_request(&context)?;
+        match self.client.stream(params, cancel, events).await? {
+            StreamOutcome::Completed(message) => Ok(Some(*message)),
+            StreamOutcome::Interrupted { partial, error } => {
+                self.record_interrupted(&partial).await?;
+                error.map_or(Ok(None), Err)
+            }
+        }
+    }
+}

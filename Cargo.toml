@@ -22,6 +22,7 @@ nexus-core = { path = "crates/nexus-core" }
 nexus-storage = { path = "crates/nexus-storage" }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
 secrecy = "0.10.3"
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tauri-plugin-single-instance = "2.5.5"
 tempfile = "3.27.0"

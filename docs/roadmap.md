@@ -36,8 +36,7 @@ produit l'installateur NSIS.
    - 3a : client du SDK `anthropic`, conversation append-only avec message de date, réponses en
      streaming et annulation, repli de modèle, coût par itération et budget mensuel ;
    - 3b : registre d'outils, politique de sécurité et confirmation, journal d'audit, outils
-     mémoire, règle d'effort pendant un tour avec outils
-     ([ADR-0005](adr/0005-modele-et-effort.md)) ;
+     mémoire, effort bas pendant tout le tour ([ADR-0005](adr/0005-modele-et-effort.md)) ;
    - 3c : compaction des longues conversations et changement de configuration
      ([ADR-0011](adr/0011-conversation-continue-et-compaction.md)).
 4. `src-tauri` : commandes de profil, d'envoi de message, de confirmation, d'annulation et de clé
@@ -46,14 +45,37 @@ produit l'installateur NSIS.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 
-- étape 3b : le nom d'outil consigné dans l'audit vient du registre des outils, pas d'un texte
-  libre ;
 - étape 4 : le filtre des journaux garde `anthropic::http::body=off`, cible du SDK qui journalise
   les prompts au niveau `trace` ;
 - étape 4 : les commandes de réglages et de réinitialisation du PIN affichent la trace des
   réinitialisations au propriétaire ;
 - étape 5 : au choix du PIN, l'interface déconseille de reprendre le code d'une carte ou d'un
   téléphone.
+
+Points reportés par la revue de l'étape 3b :
+
+- étape 4 : les réglages du profil sont relus à chaque requête d'un tour, et non plus figés au
+  début du tour ;
+- étape 4 : la demande de confirmation est structurée (outil, action, texte) plutôt qu'une phrase,
+  porte un identifiant à usage unique, et expire en refus si personne ne répond ;
+- étape 5 : écran des souvenirs, qui montre d'où vient chacun ;
+- phase 2 : retenir un souvenir après avoir lu un contenu extérieur demande toujours
+  confirmation ([ADR-0009](adr/0009-politique-de-securite.md), à amender) ;
+- pas de filtre des mots de passe dans les souvenirs : une heuristique bloquerait des faits
+  légitimes sans arrêter un secret reformulé.
+- étape 4 : quand un historique illisible est archivé, l'interface prévient l'utilisateur que
+  la conversation repart de zéro, et les appels d'outil restés sans résultat dans l'ancienne
+  sont consignés ;
+- étape 4 : un échec d'outil qui fait annuler toute la transaction par SQLite (disque plein) est
+  consigné « échoué » plutôt que « non exécuté » ;
+- étape 5 : le stockage vérifie lui-même les caractères des souvenirs, pour l'écran qui les
+  modifie ;
+- la protection « souvenir inchangé depuis la confirmation » devient obligatoire si la
+  politique cesse un jour de confirmer la modification et l'oubli ;
+- limite connue : un appel orphelin est consigné avec la décision des réglages actuels, pas de
+  ceux du tour interrompu ;
+- pas de plafond pour les modifications et les oublis de souvenir par message : chacun reste
+  confirmé, décidé le 2026-12-18.
 
 ## Phases 2 à 5
 

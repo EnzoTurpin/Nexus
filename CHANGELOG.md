@@ -13,6 +13,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Instance unique : relancer NEXUS ramène la fenêtre existante au premier plan.
 - Journaux quotidiens dans le dossier de l'application, conservés 14 jours.
 - Installateur NSIS pour l'utilisateur courant, en français.
+- Journal d'audit relisible, du plus récent au plus ancien, avec l'identifiant de chaque appel
+  d'outil.
 - Stockage local, pas encore relié à l'interface : registre des profils avec PIN haché
   (Argon2id) et verrouillage après des erreurs répétées ; une base SQLite par profil avec
   historique des conversations en ajout seul, compaction, mémoire à long terme cherchable sans
@@ -22,11 +24,35 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   seul, avec la date et l'heure de Paris à chaque message ; coût de chaque requête au tarif du
   modèle qui l'a servie, estimé pour une réponse interrompue, et budget mensuel vérifié avant
   chaque envoi. Une conversation que Claude refuse est archivée, et la suivante repart de zéro.
+- Outils de l'agent, pas encore reliés à l'interface : Claude peut chercher, retenir, modifier
+  et oublier des souvenirs dans la mémoire à long terme du profil. Chaque appel suit la politique
+  de sécurité, demande une confirmation quand elle est exigée et est consigné dans le journal
+  d'audit. Un tour compte au plus 10 séries d'appels d'outil, et le budget est revérifié avant
+  chaque requête. Les conversations ouvertes avant cette version n'ont pas d'outils.
 - Règles du cœur, pas encore reliées à l'interface : décision d'exécuter, de confirmer ou de
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
 
+### Fixed
+- Un message envoyé après une réponse interrompue n'est plus refusé par l'API : la fin de
+  l'historique est réparée avant chaque tour.
+- Un historique illisible n'empêche plus d'écrire : la conversation est archivée et le message
+  part dans une nouvelle.
+- Une erreur interne au milieu d'une série d'appels d'outil ne fait plus perdre les résultats déjà
+  obtenus, et un arrêt d'urgence pendant le dernier appel annule le tour avant toute nouvelle
+  requête.
+- Un appel d'outil coupé par la longueur maximale de la réponse est enregistré avec une entrée
+  vide, que l'API accepte de relire.
+- Le journal d'audit refusait une confirmation annulée sans réponse, et acceptait à tort une
+  action confirmée sans réponse de l'utilisateur.
+
 ### Security
+- Chaque outil de la mémoire s'exécute dans la même transaction que son entrée d'audit. Chaque
+  appel d'un outil connu est consigné, même non exécuté, avec son identifiant.
+- Une réponse exécute au plus 8 appels d'outil, et un tour retient au plus 3 souvenirs.
+- Les souvenirs refusent les sauts de ligne et les caractères invisibles, sont rendus au modèle
+  comme des données, et ne sont modifiés ou oubliés que s'ils n'ont pas changé depuis la
+  confirmation.
 - En production, `RUST_LOG` est ignorée et le message d'une panique n'est pas journalisé.
 - En développement, le corps des requêtes à l'API Claude n'est jamais journalisé, même avec
   `RUST_LOG=trace`.

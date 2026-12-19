@@ -1,0 +1,230 @@
+//! Registre des outils, sérialisé dans la configuration figée d'une conversation (ADR-0004).
+
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
+
+use super::Tool;
+use super::memory::memory_tools;
+use crate::error::AgentError;
+
+/// Outils disponibles, triés par nom : leur liste sérialisée ne dépend pas de l'ordre
+/// d'enregistrement, ce qui garde la configuration identique d'une conversation à l'autre.
+pub(crate) struct ToolRegistry {
+    tools: BTreeMap<&'static str, Box<dyn Tool>>,
+}
+
+impl ToolRegistry {
+    /// Registre des outils donnés.
+    pub(crate) fn new(tools: Vec<Box<dyn Tool>>) -> Result<Self, AgentError> {
+        let mut registered = BTreeMap::new();
+        for tool in tools {
+            if registered.insert(tool.name(), tool).is_some() {
+                return Err(AgentError::DuplicateTool);
+            }
+        }
+        Ok(Self { tools: registered })
+    }
+
+    /// Registre des outils de NEXUS.
+    pub(crate) fn standard() -> Result<Self, AgentError> {
+        Self::new(memory_tools())
+    }
+
+    /// Registre sans outil.
+    #[cfg(test)]
+    pub(crate) const fn empty() -> Self {
+        Self {
+            tools: BTreeMap::new(),
+        }
+    }
+
+    /// Outils enregistrés, triés par nom.
+    pub(crate) fn tools(&self) -> impl Iterator<Item = &dyn Tool> {
+        self.tools.values().map(AsRef::as_ref)
+    }
+
+    /// Outil nommé `name`, s'il est enregistré.
+    pub(crate) fn get(&self, name: &str) -> Option<&dyn Tool> {
+        self.tools.get(name).map(AsRef::as_ref)
+    }
+
+    /// Liste des outils au format JSON du champ `tools` de l'API.
+    ///
+    /// `strict: true` fait garantir par l'API que l'entrée respecte le schéma. Le streaming
+    /// anticipé des entrées (`eager_input_streaming`) est laissé de côté : il supprime cette
+    /// validation.
+    pub(crate) fn to_json(&self) -> String {
+        let definitions: Vec<Value> = self
+            .tools
+            .values()
+            .map(|tool| {
+                json!({
+                    "name": tool.name(),
+                    "description": tool.description(),
+                    "input_schema": tool.input_schema(),
+                    "strict": true,
+                })
+            })
+            .collect();
+        Value::Array(definitions).to_string()
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use nexus_core::{Capability, RiskLevel};
+
+    use super::*;
+    use crate::tools::{PreparedCall, ToolError};
+
+    /// Outil minimal, qui ne fait que se déclarer.
+    pub(crate) struct NamedTool(pub(crate) &'static str);
+
+    impl Tool for NamedTool {
+        fn name(&self) -> &'static str {
+            self.0
+        }
+        fn description(&self) -> &'static str {
+            "Outil de test."
+        }
+        fn input_schema(&self) -> Value {
+            json!({ "type": "object", "properties": {}, "additionalProperties": false })
+        }
+        fn risk(&self) -> RiskLevel {
+            RiskLevel::Read
+        }
+        fn capability(&self) -> Capability {
+            Capability::Memory
+        }
+        fn prepare(&self, _input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
+            Err(ToolError::NotFound)
+        }
+    }
+
+    fn registry(names: &[&'static str]) -> ToolRegistry {
+        let tools = names
+            .iter()
+            .map(|name| Box::new(NamedTool(name)) as Box<dyn Tool>)
+            .collect();
+        ToolRegistry::new(tools).expect("registre valide")
+    }
+
+    fn listed_names(registry: &ToolRegistry) -> Vec<String> {
+        let json: Value = serde_json::from_str(&registry.to_json()).expect("JSON");
+        json.as_array()
+            .expect("liste")
+            .iter()
+            .map(|tool| tool["name"].as_str().expect("nom").to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn should_list_tools_sorted_by_name_when_registered_out_of_order() {
+        // Arrange
+        let registry = registry(&["remember", "forget_memory", "search_memories"]);
+
+        // Act
+        let names = listed_names(&registry);
+
+        // Assert
+        assert_eq!(names, ["forget_memory", "remember", "search_memories"]);
+    }
+
+    #[test]
+    fn should_serialize_identically_when_registry_built_twice() {
+        // Arrange
+        let first = registry(&["b", "a"]).to_json();
+
+        // Act
+        let second = registry(&["a", "b"]).to_json();
+
+        // Assert
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn should_reject_registry_when_name_registered_twice() {
+        // Arrange
+        let tools: Vec<Box<dyn Tool>> = vec![Box::new(NamedTool("a")), Box::new(NamedTool("a"))];
+
+        // Act
+        let result = ToolRegistry::new(tools);
+
+        // Assert
+        assert!(matches!(result, Err(AgentError::DuplicateTool)));
+    }
+
+    #[test]
+    fn should_return_none_when_tool_name_unknown() {
+        // Arrange
+        let registry = registry(&["remember"]);
+
+        // Act
+        let tool = registry.get("delete_everything");
+
+        // Assert
+        assert!(tool.is_none());
+    }
+
+    #[test]
+    fn should_list_memory_tools_when_standard_registry_built() {
+        // Arrange
+        let registry = ToolRegistry::standard().expect("registre standard");
+
+        // Act
+        let names = listed_names(&registry);
+
+        // Assert
+        assert_eq!(
+            names,
+            [
+                "forget_memory",
+                "remember",
+                "search_memories",
+                "update_memory"
+            ]
+        );
+    }
+
+    #[test]
+    fn should_forbid_extra_properties_when_standard_tools_serialized() {
+        // Arrange
+        let registry = ToolRegistry::standard().expect("registre standard");
+
+        // Act
+        let json: Value = serde_json::from_str(&registry.to_json()).expect("JSON");
+
+        // Assert
+        for tool in json.as_array().expect("liste") {
+            assert_eq!(tool["input_schema"]["additionalProperties"], false);
+        }
+    }
+
+    #[test]
+    fn should_serialize_empty_list_when_no_tool_registered() {
+        // Arrange
+        let registry = ToolRegistry::empty();
+
+        // Act
+        let json = registry.to_json();
+
+        // Assert
+        assert_eq!(json, "[]");
+    }
+
+    #[test]
+    fn should_mark_every_tool_strict_without_eager_streaming_when_serialized() {
+        // Arrange
+        let registry = registry(&["a", "b"]);
+
+        // Act
+        let json: Value = serde_json::from_str(&registry.to_json()).expect("JSON");
+
+        // Assert
+        for tool in json.as_array().expect("liste") {
+            assert_eq!(tool["strict"], true);
+            assert!(tool.get("eager_input_streaming").is_none());
+        }
+    }
+}
