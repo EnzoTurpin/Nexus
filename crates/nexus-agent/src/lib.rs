@@ -7,6 +7,9 @@ mod agent;
 mod betas;
 mod budget;
 mod client;
+mod compaction;
+#[cfg(test)]
+mod compaction_tests;
 mod configuration;
 pub mod confirmation;
 mod date_message;

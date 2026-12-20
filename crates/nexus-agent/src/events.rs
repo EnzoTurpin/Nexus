@@ -13,6 +13,9 @@ pub enum TurnEvent {
     BudgetAlert,
     /// Un outil, nommé par le registre, commence son exécution.
     ToolCall(&'static str),
+    /// La réponse est finie et enregistrée ; NEXUS résume maintenant la conversation, ce qui
+    /// peut prendre une minute avant que `send` ne rende la main.
+    Compacting,
 }
 
 impl fmt::Debug for TurnEvent {
@@ -22,6 +25,7 @@ impl fmt::Debug for TurnEvent {
             Self::TextDelta(_) => formatter.write_str("TextDelta(..)"),
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
             Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),
+            Self::Compacting => formatter.write_str("Compacting"),
         }
     }
 }

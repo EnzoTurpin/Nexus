@@ -9,6 +9,8 @@ pub(crate) fn betas() -> Vec<AnthropicBeta> {
         AnthropicBeta::ServerSideFallback2026_07_01,
         // Contrôle de la vérification de l'historique de la réflexion (ADR-0011).
         AnthropicBeta::ThinkingBindingControls2026_08_01,
+        // Compaction des longues conversations, qui peut conserver les derniers tours (ADR-0011).
+        AnthropicBeta::Compact2026_09_04,
     ]
 }
 
