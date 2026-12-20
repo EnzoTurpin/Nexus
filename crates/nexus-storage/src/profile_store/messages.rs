@@ -60,28 +60,39 @@ impl ProfileStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         ensure_open(&transaction, conversation)?;
-        let seq = next_seq(&transaction, conversation)?;
-        let first_kept = compaction.first_kept.map_or(seq, |kept| kept.0);
-        let previous = last_compaction(&transaction, conversation)?.map_or(0, |last| last.1);
-        if first_kept > seq || first_kept < previous {
-            return Err(StorageError::InvalidCompaction);
-        }
-        transaction.execute(
-            "INSERT INTO messages (conversation_id, seq, kind, role, created_at_ms, body, \
-             search_text, first_kept_seq) VALUES (?1, ?2, 'compaction', ?3, ?4, ?5, ?6, ?7)",
-            params![
-                conversation.0,
-                seq,
-                Role::Assistant.as_str(),
-                to_millis(now),
-                compaction.body,
-                compaction.search_text,
-                first_kept,
-            ],
-        )?;
+        let seq = insert_compaction(&transaction, conversation, compaction, now)?;
         transaction.commit()?;
         Ok(Seq(seq))
     }
+}
+
+/// Insère un bloc de compaction dans une transaction déjà ouverte et renvoie son rang.
+pub(super) fn insert_compaction(
+    connection: &Connection,
+    conversation: ConversationId,
+    compaction: &NewCompaction,
+    now: Timestamp,
+) -> Result<i64, StorageError> {
+    let seq = next_seq(connection, conversation)?;
+    let first_kept = compaction.first_kept.map_or(seq, |kept| kept.0);
+    let previous = last_compaction(connection, conversation)?.map_or(0, |last| last.1);
+    if first_kept > seq || first_kept < previous {
+        return Err(StorageError::InvalidCompaction);
+    }
+    connection.execute(
+        "INSERT INTO messages (conversation_id, seq, kind, role, created_at_ms, body, \
+         search_text, first_kept_seq) VALUES (?1, ?2, 'compaction', ?3, ?4, ?5, ?6, ?7)",
+        params![
+            conversation.0,
+            seq,
+            Role::Assistant.as_str(),
+            to_millis(now),
+            compaction.body,
+            compaction.search_text,
+            first_kept,
+        ],
+    )?;
+    Ok(seq)
 }
 
 /// Refuse une conversation absente ou archivée.
