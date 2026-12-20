@@ -454,7 +454,7 @@ main (production-ready)
 
 ### Règles de merge
 
-- **Squash merge** par défaut pour les features (historique propre)
+- **Rebase and merge** par défaut pour les features : chaque commit de la branche arrive tel quel sur `main`
 - **Merge commit** pour les releases
 - **Rebase** autorisé localement avant PR, interdit sur branches partagées
 - Pas de merge sans CI verte
