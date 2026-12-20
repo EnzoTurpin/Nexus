@@ -75,7 +75,7 @@ pub(super) fn insert_compaction(
 ) -> Result<i64, StorageError> {
     let seq = next_seq(connection, conversation)?;
     let first_kept = compaction.first_kept.map_or(seq, |kept| kept.0);
-    let previous = last_compaction(connection, conversation)?.map_or(0, |last| last.1);
+    let previous = last_compaction(connection, conversation)?.map_or(0, |last| last.first_kept);
     if first_kept > seq || first_kept < previous {
         return Err(StorageError::InvalidCompaction);
     }
@@ -123,17 +123,28 @@ pub(super) fn next_seq(
     Ok(next)
 }
 
-/// Dernière compaction : son rang et celui du premier message qu'elle conserve.
+/// Rang d'une compaction et celui du premier message qu'elle conserve.
+pub(super) struct LastCompaction {
+    pub(super) seq: i64,
+    pub(super) first_kept: i64,
+}
+
+/// Dernière compaction de la conversation.
 pub(super) fn last_compaction(
     connection: &Connection,
     conversation: ConversationId,
-) -> Result<Option<(i64, i64)>, StorageError> {
+) -> Result<Option<LastCompaction>, StorageError> {
     let last = connection
         .query_row(
             "SELECT seq, first_kept_seq FROM messages WHERE conversation_id = ?1 \
              AND kind = 'compaction' ORDER BY seq DESC LIMIT 1",
             [conversation.0],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| {
+                Ok(LastCompaction {
+                    seq: row.get(0)?,
+                    first_kept: row.get(1)?,
+                })
+            },
         )
         .optional()?;
     Ok(last)

@@ -132,10 +132,14 @@ impl Agent {
         let now = self.clock.now();
         check_budget(&self.store, now, settings.monthly_budget, events).await?;
         let conversation = self.open_and_repair(now, settings).await?;
-        let conversation = self
-            .reconfigure(conversation, settings, events, cancel)
+        let reconfigured = self.reconfigure(conversation, settings, events, cancel);
+        let Some(conversation) = reconfigured.await? else {
+            // Arrêt pendant le changement de configuration : le message n'est pas enregistré.
+            return Ok(TurnOutcome::Cancelled);
+        };
+        // Le résumé a pu durer une minute : la date du message est relue.
+        self.append_user_turn(conversation, text, self.clock.now())
             .await?;
-        self.append_user_turn(conversation, text, now).await?;
         let mut state = TurnState::default();
         let outcome = self
             .run_turn(conversation, settings, &mut state, events, cancel)
