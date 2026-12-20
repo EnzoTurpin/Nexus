@@ -13,7 +13,6 @@ use crate::compaction::build_compaction_request;
 use crate::configuration::current_configuration;
 use crate::error::AgentError;
 use crate::events::TurnEvent;
-use crate::settings::TurnSettings;
 
 /// Vrai quand le contexte ne contient qu'un résumé complet, sans message après lui.
 fn only_summaries(context: &RequestContext) -> bool {
@@ -33,7 +32,6 @@ impl Agent {
     pub(super) async fn reconfigure(
         &mut self,
         conversation: ConversationId,
-        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<Option<ConversationId>, AgentError> {
@@ -57,14 +55,7 @@ impl Agent {
             });
             return fresh.await.map(Some);
         }
-        let attempt = self.compact_into(
-            conversation,
-            &context,
-            configuration,
-            settings,
-            events,
-            cancel,
-        );
+        let attempt = self.compact_into(conversation, &context, configuration, events, cancel);
         let attempt = attempt.await;
         let settled = self.settle_reconfiguration(conversation, attempt, events, cancel);
         let Some(conversation) = settled.await? else {
@@ -74,7 +65,7 @@ impl Agent {
         check_budget(
             &self.store,
             self.clock.now(),
-            settings.monthly_budget,
+            self.settings().monthly_budget,
             events,
         )
         .await?;
@@ -136,12 +127,11 @@ impl Agent {
         conversation: ConversationId,
         context: &RequestContext,
         configuration: Configuration,
-        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<bool, AgentError> {
         let params = build_compaction_request(context, context.messages.len())?;
-        let summary = self.request_summary(params, None, settings, events, cancel);
+        let summary = self.request_summary(params, None, events, cancel);
         let Some(compaction) = summary.await? else {
             return Ok(false);
         };

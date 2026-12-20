@@ -69,7 +69,15 @@ pub(crate) fn agent_with_tools(
         ProfileStore::open_in_memory().expect("stockage en mémoire"),
     ));
     let clock = Arc::new(FixedClock::new(now()));
-    let agent = Agent::with_client(client, Arc::clone(&store), clock, tools, confirmer);
+    let (_settings, receiver) = tokio::sync::watch::channel(settings());
+    let agent = Agent::with_client(
+        client,
+        Arc::clone(&store),
+        clock,
+        tools,
+        confirmer,
+        receiver,
+    );
     (agent, store)
 }
 

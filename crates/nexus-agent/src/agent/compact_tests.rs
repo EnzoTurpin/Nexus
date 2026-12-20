@@ -13,7 +13,7 @@ use super::test_helpers::{monthly_spend, send, sent_json, sent_messages};
 use super::turn::TurnState;
 use crate::compaction::COMPACT_AT_INPUT_TOKENS;
 use crate::events::{TurnEvent, TurnOutcome};
-use crate::test_support::{compaction_reply, mock_agent, reply, settings, settings_with_budget};
+use crate::test_support::{compaction_reply, mock_agent, reply, settings_with_budget};
 
 /// Réponse finale dont le contexte dépasse le seuil de compaction.
 fn long_reply() -> BetaMessage {
@@ -197,7 +197,7 @@ async fn should_emit_compacting_event_when_compacting() {
 
     // Act
     agent
-        .send("Bonjour", &settings(), &sender, &CancellationToken::new())
+        .send("Bonjour", &sender, &CancellationToken::new())
         .await
         .expect("tour mené");
 
@@ -220,7 +220,7 @@ async fn should_not_relay_text_when_compaction_reply_contains_text() {
 
     // Act
     agent
-        .send("Bonjour", &settings(), &sender, &CancellationToken::new())
+        .send("Bonjour", &sender, &CancellationToken::new())
         .await
         .expect("tour mené");
 
@@ -288,11 +288,11 @@ async fn should_skip_compaction_when_budget_exhausted_by_turn() {
     mock.push_message_stream(long_reply());
     let (mut agent, _store) = mock_agent(&mock);
     let (sender, _receiver) = unbounded_channel();
-    let budget = settings_with_budget(MicroUsd::from_micros(500_000));
+    agent.use_settings(settings_with_budget(MicroUsd::from_micros(500_000)));
 
     // Act
     let outcome = agent
-        .send("Bonjour", &budget, &sender, &CancellationToken::new())
+        .send("Bonjour", &sender, &CancellationToken::new())
         .await;
 
     // Assert
@@ -345,7 +345,7 @@ async fn three_failed_compactions(
         mock.push_message_stream(reply_with_context(tokens));
         mock.push_api_error(500, ErrorType::Api, "panne");
         agent
-            .send("Bonjour", &settings(), &sender, &CancellationToken::new())
+            .send("Bonjour", &sender, &CancellationToken::new())
             .await
             .expect("tour mené");
     }

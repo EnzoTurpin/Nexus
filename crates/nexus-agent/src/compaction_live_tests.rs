@@ -27,7 +27,7 @@ use crate::compaction::{Cut, build_compaction_request, cut_point, summary};
 use crate::date_message::date_message;
 use crate::history::encode;
 use crate::request::build_request;
-use crate::test_support::{agent_with, now, settings};
+use crate::test_support::{agent_with, now};
 
 const QUESTION: &str = "Réfléchis avant de répondre : combien de nombres premiers y a-t-il entre \
 100 et 150 ? Donne seulement le nombre.";
@@ -65,7 +65,7 @@ async fn two_turns(agent: &mut Agent) {
     let (sender, _receiver) = unbounded_channel();
     for _ in 0..2 {
         agent
-            .send(QUESTION, &settings(), &sender, &CancellationToken::new())
+            .send(QUESTION, &sender, &CancellationToken::new())
             .await
             .expect("tour mené");
     }

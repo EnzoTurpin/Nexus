@@ -1,9 +1,9 @@
-//! Réglages du profil appliqués à un tour : relus à chaque tour, pour qu'un changement de
-//! consentement ou de budget s'applique dès le message suivant.
+//! Réglages du profil appliqués par l'agent : relus avant chaque requête et chaque appel
+//! d'outil, pour qu'un changement de consentement ou de budget s'applique aussitôt.
 
 use nexus_core::{Autonomy, CapabilitySet, MicroUsd, Profile};
 
-/// Réglages du profil pour un tour.
+/// Réglages du profil que l'agent applique.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TurnSettings {
     /// Budget mensuel, s'il est réglé (ADR-0012).

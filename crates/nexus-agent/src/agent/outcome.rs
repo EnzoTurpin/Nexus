@@ -12,7 +12,6 @@ use crate::error::AgentError;
 use crate::events::TurnOutcome;
 use crate::history::{encode, prepare_reply};
 use crate::model::MODEL;
-use crate::settings::TurnSettings;
 use crate::usage::{estimated_records, usage_records};
 
 /// Suite d'une réponse complète.
@@ -29,7 +28,6 @@ impl Agent {
         &self,
         conversation: ConversationId,
         mut message: BetaMessage,
-        settings: &TurnSettings,
     ) -> Result<Step, AgentError> {
         self.save_reply_usage(&message).await?;
         let stop_reason = message.stop_reason.clone();
@@ -48,13 +46,13 @@ impl Agent {
                 Ok(Step::Done(TurnOutcome::Completed))
             }
             Some(BetaStopReason::MaxTokens) => {
-                self.answer_unexecuted(conversation, &calls, settings, Skip::Truncated)
+                self.answer_unexecuted(conversation, &calls, Skip::Truncated)
                     .await?;
                 Ok(Step::Done(TurnOutcome::Truncated))
             }
             other => {
                 tracing::warn!(stop_reason = ?other, calls = calls.len(), "raison d'arrêt inattendue");
-                self.answer_unexecuted(conversation, &calls, settings, Skip::UnexpectedStop)
+                self.answer_unexecuted(conversation, &calls, Skip::UnexpectedStop)
                     .await?;
                 Err(AgentError::InvalidResponse)
             }
@@ -136,7 +134,7 @@ mod tests {
     use super::*;
     use crate::test_support::{
         agent_with, mock_agent, mock_client_with_timer, push_open_stream, reply, reply_events,
-        reply_events_with_usage, settings,
+        reply_events_with_usage,
     };
 
     #[tokio::test]
@@ -155,7 +153,7 @@ mod tests {
         });
 
         // Act
-        let outcome = agent.send("Bonjour", &settings(), &sender, &cancel).await;
+        let outcome = agent.send("Bonjour", &sender, &cancel).await;
 
         // Assert
         watcher.await.expect("surveillance terminée");

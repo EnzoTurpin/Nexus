@@ -15,7 +15,6 @@ use crate::compaction::{Cut, KEEP_TURNS, build_compaction_request, cut_point, su
 use crate::configuration::current_configuration;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome, emit};
-use crate::settings::TurnSettings;
 
 /// Vrai quand le tour s'est fini avec une réponse enregistrée et un contexte d'au moins
 /// `threshold` jetons.
@@ -42,11 +41,10 @@ impl Agent {
         &mut self,
         conversation: ConversationId,
         tokens: u64,
-        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) {
-        match self.compact(conversation, settings, events, cancel).await {
+        match self.compact(conversation, events, cancel).await {
             Ok(Attempt::Compacted) => self.compaction_retry.record_success(),
             Ok(Attempt::Cancelled) => tracing::info!("compaction interrompue par l'utilisateur"),
             Err(AgentError::BudgetExhausted) => {
@@ -100,7 +98,6 @@ impl Agent {
     async fn compact(
         &self,
         conversation: ConversationId,
-        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<Attempt, AgentError> {
@@ -116,7 +113,7 @@ impl Agent {
             Cut::Full => (context.messages.len(), None),
         };
         let params = build_compaction_request(&context, summarized)?;
-        let request = self.request_summary(params, first_kept, settings, events, cancel);
+        let request = self.request_summary(params, first_kept, events, cancel);
         let Some(compaction) = request.await? else {
             return Ok(if cancel.is_cancelled() {
                 Attempt::Cancelled
@@ -138,12 +135,11 @@ impl Agent {
         &self,
         params: MessageCreateParams,
         first_kept: Option<Seq>,
-        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<Option<NewCompaction>, AgentError> {
         let now = self.clock.now();
-        check_budget(&self.store, now, settings.monthly_budget, events).await?;
+        check_budget(&self.store, now, self.settings().monthly_budget, events).await?;
         emit(events, TurnEvent::Compacting);
         // Le texte éventuel d'une réponse de compaction n'est pas une réponse à afficher.
         let (silent, _ignored) = unbounded_channel();

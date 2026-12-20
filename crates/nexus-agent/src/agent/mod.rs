@@ -6,6 +6,7 @@ use nexus_core::Clock;
 use nexus_storage::{ConversationId, ProfileStore};
 use secrecy::SecretString;
 use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use crate::budget::check_budget;
@@ -38,6 +39,8 @@ mod repair;
 mod retry;
 mod series;
 #[cfg(test)]
+mod settings_tests;
+#[cfg(test)]
 mod test_helpers;
 mod tool_call;
 #[cfg(test)]
@@ -55,13 +58,16 @@ pub struct Agent {
     clock: Arc<dyn Clock>,
     tools: ToolRegistry,
     confirmer: Arc<dyn Confirmer>,
+    settings: watch::Receiver<TurnSettings>,
     compaction_retry: Retry,
     reconfigure_retry: Retry,
 }
 
 impl Agent {
     /// Agent qui parle à l'API avec `api_key`, enregistre tout dans `store` et demande à
-    /// `confirmer` d'autoriser les actions qui l'exigent.
+    /// `confirmer` d'autoriser les actions qui l'exigent. `settings` porte les réglages du profil :
+    /// l'agent les relit avant chaque requête et chaque appel d'outil, si bien qu'un budget baissé
+    /// ou une capacité retirée s'applique au milieu d'un tour.
     ///
     /// # Errors
     ///
@@ -71,6 +77,7 @@ impl Agent {
         store: Arc<Mutex<ProfileStore>>,
         clock: Arc<dyn Clock>,
         confirmer: Arc<dyn Confirmer>,
+        settings: watch::Receiver<TurnSettings>,
     ) -> Result<Self, AgentError> {
         Ok(Self::with_client(
             ModelClient::new(api_key)?,
@@ -78,6 +85,7 @@ impl Agent {
             clock,
             ToolRegistry::standard()?,
             confirmer,
+            settings,
         ))
     }
 
@@ -87,6 +95,7 @@ impl Agent {
         clock: Arc<dyn Clock>,
         tools: ToolRegistry,
         confirmer: Arc<dyn Confirmer>,
+        settings: watch::Receiver<TurnSettings>,
     ) -> Self {
         Self {
             client,
@@ -94,6 +103,7 @@ impl Agent {
             clock,
             tools,
             confirmer,
+            settings,
             compaction_retry: Retry::default(),
             reconfigure_retry: Retry::default(),
         }
@@ -118,7 +128,7 @@ impl Agent {
     }
 
     /// Envoie `text` à Claude, exécute les outils qu'il appelle et relaie sa réponse dans
-    /// `events`. `settings` est relu à chaque tour : budget, autonomie et capacités du profil.
+    /// `events`.
     ///
     /// Les tours se suivent : `&mut self` empêche d'en lancer deux à la fois.
     ///
@@ -129,7 +139,6 @@ impl Agent {
     pub async fn send(
         &mut self,
         text: &str,
-        settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<TurnOutcome, AgentError> {
@@ -137,9 +146,9 @@ impl Agent {
             return Err(AgentError::EmptyMessage);
         }
         let now = self.clock.now();
-        check_budget(&self.store, now, settings.monthly_budget, events).await?;
-        let conversation = self.open_and_repair(now, settings).await?;
-        let reconfigured = self.reconfigure(conversation, settings, events, cancel);
+        check_budget(&self.store, now, self.settings().monthly_budget, events).await?;
+        let conversation = self.open_and_repair(now).await?;
+        let reconfigured = self.reconfigure(conversation, events, cancel);
         let Some(conversation) = reconfigured.await? else {
             // Arrêt pendant le changement de configuration : le message n'est pas enregistré.
             return Ok(TurnOutcome::Cancelled);
@@ -149,17 +158,28 @@ impl Agent {
             .await?;
         let mut state = TurnState::default();
         let outcome = self
-            .run_turn(conversation, settings, &mut state, events, cancel)
+            .run_turn(conversation, &mut state, events, cancel)
             .await?;
         let threshold = self
             .compaction_retry
             .threshold(conversation, COMPACT_AT_INPUT_TOKENS);
         if needs_compaction(outcome, &state, threshold) {
             let tokens = state.last_context_tokens();
-            self.compact_after_turn(conversation, tokens, settings, events, cancel)
+            self.compact_after_turn(conversation, tokens, events, cancel)
                 .await;
         }
         Ok(outcome)
+    }
+
+    /// Réglages du profil à cet instant : la session peut les changer pendant un tour.
+    fn settings(&self) -> TurnSettings {
+        *self.settings.borrow()
+    }
+
+    /// Remplace les réglages relus par l'agent, comme le ferait la session.
+    #[cfg(test)]
+    pub(crate) fn use_settings(&mut self, settings: TurnSettings) {
+        self.settings = watch::channel(settings).1;
     }
 }
 
@@ -249,7 +269,7 @@ mod tests {
         let (sender, _receiver) = unbounded_channel();
 
         // Act
-        let outcome = agent.send("Bonjour", &settings(), &sender, &cancel).await;
+        let outcome = agent.send("Bonjour", &sender, &cancel).await;
 
         // Assert
         assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
@@ -266,7 +286,7 @@ mod tests {
         cancel.cancel();
         let (sender, _receiver) = unbounded_channel();
         agent
-            .send("Annulé", &settings(), &sender, &cancel)
+            .send("Annulé", &sender, &cancel)
             .await
             .expect("tour annulé");
 
@@ -299,11 +319,11 @@ mod tests {
         let mock = MockHttpClient::new();
         let (mut agent, _store) = mock_agent(&mock);
         let (sender, _receiver) = unbounded_channel();
-        let budget = settings_with_budget(MicroUsd::from_micros(0));
+        agent.use_settings(settings_with_budget(MicroUsd::from_micros(0)));
 
         // Act
         let outcome = agent
-            .send("Bonjour", &budget, &sender, &CancellationToken::new())
+            .send("Bonjour", &sender, &CancellationToken::new())
             .await;
 
         // Assert
@@ -374,7 +394,8 @@ mod tests {
         let confirmer = Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Rejected));
 
         // Act
-        let agent = Agent::new(&key, store, clock, confirmer);
+        let (_settings, receiver) = tokio::sync::watch::channel(settings());
+        let agent = Agent::new(&key, store, clock, confirmer, receiver);
 
         // Assert
         assert!(agent.is_ok());

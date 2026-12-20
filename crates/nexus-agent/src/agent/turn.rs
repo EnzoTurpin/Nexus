@@ -16,7 +16,6 @@ use crate::compaction::context_tokens;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::request::build_request;
-use crate::settings::TurnSettings;
 
 /// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
 pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
@@ -60,7 +59,6 @@ impl Agent {
     pub(super) async fn run_turn(
         &self,
         conversation: ConversationId,
-        settings: &TurnSettings,
         state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
@@ -69,26 +67,24 @@ impl Agent {
             if state.iterations > 0 {
                 // Chaque requête coûte : le budget est revérifié avant chacune.
                 let now = self.clock.now();
-                check_budget(&self.store, now, settings.monthly_budget, events).await?;
+                check_budget(&self.store, now, self.settings().monthly_budget, events).await?;
             }
             let Some(message) = self.next_reply(conversation, events, cancel).await? else {
                 return Ok(TurnOutcome::Cancelled);
             };
             state.last_context_tokens = context_tokens(&message.usage);
-            let calls = match self.settle(conversation, message, settings).await? {
+            let calls = match self.settle(conversation, message).await? {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
             };
             if state.iterations == MAX_TOOL_ITERATIONS {
                 tracing::warn!("limite d'appels d'outil atteinte");
-                self.answer_unexecuted(conversation, &calls, settings, Skip::ToolLimit)
+                self.answer_unexecuted(conversation, &calls, Skip::ToolLimit)
                     .await?;
                 return Ok(TurnOutcome::ToolLimitReached);
             }
             state.iterations += 1;
-            let series = self
-                .answer_calls(&calls, settings, state, events, cancel)
-                .await;
+            let series = self.answer_calls(&calls, state, events, cancel).await;
             if let Some(outcome) = self.finish_series(conversation, series, cancel).await? {
                 return Ok(outcome);
             }

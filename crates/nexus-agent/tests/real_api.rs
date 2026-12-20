@@ -28,6 +28,7 @@ mod support {
             Arc::new(Mutex::new(store)),
             Arc::new(SystemClock),
             Arc::new(RejectAll),
+            tokio::sync::watch::channel(settings()).1,
         )
         .expect("agent construit")
     }
@@ -64,7 +65,6 @@ async fn should_stream_a_reply_when_calling_the_real_api() {
     let outcome = agent
         .send(
             "Réponds seulement : bonjour.",
-            &support::settings(),
             &sender,
             &CancellationToken::new(),
         )

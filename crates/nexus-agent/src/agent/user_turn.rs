@@ -16,7 +16,6 @@ use crate::date_message::date_message;
 use crate::error::AgentError;
 use crate::history::encode;
 use crate::request::build_request;
-use crate::settings::TurnSettings;
 
 impl Agent {
     /// Ouvre la conversation du tour et répare la fin de son historique si besoin. Un historique
@@ -24,12 +23,12 @@ impl Agent {
     pub(super) async fn open_and_repair(
         &self,
         now: Timestamp,
-        settings: &TurnSettings,
     ) -> Result<ConversationId, AgentError> {
+        let settings = self.settings();
         let policies: BTreeMap<&'static str, CallAudit> = self
             .tools
             .tools()
-            .map(|tool| (tool.name(), CallAudit::for_tool(tool, settings)))
+            .map(|tool| (tool.name(), CallAudit::for_tool(tool, &settings)))
             .collect();
         let configuration = current_configuration(&self.tools);
         self.store

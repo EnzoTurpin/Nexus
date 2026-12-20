@@ -17,9 +17,7 @@ use crate::date_message::date_message;
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
 use crate::history::encode;
-use crate::test_support::{
-    compaction_reply, mock_agent, now, reply, settings, settings_with_budget,
-};
+use crate::test_support::{compaction_reply, mock_agent, now, reply, settings_with_budget};
 
 const OLD_SYSTEM: &str = "Ancienne consigne";
 
@@ -185,9 +183,7 @@ async fn should_not_store_message_when_cancelled_during_reconfiguration() {
     let (sender, _receiver) = unbounded_channel();
 
     // Act
-    let outcome = agent
-        .send("Tu es là ?", &settings(), &sender, &cancel)
-        .await;
+    let outcome = agent.send("Tu es là ?", &sender, &cancel).await;
 
     // Assert
     assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
@@ -202,11 +198,11 @@ async fn should_stop_turn_when_summary_exhausts_budget() {
     let (mut agent, store) = mock_agent(&mock);
     old_conversation(&store, 1);
     let (sender, _receiver) = unbounded_channel();
-    let budget = settings_with_budget(MicroUsd::from_micros(500_000));
+    agent.use_settings(settings_with_budget(MicroUsd::from_micros(500_000)));
 
     // Act
     let outcome = agent
-        .send("Tu es là ?", &budget, &sender, &CancellationToken::new())
+        .send("Tu es là ?", &sender, &CancellationToken::new())
         .await;
 
     // Assert
