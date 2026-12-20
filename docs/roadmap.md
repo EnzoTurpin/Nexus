@@ -39,8 +39,13 @@ produit l'installateur NSIS.
      mémoire, effort bas pendant tout le tour ([ADR-0005](adr/0005-modele-et-effort.md)) ;
    - 3c : compaction des longues conversations et changement de configuration
      ([ADR-0011](adr/0011-conversation-continue-et-compaction.md)), livrée le 2026-12-20.
-4. `src-tauri` : commandes de profil, d'envoi de message, de confirmation, d'annulation et de clé
-   d'API ; arrêt d'urgence sur un raccourci global.
+4. Raccordement de l'agent à l'application, en trois livraisons :
+   - 4a : l'agent relit les réglages du profil avant chaque requête, structure la demande de
+     confirmation, signale l'archivage d'un historique illisible et consigne « échoué » un outil
+     dont la transaction est annulée ;
+   - 4b : crate `nexus-session` (session du profil actif, courtier de confirmation, clé d'API
+     dans le Gestionnaire d'identifiants Windows) et commandes Tauri du contrat IPC ;
+   - 4c : arrêt d'urgence sur un raccourci global et dans le menu de l'icône.
 5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
@@ -54,19 +59,19 @@ Points reportés par l'audit de sécurité de l'étape 2 :
 
 Points reportés par la revue de l'étape 3b :
 
-- étape 4 : les réglages du profil sont relus à chaque requête d'un tour, et non plus figés au
-  début du tour ;
-- étape 4 : la demande de confirmation est structurée (outil, action, texte) plutôt qu'une phrase,
-  porte un identifiant à usage unique, et expire en refus si personne ne répond ;
+- fait en 4a : les réglages du profil sont relus avant chaque requête et chaque appel d'outil ;
+- fait en 4a : la demande de confirmation sépare l'action et le détail ; étape 4b : elle porte un
+  identifiant à usage unique et expire en refus au bout de 2 minutes ;
 - étape 5 : écran des souvenirs, qui montre d'où vient chacun ;
 - phase 2 : retenir un souvenir après avoir lu un contenu extérieur demande toujours
   confirmation ([ADR-0009](adr/0009-politique-de-securite.md), à amender) ;
 - pas de filtre des mots de passe dans les souvenirs : une heuristique bloquerait des faits
   légitimes sans arrêter un secret reformulé.
-- étape 4 : quand un historique illisible est archivé, l'interface prévient l'utilisateur que
-  la conversation repart de zéro, et les appels d'outil restés sans résultat dans l'ancienne
-  sont consignés ;
-- étape 4 : un échec d'outil qui fait annuler toute la transaction par SQLite (disque plein) est
+- fait en 4a : quand un historique illisible est archivé, l'agent émet
+  `ConversationRestarted(HistoryUnreadable)` ; étape 5 : l'interface prévient que la conversation
+  repart de zéro. Les appels restés sans résultat dans l'ancienne ne sont pas consignés : son
+  historique ne se relit plus, par définition ;
+- fait en 4a : un échec d'outil qui fait annuler toute la transaction par SQLite (disque plein) est
   consigné « échoué » plutôt que « non exécuté » ;
 - étape 5 : le stockage vérifie lui-même les caractères des souvenirs, pour l'écran qui les
   modifie ;
@@ -79,14 +84,15 @@ Points reportés par la revue de l'étape 3b :
 
 Points reportés par l'étape 3c :
 
-- étape 4 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
+- étape 5 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
   « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ; à
   l'événement `ConversationRestarted`, elle prévient que la conversation repart de zéro ;
-- étape 4 : l'arrêt d'urgence interrompt aussi une compaction en cours ; elle est retentée au
-  tour suivant ;
-- étape 4 : si plusieurs agents partagent un jour la même base, la compaction vérifie que la
-  conversation n'a pas avancé depuis la lecture du contexte résumé ;
-- étape 4 : un tour relit la conversation trois à quatre fois ; un contexte lu une seule fois
+- étape 4c : l'arrêt d'urgence interrompt aussi une compaction en cours ; l'agent le gère déjà
+  (la compaction annulée est retentée au tour suivant), il reste à le relier au raccourci ;
+- sans objet tant qu'un seul agent écrit dans une base (instance unique, un seul profil actif) :
+  si plusieurs agents la partagent un jour, la compaction vérifie que la conversation n'a pas
+  avancé depuis la lecture du contexte résumé ;
+- phase 2 : un tour relit la conversation trois à quatre fois ; un contexte lu une seule fois
   suffirait ;
 - phase 2 : la coupure de la compaction reconnaît aussi les appels d'outils serveur
   (`server_tool_use`, `mcp_tool_use`) s'ils arrivent.

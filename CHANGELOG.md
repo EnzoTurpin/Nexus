@@ -40,7 +40,17 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
 
+### Changed
+- Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
+  d'outil suivant, même au milieu d'une réponse, et non plus au message suivant.
+- La demande de confirmation d'un outil sépare l'action (« Oublier un souvenir ») du texte
+  concerné, pour que l'interface les affiche distinctement.
+
 ### Fixed
+- Un outil dont la transaction est annulée par le stockage (disque plein) est consigné « échoué »
+  dans le journal d'audit, et non plus « non exécuté ».
+- L'archivage d'un historique illisible est signalé à l'interface, au lieu de faire disparaître
+  la conversation sans explication.
 - Le journal indique l'emplacement et la raison de chaque bloc de réflexion que l'API écarte, et
   plus seulement leur nombre.
 - Un message envoyé après une réponse interrompue n'est plus refusé par l'API : la fin de
