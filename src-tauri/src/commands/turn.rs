@@ -1,0 +1,42 @@
+//! Commandes des tours : envoi en continu, annulation, confirmation, nouvelle conversation.
+
+use std::sync::Arc;
+
+use nexus_session::ipc::{IpcError, TurnEventDto, TurnOutcomeDto};
+use nexus_session::{AppCore, EventSink};
+use tauri::State;
+use tauri::ipc::Channel;
+
+/// Envoie `text` ; les événements du tour arrivent par `on_event`, propre à cet appel.
+#[tauri::command]
+pub async fn send_message(
+    core: State<'_, AppCore>,
+    text: String,
+    on_event: Channel<TurnEventDto>,
+) -> Result<TurnOutcomeDto, IpcError> {
+    let sink: EventSink = Arc::new(move |event| {
+        if let Err(error) = on_event.send(event) {
+            tracing::debug!(%error, "événement du tour non transmis à l'interface");
+        }
+    });
+    Ok(core.send_message(&text, sink).await?)
+}
+
+#[tauri::command]
+pub async fn cancel_turn(core: State<'_, AppCore>) -> Result<bool, IpcError> {
+    Ok(core.cancel_turn().await?)
+}
+
+#[tauri::command]
+pub async fn answer_confirmation(
+    core: State<'_, AppCore>,
+    id: u32,
+    approved: bool,
+) -> Result<(), IpcError> {
+    Ok(core.answer_confirmation(id, approved).await?)
+}
+
+#[tauri::command]
+pub async fn new_conversation(core: State<'_, AppCore>) -> Result<(), IpcError> {
+    Ok(core.new_conversation().await?)
+}
