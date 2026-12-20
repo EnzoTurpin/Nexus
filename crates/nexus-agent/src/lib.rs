@@ -35,3 +35,10 @@ pub use events::{RestartReason, TurnEvent, TurnOutcome};
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;
 pub use tokio_util::sync::CancellationToken;
+
+/// Faux serveur de l'API et réponse type, pour les tests des crates qui pilotent l'agent.
+#[cfg(feature = "test-util")]
+pub mod test_util {
+    pub use anthropic::transport::mock::MockHttpClient;
+    pub use anthropic::types::beta::messages::BetaMessage;
+}

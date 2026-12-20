@@ -76,7 +76,7 @@ impl ModelClient {
         Ok(Self { client })
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-util"))]
     pub(crate) const fn from_client(client: Client) -> Self {
         Self { client }
     }
