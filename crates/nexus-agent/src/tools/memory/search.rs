@@ -77,6 +77,7 @@ impl PreparedCall for Search {
             Ok(ConfirmationText {
                 action: "tools.memory.search",
                 detail: self.query.clone(),
+                replaced: None,
             })
         })
     }

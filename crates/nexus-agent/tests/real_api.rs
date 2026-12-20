@@ -17,20 +17,23 @@ mod support {
     use nexus_core::{Autonomy, CapabilitySet, SystemClock};
     use nexus_storage::ProfileStore;
 
-    pub fn agent() -> Agent {
+    /// Agent et émetteur de ses réglages : l'émetteur doit vivre aussi longtemps que l'agent.
+    pub fn agent() -> (Agent, tokio::sync::watch::Sender<TurnSettings>) {
         // Pas d'`expect` sur le résultat : son message afficherait une clé qui n'est pas en UTF-8.
         let Ok(key) = std::env::var("ANTHROPIC_API_KEY") else {
             panic!("ANTHROPIC_API_KEY absente ou illisible");
         };
         let store = ProfileStore::open_in_memory().expect("stockage en mémoire");
-        Agent::new(
+        let (sender, receiver) = tokio::sync::watch::channel(settings());
+        let agent = Agent::new(
             &SecretString::from(key),
             Arc::new(Mutex::new(store)),
             Arc::new(SystemClock),
             Arc::new(RejectAll),
-            tokio::sync::watch::channel(settings()).1,
+            receiver,
         )
-        .expect("agent construit")
+        .expect("agent construit");
+        (agent, sender)
     }
 
     /// Profil sans capacité : aucun outil ne s'exécute pendant ce test.
@@ -58,7 +61,7 @@ use tokio::sync::mpsc::unbounded_channel;
 #[ignore = "appelle l'API réelle, payante : à lancer à la main"]
 async fn should_stream_a_reply_when_calling_the_real_api() {
     // Arrange
-    let mut agent = support::agent();
+    let (mut agent, _settings) = support::agent();
     let (sender, mut receiver) = unbounded_channel();
 
     // Act

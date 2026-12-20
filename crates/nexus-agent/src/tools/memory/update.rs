@@ -83,7 +83,8 @@ impl PreparedCall for Updating {
                 .map_err(agent_error)?;
             let text = ConfirmationText {
                 action: "tools.memory.update",
-                detail: format!("{} → {}", memory.content, self.content),
+                detail: self.content.clone(),
+                replaced: Some(memory.content.clone()),
             };
             self.shown = Some(memory.content);
             Ok(text)
@@ -128,8 +129,14 @@ mod tests {
 
         // Assert
         assert_eq!(
-            summary.expect("résumé").detail,
-            "Le dentiste est mardi → Le dentiste est jeudi"
+            {
+                let text = summary.expect("résumé");
+                (text.replaced, text.detail)
+            },
+            (
+                Some("Le dentiste est mardi".to_owned()),
+                "Le dentiste est jeudi".to_owned()
+            )
         );
     }
 

@@ -141,6 +141,28 @@ async fn should_stop_before_next_request_when_budget_lowered_during_turn() {
 
 /// Vérifié à la compilation : l'application lance chaque tour depuis une tâche tokio, qui exige
 /// un futur `Send`.
+#[tokio::test]
+async fn should_refuse_turn_when_session_closed() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let (mut agent, _store) = tool_agent(
+        &mock,
+        Arc::new(crate::test_support::FakeConfirmer::answering(
+            ConfirmationAnswer::Approved,
+        )),
+    );
+    let (sender, receiver) = watch::channel(settings());
+    agent.settings = receiver;
+    drop(sender);
+
+    // Act
+    let outcome = send(&mut agent).await;
+
+    // Assert
+    assert!(matches!(outcome, Err(AgentError::BudgetExhausted)));
+    assert!(mock.requests().is_empty());
+}
+
 #[expect(dead_code, reason = "vérifié à la compilation, jamais appelé")]
 fn turn_is_send(
     agent: &mut Agent,

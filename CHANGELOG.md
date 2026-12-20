@@ -67,6 +67,12 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   action confirmée sans réponse de l'utilisateur.
 
 ### Security
+- Une capacité retirée pendant une demande de confirmation l'emporte sur l'approbation, et un
+  agent dont la session est fermée ne permet plus aucune action.
+- Un appel d'outil arrêté juste après son approbation, ou interrompu par une erreur du stockage,
+  n'est consigné qu'une fois dans le journal d'audit, avec la réponse de l'utilisateur.
+- La demande de confirmation d'une modification de souvenir montre l'ancien et le nouveau texte
+  séparément, pour qu'un texte proposé par le modèle ne puisse pas imiter l'ancien.
 - Chaque outil de la mémoire s'exécute dans la même transaction que son entrée d'audit. Chaque
   appel d'un outil connu est consigné, même non exécuté, avec son identifiant.
 - Une réponse exécute au plus 8 appels d'outil, et un tour retient au plus 3 souvenirs.

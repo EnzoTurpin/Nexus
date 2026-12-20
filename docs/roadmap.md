@@ -84,8 +84,13 @@ Points reportés par la revue de l'étape 3b :
 
 Points reportés par la revue de l'étape 4a :
 
-- étape 4b : la session détruit l'agent avec elle (verrouillage, changement de profil) ; sinon
-  l'agent garderait les derniers réglages reçus sans le savoir ;
+- étape 4b : la session garde l'émetteur des réglages tant que l'agent existe ; s'il disparaît,
+  l'agent ne permet plus rien (aucune capacité, budget nul) ;
+- prochaine version du schéma : index unique sur l'identifiant d'appel du journal d'audit, et
+  raison du « non exécuté » (capacité retirée après l'approbation, refus, limite) ;
+- avant les outils qui agissent hors de la base (fichiers, clavier, souris) : distinguer un échec
+  du stockage avant l'action (« non exécuté ») d'un échec après (« échoué »), et dire dans
+  `PreparedCall::execute` que seuls les effets sur la base sont annulés ;
 - étape 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte
   dans `src/i18n/fr.ts`.
 

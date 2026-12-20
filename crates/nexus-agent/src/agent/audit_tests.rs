@@ -10,9 +10,11 @@ use nexus_storage::{
 };
 use serde_json::json;
 
+use super::series::Stop;
 use super::test_helpers::{
     approving, audit_records, calling, remember_call, send_with, sent_results, tool_agent,
 };
+use super::tool_call::CallAnswer;
 use super::turn::TurnState;
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::error::AgentError;
@@ -273,7 +275,13 @@ async fn should_audit_call_as_failed_when_its_transaction_rolled_back() {
         .await;
 
     // Assert
-    assert!(matches!(settled, Err(AgentError::Storage(_))));
+    assert!(matches!(
+        settled,
+        Ok(CallAnswer::Halted {
+            stop: Stop::System(AgentError::Storage(_)),
+            ..
+        })
+    ));
     let outcomes: Vec<ActionOutcome> = audit_records(&store)
         .iter()
         .map(|record| record.outcome)
