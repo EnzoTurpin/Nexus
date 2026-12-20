@@ -104,8 +104,8 @@ impl Agent {
         let context = ToolContext {
             store: self.store.clone(),
         };
-        let summary = match prepared.summary(&context).await {
-            Ok(summary) => summary,
+        let text = match prepared.summary(&context).await {
+            Ok(text) => text,
             Err(error) => {
                 let message = error.message_for_model();
                 let answer = self.not_run(audit, None, call, &message).await?;
@@ -116,7 +116,7 @@ impl Agent {
             tool: audit.tool,
             capability: audit.capability,
             risk: audit.risk,
-            summary,
+            text,
         };
         let answer = tokio::select! {
             biased;

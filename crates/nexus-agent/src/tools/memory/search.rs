@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{MAX_QUERY_CHARS, MAX_RESULTS, TOO_LONG_QUERY, checked_text, parse, storage_error};
+use crate::confirmation::ConfirmationText;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError};
 
 /// Rappel joint aux souvenirs trouvés : un souvenir a pu être dicté par un texte malveillant.
@@ -71,8 +72,13 @@ impl PreparedCall for Search {
     fn summary<'a>(
         &'a mut self,
         _context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>> {
-        Box::pin(async move { Ok(format!("Chercher dans les souvenirs : « {} »", self.query)) })
+    ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>> {
+        Box::pin(async move {
+            Ok(ConfirmationText {
+                action: "Chercher dans les souvenirs",
+                detail: self.query.clone(),
+            })
+        })
     }
 
     fn execute(

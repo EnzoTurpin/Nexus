@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{agent_error, parse, storage_error};
+use crate::confirmation::ConfirmationText;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError};
 
 pub(super) struct ForgetMemory;
@@ -70,7 +71,7 @@ impl PreparedCall for Forgetting {
     fn summary<'a>(
         &'a mut self,
         context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>> {
+    ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>> {
         Box::pin(async move {
             let id = self.id;
             let memory = context
@@ -78,9 +79,12 @@ impl PreparedCall for Forgetting {
                 .run(move |store| store.memory(id))
                 .await
                 .map_err(agent_error)?;
-            let summary = format!("Oublier le souvenir « {} »", memory.content);
+            let text = ConfirmationText {
+                action: "Oublier un souvenir",
+                detail: memory.content.clone(),
+            };
             self.shown = Some(memory.content);
-            Ok(summary)
+            Ok(text)
         })
     }
 
@@ -121,10 +125,7 @@ mod tests {
         let summary = call.summary(&context).await;
 
         // Assert
-        assert_eq!(
-            summary.expect("résumé"),
-            "Oublier le souvenir « Code du portail : 1234 »"
-        );
+        assert_eq!(summary.expect("résumé").detail, "Code du portail : 1234");
     }
 
     #[tokio::test]

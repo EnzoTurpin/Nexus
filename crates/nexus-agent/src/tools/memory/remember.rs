@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{MAX_MEMORY_CHARS, TOO_LONG_MEMORY, checked_text, parse, storage_error};
+use crate::confirmation::ConfirmationText;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError};
 
 pub(super) struct Remember;
@@ -74,8 +75,13 @@ impl PreparedCall for Remembering {
     fn summary<'a>(
         &'a mut self,
         _context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>> {
-        Box::pin(async move { Ok(format!("Retenir : « {} »", self.content)) })
+    ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>> {
+        Box::pin(async move {
+            Ok(ConfirmationText {
+                action: "Retenir un souvenir",
+                detail: self.content.clone(),
+            })
+        })
     }
 
     fn execute(
@@ -120,6 +126,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn should_name_action_when_summary_requested() {
+        // Arrange
+        let (context, _store) = context();
+        let mut call = Remember
+            .prepare(&json!({ "content": "Melvyn joue au foot le mercredi" }))
+            .expect("entrée valide");
+
+        // Act
+        let summary = call.summary(&context).await;
+
+        // Assert
+        assert_eq!(summary.expect("résumé").action, "Retenir un souvenir");
+    }
+
+    #[tokio::test]
     async fn should_quote_content_when_summary_requested() {
         // Arrange
         let (context, _store) = context();
@@ -132,8 +153,8 @@ mod tests {
 
         // Assert
         assert_eq!(
-            summary.expect("résumé"),
-            "Retenir : « Melvyn joue au foot le mercredi »"
+            summary.expect("résumé").detail,
+            "Melvyn joue au foot le mercredi"
         );
     }
 
