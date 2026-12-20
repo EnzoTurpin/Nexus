@@ -16,6 +16,9 @@ pub enum TurnEvent {
     /// La réponse est finie et enregistrée ; NEXUS résume maintenant la conversation, ce qui
     /// peut prendre une minute avant que `send` ne rende la main.
     Compacting,
+    /// NEXUS n'a pas pu résumer la conversation trois fois de suite : elle est archivée, et la
+    /// suite repart d'une conversation neuve.
+    ConversationRestarted,
 }
 
 impl fmt::Debug for TurnEvent {
@@ -26,6 +29,7 @@ impl fmt::Debug for TurnEvent {
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
             Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),
             Self::Compacting => formatter.write_str("Compacting"),
+            Self::ConversationRestarted => formatter.write_str("ConversationRestarted"),
         }
     }
 }

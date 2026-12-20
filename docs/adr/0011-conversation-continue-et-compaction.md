@@ -60,14 +60,20 @@ résumer l'historique soi-même invaliderait la réflexion des tours suivants.
 - **Pas de repli de modèle** pour la requête de compaction, par dérogation à
   l'[ADR-0005](0005-modele-et-effort.md) : un résumé écrit par un autre modèle rendrait illisible
   la réflexion des tours gardés. Si Opus 5.5 refuse, il n'y a pas de résumé.
-- **Échecs** : sans résumé (refus, erreur, arrêt d'urgence), rien n'est écrit, l'erreur est
-  journalisée et la compaction est retentée au tour suivant. Son coût est enregistré même sans
-  résumé ; un budget épuisé la reporte.
+- **Échecs** : sans résumé (refus, erreur), rien n'est écrit et l'erreur est journalisée. Son
+  coût est enregistré même sans résumé ; un budget épuisé ou un arrêt d'urgence la reporte sans
+  compter d'échec. Chaque essai coûte une requête sur toute la conversation : après un échec,
+  NEXUS attend que le contexte ait grossi de 50 000 jetons avant de réessayer. Après trois échecs
+  de suite, la conversation est archivée et la suite repart d'une conversation neuve ;
+  l'événement `ConversationRestarted` prévient l'interface. Le compte des échecs est gardé en
+  mémoire et repart de zéro au redémarrage de NEXUS. Décidé le 2026-12-20.
 - **Changement de configuration** : détecté au début du tour suivant, en comparant la
   configuration de la conversation à celle de NEXUS. La conversation est résumée en entier avec
   l'ancienne configuration, puis le résumé et la nouvelle configuration sont enregistrés dans une
-  même transaction. Une conversation encore vide est archivée et remplacée. Un échec garde
-  l'ancienne configuration pour ce tour.
+  même transaction. Une conversation encore vide est archivée et remplacée, et une conversation
+  réduite à un résumé change de configuration sans nouvel appel. Un échec garde l'ancienne
+  configuration pour ce tour ; après trois échecs de suite, la conversation est archivée et la
+  suite repart sous la nouvelle configuration.
 - **Attente** : un résumé peut prendre de 30 à 60 secondes. L'événement `Compacting` prévient
   l'interface, qui affiche la réponse comme finie pendant que NEXUS résume.
 - **Consigne de résumé** : le résumé devient un message de Claude. La consigne lui demande
