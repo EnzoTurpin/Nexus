@@ -21,6 +21,7 @@ mod store;
 #[cfg(test)]
 mod test_support;
 mod tools;
+mod transformations;
 mod usage;
 
 pub use agent::Agent;

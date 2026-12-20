@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
+use crate::transformations::log_transformations;
 
 /// Ce qui était déjà parti ou arrivé quand une réponse s'est interrompue : de quoi estimer le coût
 /// d'une réponse que l'API facture même inachevée (ADR-0012).
@@ -152,14 +153,6 @@ async fn read(
             StreamOutcome::Completed(Box::new(message))
         }
         Err(error) => StreamOutcome::interrupted(snapshot.as_ref(), Some(stream_error(&error))),
-    }
-}
-
-/// Signale chaque bloc que l'API a retiré de l'historique : une anomalie à corriger (ADR-0011).
-fn log_transformations(message: &BetaMessage) {
-    let dropped = message.input_transformations.as_ref().map_or(0, Vec::len);
-    if dropped > 0 {
-        tracing::warn!(dropped, "l'API a écarté des blocs de l'historique");
     }
 }
 
