@@ -16,9 +16,18 @@ pub enum TurnEvent {
     /// La réponse est finie et enregistrée ; NEXUS résume maintenant la conversation, ce qui
     /// peut prendre une minute avant que `send` ne rende la main.
     Compacting,
-    /// NEXUS n'a pas pu résumer la conversation trois fois de suite : elle est archivée, et la
-    /// suite repart d'une conversation neuve.
-    ConversationRestarted,
+    /// La conversation est archivée et la suite repart d'une conversation neuve, pour la raison
+    /// donnée.
+    ConversationRestarted(RestartReason),
+}
+
+/// Raison pour laquelle NEXUS a archivé la conversation et en a ouvert une neuve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestartReason {
+    /// NEXUS n'a pas pu résumer la conversation trois fois de suite.
+    CompactionFailed,
+    /// L'historique enregistré ne se relit plus : il ne peut pas être renvoyé à l'API.
+    HistoryUnreadable,
 }
 
 impl fmt::Debug for TurnEvent {
@@ -29,7 +38,9 @@ impl fmt::Debug for TurnEvent {
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
             Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),
             Self::Compacting => formatter.write_str("Compacting"),
-            Self::ConversationRestarted => formatter.write_str("ConversationRestarted"),
+            Self::ConversationRestarted(reason) => {
+                write!(formatter, "ConversationRestarted({reason:?})")
+            }
         }
     }
 }

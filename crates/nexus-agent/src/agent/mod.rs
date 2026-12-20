@@ -147,7 +147,7 @@ impl Agent {
         }
         let now = self.clock.now();
         check_budget(&self.store, now, self.settings().monthly_budget, events).await?;
-        let conversation = self.open_and_repair(now).await?;
+        let conversation = self.open_and_repair(now, events).await?;
         let reconfigured = self.reconfigure(conversation, events, cancel);
         let Some(conversation) = reconfigured.await? else {
             // Arrêt pendant le changement de configuration : le message n'est pas enregistré.

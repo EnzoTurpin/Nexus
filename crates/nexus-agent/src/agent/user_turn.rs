@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use anthropic::types::beta::messages::BetaMessageParam;
 use jiff::Timestamp;
 use nexus_storage::{ActionOutcome, ConversationId, NewMessage, ProfileStore, StorageError};
+use tokio::sync::mpsc::UnboundedSender;
 
 use super::Agent;
 use super::call_audit::CallAudit;
@@ -14,15 +15,18 @@ use super::repair::{Repair, repair_messages};
 use crate::configuration::current_configuration;
 use crate::date_message::date_message;
 use crate::error::AgentError;
+use crate::events::{RestartReason, TurnEvent, emit};
 use crate::history::encode;
 use crate::request::build_request;
 
 impl Agent {
     /// Ouvre la conversation du tour et répare la fin de son historique si besoin. Un historique
-    /// illisible est archivé et le tour repart d'une conversation neuve.
+    /// illisible est archivé, l'interface en est prévenue et le tour repart d'une conversation
+    /// neuve.
     pub(super) async fn open_and_repair(
         &self,
         now: Timestamp,
+        events: &UnboundedSender<TurnEvent>,
     ) -> Result<ConversationId, AgentError> {
         let settings = self.settings();
         let policies: BTreeMap<&'static str, CallAudit> = self
@@ -31,7 +35,8 @@ impl Agent {
             .map(|tool| (tool.name(), CallAudit::for_tool(tool, &settings)))
             .collect();
         let configuration = current_configuration(&self.tools);
-        self.store
+        let (conversation, restarted) = self
+            .store
             .run(move |store| {
                 let conversation = match store.current_conversation()? {
                     Some(open) => open,
@@ -42,13 +47,19 @@ impl Agent {
                     Err(AgentError::CorruptHistory) => {
                         tracing::warn!("historique illisible : conversation archivée et remplacée");
                         store.archive_conversation(conversation, now)?;
-                        return Ok(store.open_conversation(&configuration, now)?);
+                        let fresh = store.open_conversation(&configuration, now)?;
+                        return Ok((fresh, true));
                     }
                     Err(error) => return Err(error),
                 }
-                Ok(conversation)
+                Ok((conversation, false))
             })
-            .await
+            .await?;
+        if restarted {
+            let reason = RestartReason::HistoryUnreadable;
+            emit(events, TurnEvent::ConversationRestarted(reason));
+        }
+        Ok(conversation)
     }
 
     /// Enregistre le message de l'utilisateur, puis celui de la date.
@@ -132,6 +143,8 @@ mod tests {
     use nexus_core::{Capability, Decision, RiskLevel};
     use nexus_storage::{AuditEntry, Role};
     use serde_json::{Value, json};
+    use tokio::sync::mpsc::unbounded_channel;
+    use tokio_util::sync::CancellationToken;
 
     use super::super::test_helpers::{
         approving, audit_records, send_with, sent_messages, tool_agent,
@@ -233,28 +246,51 @@ mod tests {
         assert_eq!(audit_records(&store).len(), 1);
     }
 
+    /// Ouvre une conversation dont le dernier message ne se relit plus.
+    fn corrupt_conversation(store: &Mutex<ProfileStore>) -> ConversationId {
+        let mut store = store.lock().expect("verrou libre");
+        let configuration = current_configuration(&ToolRegistry::empty());
+        let conversation = store
+            .open_conversation(&configuration, now())
+            .expect("conversation ouverte");
+        let unreadable = NewMessage {
+            role: Role::Assistant,
+            body: json!({ "role": "robot", "content": 42 }).to_string(),
+            search_text: String::new(),
+        };
+        store
+            .append_message(conversation, &unreadable, now())
+            .expect("message ajouté");
+        conversation
+    }
+
+    #[tokio::test]
+    async fn should_tell_interface_when_unreadable_history_archived() {
+        // Arrange
+        let mock = MockHttpClient::new();
+        mock.push_message_stream(reply("Bonjour !", "end_turn"));
+        let (mut agent, store) = tool_agent(&mock, approving());
+        corrupt_conversation(&store);
+        let (sender, mut receiver) = unbounded_channel();
+
+        // Act
+        agent
+            .send("Bonjour", &sender, &CancellationToken::new())
+            .await
+            .expect("tour terminé");
+
+        // Assert
+        let restarted = TurnEvent::ConversationRestarted(RestartReason::HistoryUnreadable);
+        assert_eq!(receiver.try_recv().ok(), Some(restarted));
+    }
+
     #[tokio::test]
     async fn should_archive_and_continue_in_new_conversation_when_history_corrupt() {
         // Arrange
         let mock = MockHttpClient::new();
         mock.push_message_stream(reply("Bonjour !", "end_turn"));
         let (mut agent, store) = tool_agent(&mock, approving());
-        let corrupt = {
-            let mut store = store.lock().expect("verrou libre");
-            let configuration = current_configuration(&ToolRegistry::empty());
-            let conversation = store
-                .open_conversation(&configuration, now())
-                .expect("conversation ouverte");
-            let unreadable = NewMessage {
-                role: Role::Assistant,
-                body: json!({ "role": "robot", "content": 42 }).to_string(),
-                search_text: String::new(),
-            };
-            store
-                .append_message(conversation, &unreadable, now())
-                .expect("message ajouté");
-            conversation
-        };
+        let corrupt = corrupt_conversation(&store);
 
         // Act
         let outcome = send_with(&mut agent, &settings()).await;
