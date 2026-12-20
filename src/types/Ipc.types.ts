@@ -42,6 +42,12 @@ export interface ProfileSettingsInput {
   readonly monthlyBudgetMicros: number | null;
 }
 
+export interface EmergencyShortcutStatus {
+  readonly registered: boolean;
+  /** Raccourci au format de Tauri, par exemple `control+alt+Escape`. */
+  readonly shortcut: string;
+}
+
 export interface ApiKeyStatus {
   readonly configured: boolean;
 }

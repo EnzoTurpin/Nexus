@@ -21,12 +21,17 @@ tauri = { version = "2.13.1", features = ["tray-icon"] }
 nexus-core.workspace = true
 nexus-session.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
+serde.workspace = true
 tokio = { workspace = true, features = ["time"] }
+tauri-plugin-global-shortcut.workspace = true
 tauri-plugin-single-instance.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

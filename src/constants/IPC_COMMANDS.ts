@@ -18,4 +18,5 @@ export const IPC_COMMANDS = {
   apiKeyStatus: "api_key_status",
   setApiKey: "set_api_key",
   deleteApiKey: "delete_api_key",
+  emergencyShortcutStatus: "emergency_shortcut_status",
 } as const;
