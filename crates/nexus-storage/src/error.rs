@@ -14,6 +14,8 @@ pub enum StorageError {
     ProfileAlreadyExists,
     #[error("réglages d'un autre profil que celui déverrouillé")]
     ProfileMismatch,
+    #[error("réinitialisation de son propre PIN")]
+    OwnPinReset,
     #[error("PIN invalide")]
     InvalidPin(#[from] PinFormatError),
     #[error("une conversation est déjà ouverte")]
