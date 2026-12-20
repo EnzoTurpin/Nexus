@@ -91,6 +91,32 @@ async fn should_refuse_key_when_malformed() {
     assert!(matches!(saved, Err(SessionError::InvalidApiKeyFormat)));
 }
 
+#[tokio::test]
+async fn should_recreate_agent_when_key_replaced() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    harness
+        .mock
+        .push_message_stream(crate::test_support::reply("Bonjour"));
+    let (sink, _received) = crate::test_support::recording_sink();
+    harness
+        .core
+        .send_message("Bonjour", sink)
+        .await
+        .expect("tour terminé");
+
+    // Act
+    harness
+        .core
+        .set_api_key(key(OTHER_KEY), pin())
+        .await
+        .expect("clé remplacée");
+
+    // Assert
+    let session = harness.core.active().await.expect("session");
+    assert!(session.agent.lock().await.is_none());
+}
+
 /// JSON et `Debug` de `result`, tel que l'interface ou un journal le verrait.
 fn shown<T: Serialize + std::fmt::Debug>(result: Result<T, SessionError>) -> String {
     let debug = format!("{result:?}");

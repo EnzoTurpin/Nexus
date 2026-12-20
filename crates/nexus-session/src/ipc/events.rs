@@ -115,6 +115,51 @@ mod tests {
     }
 
     #[test]
+    fn should_name_tool_when_tool_called() {
+        // Arrange
+        let event = TurnEventDto::from(TurnEvent::ToolCall("remember"));
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(sent, json!({ "kind": "toolCall", "tool": "remember" }));
+    }
+
+    #[test]
+    fn should_send_kind_only_when_budget_alert() {
+        // Arrange
+        let event = TurnEventDto::from(TurnEvent::BudgetAlert);
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(sent, json!({ "kind": "budgetAlert" }));
+    }
+
+    #[test]
+    fn should_omit_replaced_when_confirmation_replaces_nothing() {
+        // Arrange
+        let event = TurnEventDto::ConfirmationRequested {
+            id: 1,
+            tool: "remember",
+            capability: "memory",
+            risk: "reversible",
+            action: "tools.memory.remember",
+            detail: "Maman aime le thé".to_owned(),
+            replaced: None,
+            expires_in_seconds: 120,
+        };
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(sent.get("replaced"), None);
+    }
+
+    #[test]
     fn should_use_camel_case_fields_when_confirmation_requested() {
         // Arrange
         let event = TurnEventDto::ConfirmationRequested {

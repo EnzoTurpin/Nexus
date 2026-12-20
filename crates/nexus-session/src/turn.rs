@@ -2,20 +2,23 @@
 
 use std::sync::Arc;
 
-use nexus_agent::{Agent, CancellationToken, TurnEvent};
+use nexus_agent::{Agent, CancellationToken, TurnEvent, TurnOutcome};
 use tokio::sync::OwnedMutexGuard;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
 use crate::broker::EventSink;
-use crate::core::{AppCore, Session, lock};
+use crate::core::{AppCore, Session, blocking};
 use crate::error::SessionError;
 use crate::ipc::{TurnEventDto, TurnOutcomeDto};
 
 /// Longueur maximale d'un message, vérifiée avant tout appel à l'API.
 pub const MAX_MESSAGE_CHARS: usize = 100_000;
 
+type AgentSlot = OwnedMutexGuard<Option<Agent>>;
+
 impl AppCore {
-    /// Envoie `text` à l'agent du profil actif et relaie les événements du tour à `sink`.
+    /// Envoie `text` à l'agent du profil actif et relaie les événements du tour à `sink`, dans
+    /// l'ordre où ils se produisent.
     ///
     /// # Errors
     ///
@@ -30,23 +33,18 @@ impl AppCore {
             return Err(SessionError::MessageTooLong);
         }
         let session = self.active().await?;
-        let Ok(mut agent) = Arc::clone(&session.agent).try_lock_owned() else {
-            return Err(SessionError::TurnInProgress);
+        let mut agent = take_agent(&session)?;
+        let (confirmations, confirmation_events) = unbounded_channel();
+        let turn = session.begin_turn(Arc::new(move |event| {
+            if confirmations.send(event).is_err() {
+                tracing::debug!("événement de confirmation après la fin du relais");
+            }
+        }))?;
+        let Some(agent) = self.ready_agent(&session, &mut agent, &turn.cancel).await? else {
+            return Ok(TurnOutcome::Cancelled.into());
         };
-        // Le profil a pu être verrouillé pendant que ce tour attendait l'agent.
-        if session.is_closed() {
-            return Err(SessionError::NoActiveProfile);
-        }
-        if agent.is_none() {
-            *agent = Some(self.build_agent(&session).await?);
-        }
-        let cancel = CancellationToken::new();
-        *lock(&session.turn)? = Some(cancel.clone());
-        session.broker.attach(Arc::clone(&sink))?;
-        let outcome = run_turn(&mut agent, text, &sink, &cancel).await;
-        session.broker.detach()?;
-        *lock(&session.turn)? = None;
-        Ok(outcome?.into())
+        let outcome = run_turn(agent, text, &sink, confirmation_events, &turn.cancel).await?;
+        Ok(outcome.into())
     }
 
     /// Annule le tour en cours du profil actif ; rend vrai s'il y en avait un.
@@ -90,22 +88,34 @@ impl AppCore {
     /// Pas de profil actif, tour en cours, clé absente ou stockage en échec.
     pub async fn new_conversation(&self) -> Result<(), SessionError> {
         let session = self.active().await?;
-        let Ok(mut agent) = Arc::clone(&session.agent).try_lock_owned() else {
-            return Err(SessionError::TurnInProgress);
-        };
-        if agent.is_none() {
-            *agent = Some(self.build_agent(&session).await?);
+        let mut agent = take_agent(&session)?;
+        // Un jeton est posé pour que le verrouillage voie cette opération comme un tour.
+        let turn = session.begin_turn(Arc::new(|_event| {}))?;
+        if let Some(agent) = self.ready_agent(&session, &mut agent, &turn.cancel).await? {
+            agent.start_new_conversation().await?;
         }
-        let Some(agent) = agent.as_mut() else {
-            return Err(SessionError::Internal);
-        };
-        agent.start_new_conversation().await?;
         Ok(())
+    }
+
+    /// Agent de la session, créé au besoin ; rien si le tour a été annulé entre-temps.
+    async fn ready_agent<'a>(
+        &self,
+        session: &Session,
+        slot: &'a mut AgentSlot,
+        cancel: &CancellationToken,
+    ) -> Result<Option<&'a mut Agent>, SessionError> {
+        if slot.is_none() {
+            **slot = Some(self.build_agent(session).await?);
+        }
+        if cancel.is_cancelled() {
+            return Ok(None);
+        }
+        Ok(slot.as_mut())
     }
 
     async fn build_agent(&self, session: &Session) -> Result<Agent, SessionError> {
         let vault = Arc::clone(&self.vault);
-        let key = crate::core::blocking(move || vault.read())
+        let key = blocking(move || vault.read())
             .await?
             .ok_or(SessionError::ApiKeyMissing)?;
         let agent = (self.agent_factory)(
@@ -119,29 +129,50 @@ impl AppCore {
     }
 }
 
+/// Verrou de l'agent de la session : un seul tour à la fois.
+fn take_agent(session: &Session) -> Result<AgentSlot, SessionError> {
+    Arc::clone(&session.agent)
+        .try_lock_owned()
+        .map_err(|_busy| SessionError::TurnInProgress)
+}
+
 /// Mène le tour et relaie ses événements jusqu'à sa fin.
 async fn run_turn(
-    agent: &mut OwnedMutexGuard<Option<Agent>>,
+    agent: &mut Agent,
     text: &str,
     sink: &EventSink,
+    confirmations: UnboundedReceiver<TurnEventDto>,
     cancel: &CancellationToken,
-) -> Result<nexus_agent::TurnOutcome, SessionError> {
-    let Some(agent) = agent.as_mut() else {
-        return Err(SessionError::Internal);
-    };
-    let (events, receiver) = unbounded_channel();
+) -> Result<TurnOutcome, SessionError> {
+    let (events, agent_events) = unbounded_channel();
     let turn = async move {
         let outcome = agent.send(text, &events, cancel).await;
         // Fermer le canal termine le relais.
         drop(events);
         outcome
     };
-    let (outcome, ()) = tokio::join!(turn, relay(receiver, sink));
+    let (outcome, ()) = tokio::join!(turn, relay(agent_events, confirmations, sink));
     Ok(outcome?)
 }
 
-async fn relay(mut receiver: UnboundedReceiver<TurnEvent>, sink: &EventSink) {
-    while let Some(event) = receiver.recv().await {
-        sink(TurnEventDto::from(event));
+/// Relaie les événements dans leur ordre : l'agent émet le sien avant d'attendre une
+/// confirmation, et ses événements passent en priorité, donc jamais après la demande qui suit.
+async fn relay(
+    mut agent_events: UnboundedReceiver<TurnEvent>,
+    mut confirmations: UnboundedReceiver<TurnEventDto>,
+    sink: &EventSink,
+) {
+    loop {
+        tokio::select! {
+            biased;
+            event = agent_events.recv() => match event {
+                Some(event) => sink(TurnEventDto::from(event)),
+                None => break,
+            },
+            Some(event) = confirmations.recv() => sink(event),
+        }
+    }
+    while let Ok(event) = confirmations.try_recv() {
+        sink(event);
     }
 }

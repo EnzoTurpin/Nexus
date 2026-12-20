@@ -109,6 +109,7 @@ fn storage(error: &StorageError) -> IpcError {
         StorageError::ProfileNotFound => IpcErrorCode::ProfileNotFound,
         StorageError::ProfileAlreadyExists => IpcErrorCode::ProfileAlreadyExists,
         StorageError::InvalidPin(_) => IpcErrorCode::InvalidPinFormat,
+        StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
         _ => IpcErrorCode::Storage,
     })

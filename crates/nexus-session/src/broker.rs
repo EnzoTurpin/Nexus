@@ -5,6 +5,7 @@
 //! ancienne ne peut pas approuver une demande plus récente.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -24,7 +25,6 @@ pub type EventSink = Arc<dyn Fn(TurnEventDto) + Send + Sync>;
 
 #[derive(Default)]
 struct State {
-    next_id: u32,
     pending: HashMap<u32, oneshot::Sender<ConfirmationAnswer>>,
     sink: Option<EventSink>,
 }
@@ -33,13 +33,16 @@ struct State {
 pub(crate) struct ConfirmationBroker {
     state: Mutex<State>,
     ttl: Duration,
+    ids: Arc<AtomicU32>,
 }
 
 impl ConfirmationBroker {
-    pub(crate) fn new(ttl: Duration) -> Self {
+    /// `ids` est partagé par les courtiers de toutes les sessions.
+    pub(crate) fn new(ttl: Duration, ids: Arc<AtomicU32>) -> Self {
         Self {
             state: Mutex::new(State::default()),
             ttl,
+            ids,
         }
     }
 
@@ -65,20 +68,24 @@ impl ConfirmationBroker {
             (sender, state.sink.clone())
         };
         let sender = sender.ok_or(SessionError::ConfirmationUnknown)?;
-        let answer = if approved {
-            ConfirmationAnswer::Approved
-        } else {
-            ConfirmationAnswer::Rejected
-        };
         // L'attente a pu se terminer au même instant (expiration, arrêt) : la demande est close.
-        if sender.send(answer).is_err() {
+        if sender.is_closed() {
             return Err(SessionError::ConfirmationUnknown);
         }
+        // Annoncée avant la réponse : la fermeture précède toujours ce que l'agent fait ensuite.
         if let Some(sink) = sink {
             sink(TurnEventDto::ConfirmationClosed {
                 id,
                 reason: ClosedReason::Answered,
             });
+        }
+        let answer = if approved {
+            ConfirmationAnswer::Approved
+        } else {
+            ConfirmationAnswer::Rejected
+        };
+        if sender.send(answer).is_err() {
+            return Err(SessionError::ConfirmationUnknown);
         }
         Ok(())
     }
@@ -96,8 +103,9 @@ impl ConfirmationBroker {
             }
         };
         let sink = state.sink.clone()?;
-        state.next_id = state.next_id.wrapping_add(1);
-        let id = state.next_id;
+        // Après 2^32 demandes le compteur repart à zéro : une demande aussi ancienne a expiré
+        // depuis longtemps.
+        let id = self.ids.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
         let (sender, receiver) = oneshot::channel();
         state.pending.insert(id, sender);
         drop(state);
@@ -128,8 +136,13 @@ impl ConfirmationBroker {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn ids(&self) -> Arc<AtomicU32> {
+        Arc::clone(&self.ids)
+    }
+
     fn lock(&self) -> Result<MutexGuard<'_, State>, SessionError> {
-        self.state.lock().map_err(|_| SessionError::Internal)
+        crate::core::lock(&self.state)
     }
 }
 

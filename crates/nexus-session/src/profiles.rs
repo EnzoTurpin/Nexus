@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use nexus_agent::{SecretString, TurnSettings};
-use nexus_core::{DisplayName, Profile, ProfileId};
+use nexus_core::{DisplayName, Profile, ProfileId, check_pin_format};
 use nexus_storage::ProfileStore;
 use secrecy::ExposeSecret;
 
-use crate::core::{AppCore, Session, blocking};
+use crate::core::{AppCore, blocking};
 use crate::error::SessionError;
 use crate::ipc::{
     ActiveProfile, PinResetDto, ProfileSettings, ProfileSettingsInput, ProfileSummary,
@@ -44,6 +44,10 @@ impl AppCore {
     ) -> Result<ProfileSummary, SessionError> {
         let id: ProfileId = id.parse()?;
         let display_name: DisplayName = display_name.parse()?;
+        // Vérifié avant la création : un PIN refusé ne doit pas laisser un profil sans PIN.
+        if let Some(pin) = &pin {
+            check_pin_format(pin.expose_secret()).map_err(nexus_storage::StorageError::from)?;
+        }
         let profile = Profile::new(id, display_name);
         let now = self.clock.now();
         self.with_registry(move |registry| {
@@ -62,7 +66,9 @@ impl AppCore {
         .await
     }
 
-    /// Déverrouille `id` et en fait le profil actif ; la session précédente est fermée.
+    /// Déverrouille `id` et en fait le profil actif ; la session précédente est fermée. Le
+    /// verrou de la session est tenu de bout en bout : deux déverrouillages ne se croisent pas,
+    /// et un échec laisse la session précédente ouverte.
     ///
     /// # Errors
     ///
@@ -75,12 +81,16 @@ impl AppCore {
     ) -> Result<ActiveProfile, SessionError> {
         let id: ProfileId = id.parse()?;
         let unlocked = self.unlock_again(&id, pin).await?;
-        self.close_session().await?;
+        let mut slot = self.session.lock().await;
         let data_dir = self.data_dir.clone();
         let store = blocking(move || Ok(ProfileStore::open(&data_dir, &unlocked)?)).await?;
         let (profile, active) = self.describe(&id).await?;
-        let session = Session::new(id, store, TurnSettings::from(&profile));
-        *self.session.lock().await = Some(Arc::new(session));
+        if let Some(previous) = slot.take() {
+            previous.close().await?;
+        }
+        let session = self.new_session(id, store, TurnSettings::from(&profile));
+        *slot = Some(Arc::new(session));
+        drop(slot);
         tracing::info!("profil déverrouillé");
         Ok(active)
     }

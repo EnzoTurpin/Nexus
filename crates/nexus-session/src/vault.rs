@@ -106,9 +106,14 @@ fn unavailable(error: KeyringError) -> SessionError {
 /// n'existe pas dans la version installée.
 #[cfg(debug_assertions)]
 fn development_key() -> Option<SecretString> {
-    std::env::var("ANTHROPIC_API_KEY")
-        .ok()
-        .map(SecretString::from)
+    match std::env::var("ANTHROPIC_API_KEY") {
+        Ok(key) => Some(SecretString::from(key)),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(std::env::VarError::NotUnicode(_)) => {
+            tracing::warn!("ANTHROPIC_API_KEY illisible : ignorée");
+            None
+        }
+    }
 }
 
 #[cfg(not(debug_assertions))]
