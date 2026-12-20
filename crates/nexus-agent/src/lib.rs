@@ -9,6 +9,8 @@ mod budget;
 mod client;
 mod compaction;
 #[cfg(test)]
+mod compaction_live_tests;
+#[cfg(test)]
 mod compaction_tests;
 mod configuration;
 pub mod confirmation;
