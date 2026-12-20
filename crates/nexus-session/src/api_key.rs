@@ -28,7 +28,8 @@ impl AppCore {
         Ok(ApiKeyStatus { configured })
     }
 
-    /// Enregistre ou remplace la clé. Remplacer une clé exige le profil actif et son PIN.
+    /// Enregistre ou remplace la clé. Remplacer une clé exige le profil actif et son PIN ; le
+    /// tour en cours est alors annulé, et le suivant utilise la nouvelle clé.
     ///
     /// # Errors
     ///
@@ -40,26 +41,28 @@ impl AppCore {
         pin: Option<SecretString>,
     ) -> Result<(), SessionError> {
         let key = checked_key(&key)?;
+        let _change = self.key_change.lock().await;
         if self.api_key_status().await?.configured {
             self.authorize_key_change(pin).await?;
         }
         let vault = Arc::clone(&self.vault);
         blocking(move || vault.store(&key)).await?;
-        self.forget_agent().await;
+        self.forget_agent().await?;
         tracing::info!("clé d'API enregistrée");
         Ok(())
     }
 
-    /// Supprime la clé, profil actif et PIN exigés.
+    /// Supprime la clé, profil actif et PIN exigés ; le tour en cours est annulé.
     ///
     /// # Errors
     ///
     /// Pas de profil actif, PIN refusé, ou Gestionnaire d'identifiants indisponible.
     pub async fn delete_api_key(&self, pin: Option<SecretString>) -> Result<(), SessionError> {
+        let _change = self.key_change.lock().await;
         self.authorize_key_change(pin).await?;
         let vault = Arc::clone(&self.vault);
         blocking(move || vault.delete()).await?;
-        self.forget_agent().await;
+        self.forget_agent().await?;
         tracing::info!("clé d'API supprimée");
         Ok(())
     }
@@ -70,13 +73,15 @@ impl AppCore {
         Ok(())
     }
 
-    /// Détruit l'agent du profil actif, après son tour en cours : le prochain envoi le recrée
+    /// Annule le tour en cours et détruit l'agent du profil actif : le prochain envoi le recrée
     /// avec la nouvelle clé.
-    async fn forget_agent(&self) {
+    async fn forget_agent(&self) -> Result<(), SessionError> {
         let session = self.session.lock().await.clone();
         if let Some(session) = session {
+            session.cancel_turn()?;
             session.drop_agent().await;
         }
+        Ok(())
     }
 }
 

@@ -52,6 +52,46 @@ async fn should_reject_profile_when_identifier_invalid() {
 }
 
 #[tokio::test]
+async fn should_create_nothing_when_pin_malformed() {
+    // Arrange
+    let harness = harness();
+
+    // Act
+    let created = harness
+        .core
+        .create_profile("melvyn", "Melvyn", Some(SecretString::from("12")))
+        .await;
+
+    // Assert
+    assert!(matches!(
+        created,
+        Err(SessionError::Storage(
+            nexus_storage::StorageError::InvalidPin(_)
+        ))
+    ));
+    assert!(harness.core.list_profiles().await.expect("lus").is_empty());
+}
+
+#[tokio::test]
+async fn should_keep_active_profile_when_other_unlock_fails() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    harness
+        .core
+        .create_profile("maman", "Maman", Some(SecretString::from("9999")))
+        .await
+        .expect("profil créé");
+
+    // Act
+    let unlocked = harness.core.unlock_profile("maman", pin()).await;
+
+    // Assert
+    assert!(matches!(unlocked, Err(SessionError::PinRejected)));
+    let active = harness.core.active_profile().await.expect("profil lu");
+    assert_eq!(active.expect("profil actif").id, "melvyn");
+}
+
+#[tokio::test]
 async fn should_refuse_unlock_when_pin_wrong() {
     // Arrange
     let harness = harness();

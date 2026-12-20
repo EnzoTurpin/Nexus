@@ -1,7 +1,7 @@
 //! État de l'application : registre des profils, coffre de la clé et session du profil actif.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use nexus_agent::confirmation::Confirmer;
@@ -11,7 +11,7 @@ use nexus_storage::{PinCheck, ProfileRegistry, ProfileStore, UnlockedProfile};
 use secrecy::ExposeSecret;
 use tokio::sync::watch;
 
-use crate::broker::{CONFIRMATION_TTL, ConfirmationBroker};
+use crate::broker::{CONFIRMATION_TTL, ConfirmationBroker, EventSink};
 use crate::error::SessionError;
 use crate::vault::KeyVault;
 
@@ -34,8 +34,14 @@ pub struct AppCore {
     pub(crate) vault: Arc<KeyVault>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) data_dir: PathBuf,
+    /// Session active ; son verrou est tenu pendant tout un changement de profil.
     pub(crate) session: tokio::sync::Mutex<Option<Arc<Session>>>,
     pub(crate) agent_factory: AgentFactory,
+    /// Compteur des demandes de confirmation, commun aux sessions : une boîte restée affichée
+    /// pour un profil ne peut pas répondre à la demande d'un autre.
+    pub(crate) confirmation_ids: Arc<AtomicU32>,
+    /// Sérialise les changements de clé : « aucune clé » ne vaut que jusqu'à l'écriture.
+    pub(crate) key_change: tokio::sync::Mutex<()>,
 }
 
 /// Session du profil déverrouillé (ADR-0007 : un seul à la fois).
@@ -46,10 +52,35 @@ pub(crate) struct Session {
     pub(crate) settings: watch::Sender<TurnSettings>,
     /// Agent créé au premier envoi ; son verrou garantit un seul tour à la fois.
     pub(crate) agent: Arc<tokio::sync::Mutex<Option<Agent>>>,
-    /// Jeton du tour en cours, pour l'annulation et l'arrêt d'urgence.
-    pub(crate) turn: Mutex<Option<CancellationToken>>,
+    /// Tour en cours et fermeture, sous un même verrou : un tour ne commence jamais sur une
+    /// session fermée, et la fermeture annule toujours le tour commencé.
+    pub(crate) turn: Mutex<TurnSlot>,
     pub(crate) broker: Arc<ConfirmationBroker>,
-    pub(crate) closed: AtomicBool,
+}
+
+#[derive(Default)]
+pub(crate) struct TurnSlot {
+    closed: bool,
+    token: Option<CancellationToken>,
+}
+
+/// Tour commencé : à sa fin, même sur une erreur ou un abandon, le courtier est débranché et
+/// le jeton retiré.
+pub(crate) struct TurnGuard<'a> {
+    session: &'a Session,
+    pub(crate) cancel: CancellationToken,
+}
+
+impl Drop for TurnGuard<'_> {
+    fn drop(&mut self) {
+        if let Err(error) = self.session.broker.detach() {
+            tracing::warn!(%error, "courtier de confirmation non débranché");
+        }
+        match lock(&self.session.turn) {
+            Ok(mut slot) => slot.token = None,
+            Err(error) => tracing::warn!(%error, "fin du tour non enregistrée"),
+        }
+    }
 }
 
 impl AppCore {
@@ -72,6 +103,8 @@ impl AppCore {
             data_dir: data_dir.to_owned(),
             session: tokio::sync::Mutex::new(None),
             agent_factory,
+            confirmation_ids: Arc::new(AtomicU32::new(0)),
+            key_change: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -125,31 +158,58 @@ impl AppCore {
 
     /// Ferme la session active : le tour en cours est annulé et attendu, puis l'agent détruit.
     pub(crate) async fn close_session(&self) -> Result<(), SessionError> {
-        let session = self.session.lock().await.take();
-        if let Some(session) = session {
+        let mut slot = self.session.lock().await;
+        if let Some(session) = slot.take() {
             session.close().await?;
         }
         Ok(())
     }
-}
 
-impl Session {
-    pub(crate) fn new(profile: ProfileId, store: ProfileStore, settings: TurnSettings) -> Self {
-        Self {
+    pub(crate) fn new_session(
+        &self,
+        profile: ProfileId,
+        store: ProfileStore,
+        settings: TurnSettings,
+    ) -> Session {
+        let broker = ConfirmationBroker::new(CONFIRMATION_TTL, Arc::clone(&self.confirmation_ids));
+        Session {
             profile,
             store: Arc::new(Mutex::new(store)),
             settings: watch::channel(settings).0,
             agent: Arc::new(tokio::sync::Mutex::new(None)),
-            turn: Mutex::new(None),
-            broker: Arc::new(ConfirmationBroker::new(CONFIRMATION_TTL)),
-            closed: AtomicBool::new(false),
+            turn: Mutex::new(TurnSlot::default()),
+            broker: Arc::new(broker),
         }
+    }
+}
+
+impl Session {
+    /// Commence un tour : pose son jeton et branche `sink` sur le courtier.
+    ///
+    /// # Errors
+    ///
+    /// [`SessionError::NoActiveProfile`] si la session vient d'être fermée.
+    pub(crate) fn begin_turn(&self, sink: EventSink) -> Result<TurnGuard<'_>, SessionError> {
+        let cancel = CancellationToken::new();
+        {
+            let mut slot = lock(&self.turn)?;
+            if slot.closed {
+                return Err(SessionError::NoActiveProfile);
+            }
+            slot.token = Some(cancel.clone());
+        }
+        let guard = TurnGuard {
+            session: self,
+            cancel,
+        };
+        self.broker.attach(sink)?;
+        Ok(guard)
     }
 
     /// Annule le tour en cours, s'il y en a un, et dit s'il y en avait un.
     pub(crate) fn cancel_turn(&self) -> Result<bool, SessionError> {
-        let turn = lock(&self.turn)?;
-        if let Some(token) = turn.as_ref() {
+        let slot = lock(&self.turn)?;
+        if let Some(token) = slot.token.as_ref() {
             token.cancel();
             return Ok(true);
         }
@@ -162,15 +222,19 @@ impl Session {
         *self.agent.lock().await = None;
     }
 
-    async fn close(&self) -> Result<(), SessionError> {
-        self.closed.store(true, Ordering::SeqCst);
-        self.cancel_turn()?;
+    /// Ferme la session : plus aucun tour ne commence, le tour en cours est annulé et perd tous
+    /// ses droits, puis il est attendu.
+    pub(crate) async fn close(&self) -> Result<(), SessionError> {
+        {
+            let mut slot = lock(&self.turn)?;
+            slot.closed = true;
+            if let Some(token) = slot.token.as_ref() {
+                token.cancel();
+            }
+        }
+        self.settings.send_replace(TurnSettings::closed());
         self.drop_agent().await;
         Ok(())
-    }
-
-    pub(crate) fn is_closed(&self) -> bool {
-        self.closed.load(Ordering::SeqCst)
     }
 }
 
@@ -182,10 +246,115 @@ where
 {
     tokio::task::spawn_blocking(operation)
         .await
-        .map_err(|_| SessionError::Internal)?
+        .map_err(|error| {
+            tracing::error!(cancelled = error.is_cancelled(), "tâche de fond en échec");
+            SessionError::Internal
+        })?
 }
 
 /// Verrou de `mutex` ; un verrou empoisonné par une panique rend l'état indisponible.
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, SessionError> {
-    mutex.lock().map_err(|_| SessionError::Internal)
+    mutex.lock().map_err(|_poisoned| {
+        tracing::error!("verrou empoisonné par une panique");
+        SessionError::Internal
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use crate::test_support::unlocked_harness;
+
+    #[tokio::test]
+    async fn should_refuse_turn_when_session_closed() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let session = harness.core.active().await.expect("session");
+        session.close().await.expect("session fermée");
+
+        // Act
+        let turn = session.begin_turn(Arc::new(|_event| {}));
+
+        // Assert
+        assert!(matches!(turn, Err(crate::SessionError::NoActiveProfile)));
+    }
+
+    #[tokio::test]
+    async fn should_withdraw_every_right_when_session_closed() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let session = harness.core.active().await.expect("session");
+
+        // Act
+        session.close().await.expect("session fermée");
+
+        // Assert
+        let settings = *session.settings.borrow();
+        assert_eq!(settings, nexus_agent::TurnSettings::closed());
+    }
+
+    #[tokio::test]
+    async fn should_cancel_running_turn_when_session_closed() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let session = harness.core.active().await.expect("session");
+        let turn = session
+            .begin_turn(Arc::new(|_event| {}))
+            .expect("tour commencé");
+        let cancel = turn.cancel.clone();
+        drop(turn);
+        let turn = session
+            .begin_turn(Arc::new(|_event| {}))
+            .expect("tour commencé");
+
+        // Act
+        session.close().await.expect("session fermée");
+
+        // Assert
+        assert!(turn.cancel.is_cancelled() && !cancel.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn should_report_no_turn_when_previous_turn_ended() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let session = harness.core.active().await.expect("session");
+        drop(
+            session
+                .begin_turn(Arc::new(|_event| {}))
+                .expect("tour commencé"),
+        );
+
+        // Act
+        let cancelled = session.cancel_turn();
+
+        // Assert
+        assert!(!cancelled.expect("annulation traitée"));
+    }
+
+    #[tokio::test]
+    async fn should_number_confirmations_across_sessions_when_profile_unlocked_again() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let first = harness.core.active().await.expect("session");
+        harness
+            .core
+            .lock_profile()
+            .await
+            .expect("profil verrouillé");
+        harness
+            .core
+            .unlock_profile("melvyn", crate::test_support::pin())
+            .await
+            .expect("profil déverrouillé");
+        let second = harness.core.active().await.expect("session");
+
+        // Act
+        let shared = Arc::ptr_eq(&harness.core.confirmation_ids, &first.broker.ids())
+            && Arc::ptr_eq(&harness.core.confirmation_ids, &second.broker.ids());
+
+        // Assert
+        assert!(shared);
+    }
 }

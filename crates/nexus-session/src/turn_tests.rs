@@ -253,3 +253,78 @@ async fn should_start_fresh_conversation_when_asked() {
     // Assert
     assert!(started.is_ok());
 }
+
+#[tokio::test]
+async fn should_cancel_turn_when_profile_locked_during_confirmation() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    harness
+        .mock
+        .push_message_stream(remember_call("Maman aime le thé"));
+    let core = Arc::clone(&harness.core);
+    let (locks, mut lock_requests) = unbounded_channel::<()>();
+    let locking = tokio::spawn(async move {
+        if lock_requests.recv().await.is_some() {
+            core.lock_profile().await.expect("profil verrouillé");
+        }
+    });
+    let sink: EventSink = Arc::new(move |event: TurnEventDto| {
+        if matches!(event, TurnEventDto::ConfirmationRequested { .. }) {
+            locks.send(()).expect("verrouillage demandé");
+        }
+    });
+
+    // Act
+    let outcome = harness.core.send_message("Retiens ça", sink).await;
+
+    // Assert
+    assert_eq!(outcome.expect("tour annulé"), TurnOutcomeDto::Cancelled);
+    locking.await.expect("verrouillage terminé");
+    assert!(harness.core.active_profile().await.expect("lu").is_none());
+}
+
+#[tokio::test]
+async fn should_relay_events_in_order_when_user_approves() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    harness
+        .mock
+        .push_message_stream(remember_call("Maman aime le thé"));
+    harness.mock.push_message_stream(reply("C'est noté."));
+    let (recording, received) = recording_sink();
+    let (requests, mut pending) = unbounded_channel::<u32>();
+    let core = Arc::clone(&harness.core);
+    tokio::spawn(async move {
+        while let Some(id) = pending.recv().await {
+            core.answer_confirmation(id, true)
+                .await
+                .expect("réponse transmise");
+        }
+    });
+    let sink: EventSink = Arc::new(move |event: TurnEventDto| {
+        if let TurnEventDto::ConfirmationRequested { id, .. } = &event {
+            requests.send(*id).expect("répondeur actif");
+        }
+        recording(event);
+    });
+
+    // Act
+    harness
+        .core
+        .send_message("Retiens ça", sink)
+        .await
+        .expect("tour terminé");
+
+    // Assert
+    let kinds: Vec<String> = received
+        .lock()
+        .expect("verrou libre")
+        .iter()
+        .filter_map(|event| event["kind"].as_str().map(str::to_owned))
+        .filter(|kind| kind != "textDelta")
+        .collect();
+    assert_eq!(
+        kinds,
+        ["confirmationRequested", "confirmationClosed", "toolCall"]
+    );
+}
