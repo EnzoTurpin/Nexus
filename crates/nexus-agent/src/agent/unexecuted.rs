@@ -9,7 +9,6 @@ use super::Agent;
 use super::call_audit::CallAudit;
 use crate::error::AgentError;
 use crate::history::{encode, tool_results_message};
-use crate::settings::TurnSettings;
 
 /// Raison pour laquelle des appels ne sont pas exécutés.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,17 +76,13 @@ impl Answers {
 impl Agent {
     /// Résultats d'erreur et entrées d'audit pour `calls`, non exécutés pour la raison `skip`.
     /// Un outil inconnu n'est pas consigné : son nom vient du modèle.
-    pub(super) fn unexecuted(
-        &self,
-        calls: &[BetaToolUseBlock],
-        settings: &TurnSettings,
-        skip: Skip,
-    ) -> Answers {
+    pub(super) fn unexecuted(&self, calls: &[BetaToolUseBlock], skip: Skip) -> Answers {
+        let settings = self.settings();
         let mut answers = Answers::default();
         for call in calls {
             answers.results.push(call.error_result(skip.message()));
             if let Some(tool) = self.tools.get(&call.name) {
-                let audit = CallAudit::for_tool(tool, settings);
+                let audit = CallAudit::for_tool(tool, &settings);
                 let outcome = skip.outcome(audit.decision);
                 answers.entries.push(audit.entry(&call.id, None, outcome));
             }
@@ -123,10 +118,9 @@ impl Agent {
         &self,
         conversation: ConversationId,
         calls: &[BetaToolUseBlock],
-        settings: &TurnSettings,
         skip: Skip,
     ) -> Result<(), AgentError> {
-        let answers = self.unexecuted(calls, settings, skip);
+        let answers = self.unexecuted(calls, skip);
         self.write_answers(conversation, answers).await
     }
 }

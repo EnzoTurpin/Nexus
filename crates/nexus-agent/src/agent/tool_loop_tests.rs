@@ -238,12 +238,7 @@ async fn should_emit_tool_call_event_when_tool_executes() {
 
     // Act
     agent
-        .send(
-            "Retiens ça",
-            &settings(),
-            &sender,
-            &CancellationToken::new(),
-        )
+        .send("Retiens ça", &sender, &CancellationToken::new())
         .await
         .expect("tour terminé");
 

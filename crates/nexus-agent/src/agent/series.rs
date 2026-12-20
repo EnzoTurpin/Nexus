@@ -12,7 +12,6 @@ use super::turn::TurnState;
 use super::unexecuted::{Answers, Skip};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
-use crate::settings::TurnSettings;
 
 /// Nombre maximal d'appels exécutés dans une réponse : au-delà, l'utilisateur risque de
 /// confirmer par lassitude.
@@ -47,15 +46,12 @@ impl Agent {
     pub(super) async fn answer_calls(
         &self,
         calls: &[BetaToolUseBlock],
-        settings: &TurnSettings,
         state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Series {
         let (kept, extra) = calls.split_at(calls.len().min(MAX_CALLS_PER_REPLY));
-        let mut series = self
-            .answer_in_order(kept, settings, state, events, cancel)
-            .await;
+        let mut series = self.answer_in_order(kept, state, events, cancel).await;
         if !extra.is_empty() {
             tracing::warn!(
                 extra = extra.len(),
@@ -63,7 +59,7 @@ impl Agent {
             );
             // Après un arrêt, les appels en trop suivent le sort des autres appels restants.
             let skip = series.stop.as_ref().map_or(Skip::TooManyCalls, Stop::skip);
-            let skipped = self.unexecuted(extra, settings, skip);
+            let skipped = self.unexecuted(extra, skip);
             series.answers.extend(skipped);
         }
         series
@@ -72,7 +68,6 @@ impl Agent {
     async fn answer_in_order(
         &self,
         calls: &[BetaToolUseBlock],
-        settings: &TurnSettings,
         state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
@@ -84,10 +79,7 @@ impl Agent {
                 stop = Some(Stop::Emergency);
                 break;
             }
-            match self
-                .answer_call(call, settings, state, events, cancel)
-                .await
-            {
+            match self.answer_call(call, state, events, cancel).await {
                 Ok(CallAnswer::Answered(result)) => answers.results.push(result),
                 Ok(CallAnswer::Cancelled) => stop = Some(Stop::Emergency),
                 Err(error) => stop = Some(Stop::System(error)),
@@ -99,7 +91,7 @@ impl Agent {
         if let Some(stop) = &stop {
             let skip = stop.skip();
             let rest = calls.get(answers.results.len()..).unwrap_or_default();
-            answers.extend(self.unexecuted(rest, settings, skip));
+            answers.extend(self.unexecuted(rest, skip));
         }
         Series { answers, stop }
     }
@@ -142,7 +134,7 @@ mod tests {
     use super::*;
     use crate::configuration::current_configuration;
     use crate::history::encode;
-    use crate::test_support::{now, settings};
+    use crate::test_support::now;
     use crate::tools::registry::ToolRegistry;
 
     /// Agent et conversation ouverte qui finit par trois appels de `search_memories`.
@@ -184,7 +176,7 @@ mod tests {
         let (agent, store, conversation, calls) = agent_with_calls();
         let mut answers = Answers::default();
         answers.results.push(calls[0].result("[]"));
-        answers.extend(agent.unexecuted(&calls[1..], &settings(), Skip::SystemError));
+        answers.extend(agent.unexecuted(&calls[1..], Skip::SystemError));
         let series = Series {
             answers,
             stop: Some(Stop::System(AgentError::InvalidResponse)),
@@ -252,13 +244,7 @@ mod tests {
 
         // Act
         let series = agent
-            .answer_calls(
-                &calls,
-                &settings(),
-                &mut TurnState::default(),
-                &sender,
-                &cancel,
-            )
+            .answer_calls(&calls, &mut TurnState::default(), &sender, &cancel)
             .await;
 
         // Assert

@@ -15,7 +15,6 @@ use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
-use crate::settings::TurnSettings;
 use crate::tools::{PreparedCall, ToolContext};
 
 const UNKNOWN_TOOL: &str = "Cet outil n'existe pas. Utilise seulement les outils proposés.";
@@ -48,7 +47,6 @@ impl Agent {
     pub(super) async fn answer_call(
         &self,
         call: &BetaToolUseBlock,
-        settings: &TurnSettings,
         state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
@@ -58,7 +56,7 @@ impl Agent {
             tracing::warn!("appel d'un outil inconnu");
             return Ok(CallAnswer::Answered(call.error_result(UNKNOWN_TOOL)));
         };
-        let audit = CallAudit::for_tool(tool, settings);
+        let audit = CallAudit::for_tool(tool, &self.settings());
         if audit.decision == Decision::Deny {
             let message = denied_message(audit.capability);
             return self.not_run(&audit, None, call, &message).await;

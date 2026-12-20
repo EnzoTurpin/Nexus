@@ -35,9 +35,7 @@ async fn should_answer_every_call_and_cancel_turn_when_stopped_during_confirmati
     let (sender, _receiver) = unbounded_channel();
 
     // Act
-    let outcome = agent
-        .send("Retiens ça", &settings(), &sender, &cancel)
-        .await;
+    let outcome = agent.send("Retiens ça", &sender, &cancel).await;
     let next = send_with(&mut agent, &settings()).await;
 
     // Assert
@@ -79,7 +77,7 @@ async fn should_audit_every_call_as_cancelled_when_stopped_during_confirmation()
 
     // Act
     agent
-        .send("Retiens ça", &settings(), &sender, &cancel)
+        .send("Retiens ça", &sender, &cancel)
         .await
         .expect("tour annulé");
 
@@ -112,6 +110,7 @@ async fn should_cancel_before_budget_check_when_stopped_during_last_call() {
         autonomy: Autonomy::Free,
         ..settings_with_budget(MicroUsd::from_micros(5_000))
     };
+    agent.use_settings(free);
     let cancel = CancellationToken::new();
     let (sender, mut receiver) = unbounded_channel();
     let watcher = cancel.clone();
@@ -124,7 +123,7 @@ async fn should_cancel_before_budget_check_when_stopped_during_last_call() {
     });
 
     // Act
-    let outcome = agent.send("Retiens ça", &free, &sender, &cancel).await;
+    let outcome = agent.send("Retiens ça", &sender, &cancel).await;
 
     // Assert
     assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
@@ -148,7 +147,7 @@ async fn should_answer_remaining_calls_with_emergency_message_when_stopped() {
     let (mut agent, _store) = tool_agent(&mock, Arc::new(CancellingConfirmer(cancel.clone())));
     let (sender, _receiver) = unbounded_channel();
     agent
-        .send("Retiens ça", &settings(), &sender, &cancel)
+        .send("Retiens ça", &sender, &cancel)
         .await
         .expect("tour annulé");
 

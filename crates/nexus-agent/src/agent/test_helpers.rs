@@ -15,14 +15,12 @@ use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
 use crate::settings::TurnSettings;
-use crate::test_support::{FakeConfirmer, agent_with_tools, mock_client, now, settings};
+use crate::test_support::{FakeConfirmer, agent_with_tools, mock_client, now};
 use crate::tools::registry::ToolRegistry;
 
 pub(super) async fn send(agent: &mut Agent, text: &str) -> Result<TurnOutcome, AgentError> {
     let (sender, _receiver) = unbounded_channel();
-    agent
-        .send(text, &settings(), &sender, &CancellationToken::new())
-        .await
+    agent.send(text, &sender, &CancellationToken::new()).await
 }
 
 pub(super) fn stored_roles(store: &Mutex<ProfileStore>) -> Vec<Role> {
@@ -91,9 +89,10 @@ pub(super) async fn send_with(
     agent: &mut Agent,
     settings: &TurnSettings,
 ) -> Result<TurnOutcome, AgentError> {
+    agent.use_settings(*settings);
     let (sender, _receiver) = unbounded_channel();
     agent
-        .send("Retiens ça", settings, &sender, &CancellationToken::new())
+        .send("Retiens ça", &sender, &CancellationToken::new())
         .await
 }
 
