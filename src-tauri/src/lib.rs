@@ -6,7 +6,11 @@ mod logging;
 mod tray;
 mod window;
 
-use tauri::{Manager as _, RunEvent};
+use std::sync::Arc;
+
+use nexus_core::SystemClock;
+use nexus_session::{AppCore, KeyVault};
+use tauri::{App, Manager as _, RunEvent};
 
 /// Démarre NEXUS et rend la main quand l'application se termine.
 ///
@@ -23,18 +27,64 @@ pub fn run() -> tauri::Result<()> {
         .setup(|app| {
             let guard = logging::init(app.handle())?;
             app.manage(guard);
+            app.manage(open_core(app)?);
             tray::install(app.handle())?;
             tracing::info!(version = %app.package_info().version, "NEXUS a démarré");
             Ok(())
         })
         .on_window_event(window::hide_on_close)
-        .invoke_handler(tauri::generate_handler![commands::app_version])
+        .invoke_handler(tauri::generate_handler![
+            commands::app_version,
+            commands::profile::list_profiles,
+            commands::profile::create_profile,
+            commands::profile::unlock_profile,
+            commands::profile::lock_profile,
+            commands::profile::active_profile,
+            commands::profile::profile_settings,
+            commands::profile::update_profile_settings,
+            commands::profile::set_pin,
+            commands::profile::clear_pin,
+            commands::profile::reset_pin,
+            commands::turn::send_message,
+            commands::turn::cancel_turn,
+            commands::turn::answer_confirmation,
+            commands::turn::new_conversation,
+            commands::api_key::api_key_status,
+            commands::api_key::set_api_key,
+            commands::api_key::delete_api_key,
+        ])
         .build(tauri::generate_context!())?;
 
     app.run(|handle, event| {
         if let RunEvent::Exit = event {
+            stop_turn(handle);
             logging::flush(handle);
         }
     });
     Ok(())
+}
+
+/// Ouvre l'état de l'application : registre des profils dans le dossier de données, clé d'API
+/// dans le Gestionnaire d'identifiants.
+fn open_core(app: &App) -> Result<AppCore, Box<dyn std::error::Error>> {
+    let data_dir = app.path().app_data_dir()?;
+    std::fs::create_dir_all(&data_dir)?;
+    let vault = KeyVault::windows()?;
+    let core = AppCore::open(
+        &data_dir,
+        vault,
+        Arc::new(SystemClock),
+        AppCore::real_agents(),
+    )?;
+    Ok(core)
+}
+
+/// Annule le tour en cours à la fermeture : son coût estimé est enregistré (ADR-0004).
+fn stop_turn<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) {
+    let Some(core) = handle.try_state::<AppCore>() else {
+        return;
+    };
+    if let Err(error) = tauri::async_runtime::block_on(core.cancel_turn()) {
+        tracing::warn!(%error, "tour non annulé à la fermeture");
+    }
 }
