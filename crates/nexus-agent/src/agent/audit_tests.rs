@@ -3,14 +3,19 @@
 use std::sync::{Arc, Mutex, OnceLock};
 
 use anthropic::transport::mock::MockHttpClient;
+use anthropic::types::beta::messages::BetaToolUseBlock;
 use nexus_core::{Capability, Decision, RiskLevel};
-use nexus_storage::{ActionOutcome, AuditRecord, MemoryId, ProfileStore, UserResponse};
+use nexus_storage::{
+    ActionOutcome, AuditRecord, MemoryId, ProfileStore, StorageError, UserResponse,
+};
 use serde_json::json;
 
 use super::test_helpers::{
     approving, audit_records, calling, remember_call, send_with, sent_results, tool_agent,
 };
+use super::turn::TurnState;
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
+use crate::error::AgentError;
 use crate::events::TurnOutcome;
 use crate::test_support::{FakeConfirmer, now, reply, settings};
 
@@ -241,4 +246,37 @@ async fn should_audit_unexecuted_calls_when_tool_iterations_reach_limit() {
     let mut expected = vec![executed; super::turn::MAX_TOOL_ITERATIONS];
     expected.push((Decision::Allow, None, ActionOutcome::NotRun));
     assert_eq!(audited, expected);
+}
+
+#[tokio::test]
+async fn should_audit_call_as_failed_when_its_transaction_rolled_back() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let (agent, store) = tool_agent(&mock, approving());
+    let tool = agent.tools.get("remember").expect("outil enregistré");
+    let audit = super::call_audit::CallAudit::for_tool(tool, &settings());
+    let call: BetaToolUseBlock = serde_json::from_value(json!({
+        "type": "tool_use", "id": "toolu_1", "name": "remember", "input": {}
+    }))
+    .expect("appel valide");
+    let rolled_back = Err(AgentError::Storage(StorageError::CorruptValue));
+
+    // Act
+    let settled = agent
+        .settle_execution(
+            audit,
+            Some(UserResponse::Approved),
+            &call,
+            rolled_back,
+            &mut TurnState::default(),
+        )
+        .await;
+
+    // Assert
+    assert!(matches!(settled, Err(AgentError::Storage(_))));
+    let outcomes: Vec<ActionOutcome> = audit_records(&store)
+        .iter()
+        .map(|record| record.outcome)
+        .collect();
+    assert_eq!(outcomes, [ActionOutcome::Failed]);
 }
