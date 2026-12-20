@@ -29,6 +29,9 @@ mod compact;
 #[cfg(test)]
 mod compact_tests;
 mod outcome;
+mod reconfigure;
+#[cfg(test)]
+mod reconfigure_tests;
 mod repair;
 mod series;
 #[cfg(test)]
@@ -128,7 +131,11 @@ impl Agent {
         }
         let now = self.clock.now();
         check_budget(&self.store, now, settings.monthly_budget, events).await?;
-        let conversation = self.append_user_turn(text, now, settings).await?;
+        let conversation = self.open_and_repair(now, settings).await?;
+        let conversation = self
+            .reconfigure(conversation, settings, events, cancel)
+            .await?;
+        self.append_user_turn(conversation, text, now).await?;
         let mut state = TurnState::default();
         let outcome = self
             .run_turn(conversation, settings, &mut state, events, cancel)
