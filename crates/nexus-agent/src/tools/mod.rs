@@ -13,6 +13,7 @@ use nexus_core::{Capability, RiskLevel};
 use nexus_storage::ProfileStore;
 use serde_json::Value;
 
+use crate::confirmation::ConfirmationText;
 use crate::error::AgentError;
 use crate::store::SharedStore;
 
@@ -78,12 +79,12 @@ pub(crate) trait Tool: Send + Sync {
 
 /// Appel validé, prêt à être confirmé puis exécuté.
 pub(crate) trait PreparedCall: Send + Sync {
-    /// Phrase montrée à l'utilisateur quand l'appel demande sa confirmation. L'appel peut
+    /// Texte montré à l'utilisateur quand l'appel demande sa confirmation. L'appel peut
     /// retenir ce qu'il a montré, pour ne s'exécuter que si rien n'a changé depuis.
     fn summary<'a>(
         &'a mut self,
         context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>>;
+    ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>>;
     /// Exécute l'appel dans la transaction de son entrée d'audit et rend le texte renvoyé à
     /// Claude. Il ne doit pas ouvrir de transaction.
     fn execute(

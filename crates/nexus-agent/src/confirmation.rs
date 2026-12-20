@@ -18,6 +18,16 @@ pub trait Confirmer: Send + Sync {
     fn confirm<'a>(&'a self, request: &'a ConfirmationRequest) -> ConfirmFuture<'a>;
 }
 
+/// Ce qu'un appel montre à l'utilisateur avant de s'exécuter : l'interface affiche l'action
+/// en titre et le détail en dessous.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ConfirmationText {
+    /// Action, fixe pour un outil : « Retenir un souvenir ».
+    pub action: &'static str,
+    /// Données concernées, citées telles quelles.
+    pub detail: String,
+}
+
 /// Action soumise à l'utilisateur.
 #[derive(Clone, PartialEq, Eq)]
 pub struct ConfirmationRequest {
@@ -25,19 +35,29 @@ pub struct ConfirmationRequest {
     pub tool: &'static str,
     pub capability: Capability,
     pub risk: RiskLevel,
-    /// Ce que l'action fera, en français, avec les données concernées.
-    pub summary: String,
+    /// Ce que l'action fera et les données concernées.
+    pub text: ConfirmationText,
+}
+
+impl fmt::Debug for ConfirmationText {
+    // Le détail cite des données personnelles : il ne doit pas finir dans un journal.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ConfirmationText")
+            .field("action", &self.action)
+            .finish_non_exhaustive()
+    }
 }
 
 impl fmt::Debug for ConfirmationRequest {
-    // Le résumé cite des données personnelles : il ne doit pas finir dans un journal.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("ConfirmationRequest")
             .field("tool", &self.tool)
             .field("capability", &self.capability)
             .field("risk", &self.risk)
-            .finish_non_exhaustive()
+            .field("text", &self.text)
+            .finish()
     }
 }
 
@@ -53,13 +73,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn should_hide_summary_when_confirmation_request_debug_printed() {
+    fn should_hide_detail_when_confirmation_request_debug_printed() {
         // Arrange
         let request = ConfirmationRequest {
             tool: "forget_memory",
             capability: Capability::Memory,
             risk: RiskLevel::Sensitive,
-            summary: "Oublier « code du portail : 1234 »".to_owned(),
+            text: ConfirmationText {
+                action: "Oublier un souvenir",
+                detail: "Code du portail : 1234".to_owned(),
+            },
         };
 
         // Act
@@ -67,5 +90,6 @@ mod tests {
 
         // Assert
         assert!(!printed.contains("1234"));
+        assert!(printed.contains("Oublier un souvenir"));
     }
 }

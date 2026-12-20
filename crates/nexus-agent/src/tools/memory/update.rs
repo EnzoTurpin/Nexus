@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{MAX_MEMORY_CHARS, TOO_LONG_MEMORY, agent_error, checked_text, parse, storage_error};
+use crate::confirmation::ConfirmationText;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError};
 
 pub(super) struct UpdateMemory;
@@ -72,7 +73,7 @@ impl PreparedCall for Updating {
     fn summary<'a>(
         &'a mut self,
         context: &'a ToolContext,
-    ) -> BoxFuture<'a, Result<String, ToolError>> {
+    ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>> {
         Box::pin(async move {
             let id = self.id;
             let memory = context
@@ -80,12 +81,12 @@ impl PreparedCall for Updating {
                 .run(move |store| store.memory(id))
                 .await
                 .map_err(agent_error)?;
-            let summary = format!(
-                "Remplacer le souvenir « {} » par « {} »",
-                memory.content, self.content
-            );
+            let text = ConfirmationText {
+                action: "Modifier un souvenir",
+                detail: format!("{} → {}", memory.content, self.content),
+            };
             self.shown = Some(memory.content);
-            Ok(summary)
+            Ok(text)
         })
     }
 
@@ -127,8 +128,8 @@ mod tests {
 
         // Assert
         assert_eq!(
-            summary.expect("résumé"),
-            "Remplacer le souvenir « Le dentiste est mardi » par « Le dentiste est jeudi »"
+            summary.expect("résumé").detail,
+            "Le dentiste est mardi → Le dentiste est jeudi"
         );
     }
 
