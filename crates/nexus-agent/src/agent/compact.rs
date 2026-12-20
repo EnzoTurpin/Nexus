@@ -14,7 +14,7 @@ use crate::client::StreamOutcome;
 use crate::compaction::{Cut, KEEP_TURNS, build_compaction_request, cut_point, summary};
 use crate::configuration::current_configuration;
 use crate::error::AgentError;
-use crate::events::{TurnEvent, TurnOutcome, emit};
+use crate::events::{RestartReason, TurnEvent, TurnOutcome, emit};
 
 /// Vrai quand le tour s'est fini avec une réponse enregistrée et un contexte d'au moins
 /// `threshold` jetons.
@@ -91,7 +91,10 @@ impl Agent {
             })
             .await?;
         tracing::warn!("trois résumés échoués : conversation archivée et remplacée");
-        emit(events, TurnEvent::ConversationRestarted);
+        emit(
+            events,
+            TurnEvent::ConversationRestarted(RestartReason::CompactionFailed),
+        );
         Ok(fresh)
     }
 

@@ -12,7 +12,7 @@ use super::compact::needs_compaction;
 use super::test_helpers::{monthly_spend, send, sent_json, sent_messages};
 use super::turn::TurnState;
 use crate::compaction::COMPACT_AT_INPUT_TOKENS;
-use crate::events::{TurnEvent, TurnOutcome};
+use crate::events::{RestartReason, TurnEvent, TurnOutcome};
 use crate::test_support::{compaction_reply, mock_agent, reply, settings_with_budget};
 
 /// Réponse finale dont le contexte dépasse le seuil de compaction.
@@ -362,7 +362,12 @@ async fn should_warn_interface_when_conversation_restarted_after_three_failures(
     let events = three_failed_compactions(&mock, &mut agent).await;
 
     // Assert
-    assert_eq!(events.last(), Some(&TurnEvent::ConversationRestarted));
+    assert_eq!(
+        events.last(),
+        Some(&TurnEvent::ConversationRestarted(
+            RestartReason::CompactionFailed
+        ))
+    );
 }
 
 #[tokio::test]

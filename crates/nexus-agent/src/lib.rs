@@ -31,7 +31,7 @@ mod usage;
 
 pub use agent::Agent;
 pub use error::AgentError;
-pub use events::{TurnEvent, TurnOutcome};
+pub use events::{RestartReason, TurnEvent, TurnOutcome};
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;
 pub use tokio_util::sync::CancellationToken;
