@@ -1,0 +1,29 @@
+//! Session du profil actif de NEXUS (ADR-0014) : profils, PIN, réglages, tours, confirmations et
+//! clé d'API, et les types échangés avec l'interface.
+//!
+//! Ce crate ne dépend pas de Tauri : `src-tauri` n'en garde que la liaison, et toute la logique
+//! sensible reste testée ici.
+
+mod api_key;
+mod broker;
+mod core;
+mod error;
+pub mod ipc;
+mod profiles;
+mod turn;
+mod vault;
+
+#[cfg(test)]
+mod api_key_tests;
+#[cfg(test)]
+mod profiles_tests;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod turn_tests;
+
+pub use broker::{CONFIRMATION_TTL, EventSink};
+pub use core::{AgentFactory, AppCore};
+pub use error::SessionError;
+pub use turn::MAX_MESSAGE_CHARS;
+pub use vault::KeyVault;

@@ -1,0 +1,233 @@
+//! Erreur renvoyée à l'interface : un code stable, jamais le texte d'une erreur interne.
+
+use nexus_agent::AgentError;
+use nexus_storage::StorageError;
+use serde::Serialize;
+
+use crate::error::SessionError;
+
+/// Code d'erreur du contrat IPC ; le message affiché vient de `src/i18n/fr.ts`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum IpcErrorCode {
+    NoActiveProfile,
+    TurnInProgress,
+    EmptyMessage,
+    MessageTooLong,
+    PinRejected,
+    PinLocked,
+    InvalidPinFormat,
+    CannotResetOwnPin,
+    InvalidProfileId,
+    InvalidDisplayName,
+    UnknownCapability,
+    UnknownAutonomy,
+    ProfileNotFound,
+    ProfileAlreadyExists,
+    DataTooNew,
+    ApiKeyMissing,
+    InvalidApiKeyFormat,
+    ConfirmationUnknown,
+    BudgetExhausted,
+    InvalidApiKey,
+    CreditExhausted,
+    RateLimited,
+    Overloaded,
+    Network,
+    Timeout,
+    ApiError,
+    KeyringUnavailable,
+    Storage,
+    Internal,
+}
+
+/// Erreur d'une commande, telle que l'interface la reçoit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IpcError {
+    pub code: IpcErrorCode,
+    /// Secondes avant un nouvel essai du PIN, pour [`IpcErrorCode::PinLocked`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_after_seconds: Option<u64>,
+    /// Code HTTP renvoyé par l'API, pour [`IpcErrorCode::ApiError`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<u16>,
+}
+
+impl IpcError {
+    const fn code(code: IpcErrorCode) -> Self {
+        Self {
+            code,
+            retry_after_seconds: None,
+            status: None,
+        }
+    }
+}
+
+impl From<SessionError> for IpcError {
+    fn from(error: SessionError) -> Self {
+        // Les `Display` des erreurs ne citent aucun contenu : l'erreur est journalisée telle
+        // quelle, sauf celle du trousseau, déjà réduite à sa nature.
+        if !matches!(error, SessionError::KeyringUnavailable) {
+            tracing::warn!(%error, "commande refusée");
+        }
+        match error {
+            SessionError::PinLocked { retry_after } => Self {
+                retry_after_seconds: Some(ceil_seconds(retry_after)),
+                ..Self::code(IpcErrorCode::PinLocked)
+            },
+            SessionError::Storage(error) => storage(&error),
+            SessionError::Agent(error) => agent(&error),
+            other => Self::code(session_code(&other)),
+        }
+    }
+}
+
+const fn session_code(error: &SessionError) -> IpcErrorCode {
+    match error {
+        SessionError::NoActiveProfile => IpcErrorCode::NoActiveProfile,
+        SessionError::TurnInProgress => IpcErrorCode::TurnInProgress,
+        SessionError::MessageTooLong => IpcErrorCode::MessageTooLong,
+        SessionError::PinRejected => IpcErrorCode::PinRejected,
+        SessionError::PinLocked { .. } => IpcErrorCode::PinLocked,
+        SessionError::CannotResetOwnPin => IpcErrorCode::CannotResetOwnPin,
+        SessionError::InvalidProfileId(_) => IpcErrorCode::InvalidProfileId,
+        SessionError::InvalidDisplayName(_) => IpcErrorCode::InvalidDisplayName,
+        SessionError::UnknownCapability => IpcErrorCode::UnknownCapability,
+        SessionError::UnknownAutonomy => IpcErrorCode::UnknownAutonomy,
+        SessionError::ApiKeyMissing => IpcErrorCode::ApiKeyMissing,
+        SessionError::InvalidApiKeyFormat => IpcErrorCode::InvalidApiKeyFormat,
+        SessionError::ConfirmationUnknown => IpcErrorCode::ConfirmationUnknown,
+        SessionError::KeyringUnavailable => IpcErrorCode::KeyringUnavailable,
+        SessionError::Storage(_) => IpcErrorCode::Storage,
+        SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
+    }
+}
+
+fn storage(error: &StorageError) -> IpcError {
+    IpcError::code(match error {
+        StorageError::ProfileNotFound => IpcErrorCode::ProfileNotFound,
+        StorageError::ProfileAlreadyExists => IpcErrorCode::ProfileAlreadyExists,
+        StorageError::InvalidPin(_) => IpcErrorCode::InvalidPinFormat,
+        StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
+        _ => IpcErrorCode::Storage,
+    })
+}
+
+fn agent(error: &AgentError) -> IpcError {
+    let code = match error {
+        AgentError::EmptyMessage => IpcErrorCode::EmptyMessage,
+        AgentError::BudgetExhausted => IpcErrorCode::BudgetExhausted,
+        AgentError::InvalidApiKey => IpcErrorCode::InvalidApiKey,
+        AgentError::CreditExhausted => IpcErrorCode::CreditExhausted,
+        AgentError::RateLimited => IpcErrorCode::RateLimited,
+        AgentError::Overloaded => IpcErrorCode::Overloaded,
+        AgentError::Network => IpcErrorCode::Network,
+        AgentError::Timeout => IpcErrorCode::Timeout,
+        AgentError::Api { status } => {
+            return IpcError {
+                status: Some(*status),
+                ..IpcError::code(IpcErrorCode::ApiError)
+            };
+        }
+        AgentError::InvalidResponse => IpcErrorCode::ApiError,
+        AgentError::Storage(error) => return storage(error),
+        _ => IpcErrorCode::Internal,
+    };
+    IpcError::code(code)
+}
+
+/// Durée arrondie à la seconde supérieure : l'interface n'invite pas à réessayer trop tôt.
+fn ceil_seconds(duration: jiff::SignedDuration) -> u64 {
+    let seconds = duration.as_secs() + i64::from(duration.subsec_nanos() > 0);
+    u64::try_from(seconds).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use jiff::SignedDuration;
+    use serde_json::json;
+
+    use super::*;
+
+    fn json_of(error: SessionError) -> serde_json::Value {
+        serde_json::to_value(IpcError::from(error)).expect("erreur sérialisée")
+    }
+
+    #[test]
+    fn should_send_code_only_when_business_error() {
+        // Arrange
+        let error = SessionError::TurnInProgress;
+
+        // Act
+        let sent = json_of(error);
+
+        // Assert
+        assert_eq!(sent, json!({ "code": "TURN_IN_PROGRESS" }));
+    }
+
+    #[test]
+    fn should_round_retry_delay_up_when_pin_locked() {
+        // Arrange
+        let error = SessionError::PinLocked {
+            retry_after: SignedDuration::from_millis(30_500),
+        };
+
+        // Act
+        let sent = json_of(error);
+
+        // Assert
+        assert_eq!(
+            sent,
+            json!({ "code": "PIN_LOCKED", "retryAfterSeconds": 31 })
+        );
+    }
+
+    #[test]
+    fn should_send_http_status_when_api_fails() {
+        // Arrange
+        let error = SessionError::Agent(AgentError::Api { status: 529 });
+
+        // Act
+        let sent = json_of(error);
+
+        // Assert
+        assert_eq!(sent, json!({ "code": "API_ERROR", "status": 529 }));
+    }
+
+    #[test]
+    fn should_name_storage_cause_when_agent_storage_fails() {
+        // Arrange
+        let error = SessionError::Agent(AgentError::Storage(StorageError::SchemaTooNew));
+
+        // Act
+        let sent = json_of(error);
+
+        // Assert
+        assert_eq!(sent, json!({ "code": "DATA_TOO_NEW" }));
+    }
+
+    #[test]
+    fn should_hide_internal_error_when_system_error() {
+        // Arrange
+        let error = SessionError::Storage(StorageError::WalUnavailable);
+
+        // Act
+        let sent = json_of(error);
+
+        // Assert
+        assert_eq!(sent, json!({ "code": "STORAGE" }));
+    }
+
+    #[test]
+    fn should_map_budget_exhaustion_when_agent_refuses() {
+        // Arrange
+        let error = SessionError::Agent(AgentError::BudgetExhausted);
+
+        // Act
+        let sent = json_of(error);
+
+        // Assert
+        assert_eq!(sent, json!({ "code": "BUDGET_EXHAUSTED" }));
+    }
+}
