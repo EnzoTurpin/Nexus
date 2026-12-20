@@ -18,7 +18,11 @@ argon2 = "=0.6.0"
 futures-util = { version = "0.3.34", default-features = false }
 http = "1.6.0"
 jiff = "1.1.1"
+# Clé d'API dans le Gestionnaire d'identifiants Windows (ADR-0008).
+keyring-core = "1.1.0"
+nexus-agent = { path = "crates/nexus-agent" }
 nexus-core = { path = "crates/nexus-core" }
+nexus-session = { path = "crates/nexus-session" }
 nexus-storage = { path = "crates/nexus-storage" }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
 secrecy = "0.10.3"
@@ -32,6 +36,7 @@ tokio-util = { version = "0.7.20", default-features = false }
 tracing = "0.1.45"
 tracing-appender = "0.2.6"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+windows-native-keyring-store = "1.1.0"
 
 [workspace.lints.rust]
 # deny et non forbid : nexus-windows (phase 2) pourra l'autoriser localement.

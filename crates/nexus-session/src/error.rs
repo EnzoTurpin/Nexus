@@ -1,0 +1,50 @@
+//! Erreurs de la session, distinctes selon qu'elles sont attendues ou non.
+
+use jiff::SignedDuration;
+use nexus_agent::AgentError;
+use nexus_core::{DisplayNameError, ProfileIdError};
+use nexus_storage::StorageError;
+
+/// Erreur d'une opération de la session.
+#[derive(Debug, thiserror::Error)]
+pub enum SessionError {
+    // Erreurs métier : attendues, présentées à l'utilisateur.
+    #[error("aucun profil déverrouillé")]
+    NoActiveProfile,
+    #[error("un tour est déjà en cours")]
+    TurnInProgress,
+    #[error("message trop long")]
+    MessageTooLong,
+    #[error("PIN refusé")]
+    PinRejected,
+    #[error("PIN verrouillé après trop d'erreurs")]
+    PinLocked { retry_after: SignedDuration },
+    #[error("un profil ne réinitialise pas son propre PIN")]
+    CannotResetOwnPin,
+    #[error("identifiant de profil invalide")]
+    InvalidProfileId(#[from] ProfileIdError),
+    #[error("nom affiché invalide")]
+    InvalidDisplayName(#[from] DisplayNameError),
+    #[error("capacité inconnue")]
+    UnknownCapability,
+    #[error("autonomie inconnue")]
+    UnknownAutonomy,
+    #[error("aucune clé d'API enregistrée")]
+    ApiKeyMissing,
+    #[error("clé d'API mal formée")]
+    InvalidApiKeyFormat,
+    #[error("demande de confirmation inconnue ou expirée")]
+    ConfirmationUnknown,
+    // Erreurs système : inattendues.
+    /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
+    /// le secret.
+    #[error("Gestionnaire d'identifiants indisponible")]
+    KeyringUnavailable,
+    #[error("erreur du stockage")]
+    Storage(#[from] StorageError),
+    #[error("erreur de l'agent")]
+    Agent(#[from] AgentError),
+    /// Une tâche de fond a paniqué, ou un verrou est empoisonné.
+    #[error("état interne indisponible")]
+    Internal,
+}

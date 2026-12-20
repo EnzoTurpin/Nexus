@@ -1,0 +1,77 @@
+//! Types échangés avec l'interface (ADR-0014) : sérialisés en camelCase, sans texte interne.
+//!
+//! Aucun de ces types ne porte la clé d'API. Ceux qui citent du contenu (texte d'une réponse,
+//! détail d'une confirmation) n'implémentent pas `Debug`.
+
+mod error;
+mod events;
+mod profile;
+
+pub use error::{IpcError, IpcErrorCode};
+pub use events::{ClosedReason, RestartReasonDto, TurnEventDto};
+pub use profile::{
+    ActiveProfile, ApiKeyStatus, PinResetDto, ProfileSettings, ProfileSettingsInput,
+    ProfileSummary, TurnOutcomeDto,
+};
+
+use nexus_core::Capability;
+
+use crate::error::SessionError;
+
+/// Nom d'une capacité dans le contrat IPC.
+#[must_use]
+pub const fn capability_name(capability: Capability) -> &'static str {
+    match capability {
+        Capability::Memory => "memory",
+        Capability::Organization => "organization",
+        Capability::Files => "files",
+        Capability::Applications => "applications",
+        Capability::Web => "web",
+        Capability::Screen => "screen",
+        Capability::Input => "input",
+    }
+}
+
+/// Capacité nommée `name` dans le contrat IPC.
+///
+/// # Errors
+///
+/// [`SessionError::UnknownCapability`] si le nom n'existe pas.
+pub fn capability_from_name(name: &str) -> Result<Capability, SessionError> {
+    Capability::ALL
+        .into_iter()
+        .find(|capability| capability_name(*capability) == name)
+        .ok_or(SessionError::UnknownCapability)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_read_back_every_capability_when_named() {
+        // Arrange
+        let names = Capability::ALL.map(capability_name);
+
+        // Act
+        let parsed: Vec<Capability> = names
+            .iter()
+            .map(|name| capability_from_name(name).expect("capacité connue"))
+            .collect();
+
+        // Assert
+        assert_eq!(parsed, Capability::ALL);
+    }
+
+    #[test]
+    fn should_reject_capability_when_name_unknown() {
+        // Arrange
+        let name = "teleportation";
+
+        // Act
+        let parsed = capability_from_name(name);
+
+        // Assert
+        assert!(matches!(parsed, Err(SessionError::UnknownCapability)));
+    }
+}

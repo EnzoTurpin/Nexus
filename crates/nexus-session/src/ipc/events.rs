@@ -1,0 +1,163 @@
+//! Événements d'un tour envoyés à l'interface, dans l'ordre, par le canal de l'appel.
+
+use nexus_agent::{RestartReason, TurnEvent};
+use serde::Serialize;
+
+/// Événement d'un tour. Il cite le texte de la réponse et des données personnelles : il
+/// n'implémente pas `Debug` et n'est jamais journalisé.
+#[derive(Clone, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum TurnEventDto {
+    TextDelta {
+        text: String,
+    },
+    BudgetAlert,
+    ToolCall {
+        tool: &'static str,
+    },
+    ConfirmationRequested {
+        id: u32,
+        tool: &'static str,
+        capability: &'static str,
+        risk: &'static str,
+        /// Clé i18n de l'action.
+        action: &'static str,
+        detail: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        replaced: Option<String>,
+        expires_in_seconds: u64,
+    },
+    ConfirmationClosed {
+        id: u32,
+        reason: ClosedReason,
+    },
+    Compacting,
+    ConversationRestarted {
+        reason: RestartReasonDto,
+    },
+}
+
+/// Raison de la fermeture d'une demande de confirmation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClosedReason {
+    Answered,
+    Expired,
+    Cancelled,
+}
+
+/// Raison d'un redémarrage de conversation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RestartReasonDto {
+    CompactionFailed,
+    HistoryUnreadable,
+}
+
+impl From<TurnEvent> for TurnEventDto {
+    fn from(event: TurnEvent) -> Self {
+        match event {
+            TurnEvent::TextDelta(text) => Self::TextDelta { text },
+            TurnEvent::BudgetAlert => Self::BudgetAlert,
+            TurnEvent::ToolCall(tool) => Self::ToolCall { tool },
+            TurnEvent::Compacting => Self::Compacting,
+            TurnEvent::ConversationRestarted(reason) => Self::ConversationRestarted {
+                reason: match reason {
+                    RestartReason::CompactionFailed => RestartReasonDto::CompactionFailed,
+                    RestartReason::HistoryUnreadable => RestartReasonDto::HistoryUnreadable,
+                },
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn json_of(event: TurnEventDto) -> serde_json::Value {
+        serde_json::to_value(event).expect("événement sérialisé")
+    }
+
+    #[test]
+    fn should_tag_text_with_kind_when_text_delta_sent() {
+        // Arrange
+        let event = TurnEventDto::from(TurnEvent::TextDelta("Bonjour".to_owned()));
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(sent, json!({ "kind": "textDelta", "text": "Bonjour" }));
+    }
+
+    #[test]
+    fn should_name_reason_when_conversation_restarted() {
+        // Arrange
+        let event = TurnEventDto::from(TurnEvent::ConversationRestarted(
+            RestartReason::HistoryUnreadable,
+        ));
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(
+            sent,
+            json!({ "kind": "conversationRestarted", "reason": "historyUnreadable" })
+        );
+    }
+
+    #[test]
+    fn should_use_camel_case_fields_when_confirmation_requested() {
+        // Arrange
+        let event = TurnEventDto::ConfirmationRequested {
+            id: 3,
+            tool: "update_memory",
+            capability: "memory",
+            risk: "sensitive",
+            action: "tools.memory.update",
+            detail: "Le dentiste est jeudi".to_owned(),
+            replaced: Some("Le dentiste est mardi".to_owned()),
+            expires_in_seconds: 120,
+        };
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(
+            sent,
+            json!({
+                "kind": "confirmationRequested", "id": 3, "tool": "update_memory",
+                "capability": "memory", "risk": "sensitive", "action": "tools.memory.update",
+                "detail": "Le dentiste est jeudi", "replaced": "Le dentiste est mardi",
+                "expiresInSeconds": 120
+            })
+        );
+    }
+
+    #[test]
+    fn should_name_reason_when_confirmation_closed() {
+        // Arrange
+        let event = TurnEventDto::ConfirmationClosed {
+            id: 3,
+            reason: ClosedReason::Expired,
+        };
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(
+            sent,
+            json!({ "kind": "confirmationClosed", "id": 3, "reason": "expired" })
+        );
+    }
+}
