@@ -175,3 +175,18 @@ pub(crate) fn push_open_stream(mock: &MockHttpClient, text: &str) {
         .expect("réponse valide");
     mock.push_response(response);
 }
+
+/// Réponse à une requête de compaction, avec le résumé `summary`.
+pub(crate) fn compaction_reply(summary: &str) -> BetaMessage {
+    serde_json::from_value(json!({
+        "id": "msg_compaction", "type": "message", "role": "assistant",
+        "model": "claude-opus-5-5",
+        "content": [{ "type": "compaction", "content": summary,
+                      "encrypted_content": null, "signature": "signature" }],
+        "stop_reason": "compaction", "stop_sequence": null,
+        "usage": { "input_tokens": 0, "output_tokens": 0, "iterations": [
+            { "type": "compaction", "input_tokens": 200_000, "output_tokens": 2_000 }
+        ] }
+    }))
+    .expect("message valide")
+}

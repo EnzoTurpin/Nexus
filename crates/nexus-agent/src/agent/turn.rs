@@ -12,6 +12,7 @@ use super::outcome::Step;
 use super::unexecuted::Skip;
 use crate::budget::check_budget;
 use crate::client::StreamOutcome;
+use crate::compaction::context_tokens;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::request::build_request;
@@ -20,14 +21,21 @@ use crate::settings::TurnSettings;
 /// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
 pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
 
-/// Ce que le tour a déjà fait : séries d'appels et exécutions réussies par outil.
+/// Ce que le tour a déjà fait : séries d'appels, exécutions réussies par outil et taille du
+/// contexte de la dernière réponse.
 #[derive(Default)]
 pub(super) struct TurnState {
     iterations: usize,
     executed: BTreeMap<&'static str, usize>,
+    last_context_tokens: u64,
 }
 
 impl TurnState {
+    /// Taille du contexte de la dernière réponse complète du tour.
+    pub(super) const fn last_context_tokens(&self) -> u64 {
+        self.last_context_tokens
+    }
+
     /// Nombre d'exécutions réussies de `tool` dans ce tour.
     pub(super) fn executed(&self, tool: &str) -> usize {
         self.executed.get(tool).copied().unwrap_or_default()
@@ -44,10 +52,10 @@ impl Agent {
         &self,
         conversation: ConversationId,
         settings: &TurnSettings,
+        state: &mut TurnState,
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Result<TurnOutcome, AgentError> {
-        let mut state = TurnState::default();
         loop {
             if state.iterations > 0 {
                 // Chaque requête coûte : le budget est revérifié avant chacune.
@@ -57,6 +65,7 @@ impl Agent {
             let Some(message) = self.next_reply(conversation, events, cancel).await? else {
                 return Ok(TurnOutcome::Cancelled);
             };
+            state.last_context_tokens = context_tokens(&message.usage);
             let calls = match self.settle(conversation, message, settings).await? {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
@@ -69,7 +78,7 @@ impl Agent {
             }
             state.iterations += 1;
             let series = self
-                .answer_calls(&calls, settings, &mut state, events, cancel)
+                .answer_calls(&calls, settings, state, events, cancel)
                 .await;
             if let Some(outcome) = self.finish_series(conversation, series, cancel).await? {
                 return Ok(outcome);

@@ -31,11 +31,7 @@ impl Agent {
         mut message: BetaMessage,
         settings: &TurnSettings,
     ) -> Result<Step, AgentError> {
-        // Une consommation illisible ne doit pas faire perdre une réponse déjà payée.
-        match usage_records(&message.usage, MODEL.as_str(), message.model.as_str()) {
-            Ok(records) => self.save_usage(records).await?,
-            Err(error) => tracing::warn!(%error, "consommation de la réponse illisible"),
-        }
+        self.save_reply_usage(&message).await?;
         let stop_reason = message.stop_reason.clone();
         if stop_reason == Some(BetaStopReason::Refusal) {
             return self.archive_refused(conversation).await.map(Step::Done);
@@ -91,6 +87,18 @@ impl Agent {
             .await?;
         tracing::info!("conversation archivée après un refus");
         Ok(TurnOutcome::Refused)
+    }
+
+    /// Enregistre le coût d'une réponse complète. Une consommation illisible ne doit pas faire
+    /// perdre une réponse déjà payée : elle est journalisée, pas propagée.
+    pub(super) async fn save_reply_usage(&self, message: &BetaMessage) -> Result<(), AgentError> {
+        match usage_records(&message.usage, MODEL.as_str(), message.model.as_str()) {
+            Ok(records) => self.save_usage(records).await,
+            Err(error) => {
+                tracing::warn!(%error, "consommation de la réponse illisible");
+                Ok(())
+            }
+        }
     }
 
     /// Enregistre le coût estimé d'une réponse interrompue (ADR-0012).
@@ -212,13 +220,13 @@ mod tests {
 
     #[tokio::test]
     async fn should_bill_each_streamed_iteration_at_its_model_tariff_when_turn_fell_back() {
-        // Arrange : 1 000 jetons d'entrée et 10 de sortie sur Opus 5.5 (4 200 µ$), puis 1 million
-        // de jetons de sortie sur Sonnet 5.5 (10 $).
-        let usage = json!({ "output_tokens": 1_000_010, "iterations": [
+        // Arrange : 1 000 jetons d'entrée et 10 de sortie sur Opus 5.5 (4 200 µ$), puis 100 000
+        // jetons de sortie sur Sonnet 5.5 (1 $), sous le seuil de compaction.
+        let usage = json!({ "output_tokens": 100_010, "iterations": [
             { "type": "message", "model": "claude-opus-5-5", "input_tokens": 1_000,
               "output_tokens": 10, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0 },
             { "type": "fallback_message", "model": "claude-sonnet-5-5", "input_tokens": 0,
-              "output_tokens": 1_000_000, "cache_creation_input_tokens": 0,
+              "output_tokens": 100_000, "cache_creation_input_tokens": 0,
               "cache_read_input_tokens": 0 }
         ] });
         let mock = MockHttpClient::new();
@@ -229,7 +237,7 @@ mod tests {
         send(&mut agent, "Bonjour").await.expect("tour terminé");
 
         // Assert
-        assert_eq!(monthly_spend(&store), MicroUsd::from_micros(10_004_200));
+        assert_eq!(monthly_spend(&store), MicroUsd::from_micros(1_004_200));
     }
 
     #[tokio::test]

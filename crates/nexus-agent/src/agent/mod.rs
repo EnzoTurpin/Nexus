@@ -17,12 +17,17 @@ use crate::events::{TurnEvent, TurnOutcome};
 use crate::settings::TurnSettings;
 use crate::store::SharedStore;
 use crate::tools::registry::ToolRegistry;
+use compact::needs_compaction;
+use turn::TurnState;
 
 #[cfg(test)]
 mod audit_tests;
 mod call_audit;
 #[cfg(test)]
 mod cancel_tests;
+mod compact;
+#[cfg(test)]
+mod compact_tests;
 mod outcome;
 mod repair;
 mod series;
@@ -124,7 +129,15 @@ impl Agent {
         let now = self.clock.now();
         check_budget(&self.store, now, settings.monthly_budget, events).await?;
         let conversation = self.append_user_turn(text, now, settings).await?;
-        self.run_turn(conversation, settings, events, cancel).await
+        let mut state = TurnState::default();
+        let outcome = self
+            .run_turn(conversation, settings, &mut state, events, cancel)
+            .await?;
+        if needs_compaction(outcome, &state) {
+            self.compact_after_turn(conversation, settings, events, cancel)
+                .await;
+        }
+        Ok(outcome)
     }
 }
 

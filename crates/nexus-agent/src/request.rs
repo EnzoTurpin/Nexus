@@ -1,11 +1,11 @@
 //! Requête envoyée à l'API pour un tour (ADR-0004, ADR-0005, ADR-0011).
 
 use anthropic::types::beta::messages::{
-    BetaCacheControl, BetaFallbacksParam, BetaOutputConfig, BetaThinkingBlockBinding,
-    BetaThinkingConfigAdaptive, BetaThinkingConfigParam, BetaThinkingPrefixMismatchBehavior,
-    BetaToolUnion, MessageCreateParams, MessageCreateSystem,
+    BetaCacheControl, BetaFallbacksParam, BetaMessageParam, BetaOutputConfig,
+    BetaThinkingBlockBinding, BetaThinkingConfigAdaptive, BetaThinkingConfigParam,
+    BetaThinkingPrefixMismatchBehavior, BetaToolUnion, MessageCreateParams, MessageCreateSystem,
 };
-use nexus_storage::RequestContext;
+use nexus_storage::{Configuration, RequestContext, StoredMessage};
 
 use crate::betas::betas;
 use crate::error::AgentError;
@@ -14,21 +14,33 @@ use crate::model::{EFFORT, MAX_TOKENS, MODEL};
 
 /// Requête qui envoie la conversation `context` à Claude.
 pub(crate) fn build_request(context: &RequestContext) -> Result<MessageCreateParams, AgentError> {
-    let messages = context
-        .messages
+    let messages = decode_all(&context.messages)?;
+    // Si Opus 5.5 refuse, l'API choisit elle-même le modèle de repli (ADR-0005).
+    Ok(base_request(messages, &context.configuration)?.fallbacks(BetaFallbacksParam::Default))
+}
+
+/// Messages enregistrés, relus dans l'ordre.
+pub(crate) fn decode_all(messages: &[StoredMessage]) -> Result<Vec<BetaMessageParam>, AgentError> {
+    messages
         .iter()
         .map(|message| decode(&message.body))
-        .collect::<Result<Vec<_>, _>>()?;
-    let system: MessageCreateSystem = serde_json::from_str(&context.configuration.system)
-        .map_err(|_| AgentError::CorruptHistory)?;
-    let tools: Vec<BetaToolUnion> = serde_json::from_str(&context.configuration.tools)
-        .map_err(|_| AgentError::CorruptHistory)?;
+        .collect()
+}
+
+/// Requête commune aux réponses et aux compactions : même modèle, même prompt système, mêmes
+/// outils et même réflexion, comme l'exige la compaction (ADR-0011).
+pub(crate) fn base_request(
+    messages: Vec<BetaMessageParam>,
+    configuration: &Configuration,
+) -> Result<MessageCreateParams, AgentError> {
+    let system: MessageCreateSystem =
+        serde_json::from_str(&configuration.system).map_err(|_| AgentError::CorruptHistory)?;
+    let tools: Vec<BetaToolUnion> =
+        serde_json::from_str(&configuration.tools).map_err(|_| AgentError::CorruptHistory)?;
     let params = MessageCreateParams::new(MODEL, messages, MAX_TOKENS)
         .system(system)
         .thinking(thinking())
         .output_config(BetaOutputConfig::new().effort(EFFORT))
-        // Si Opus 5.5 refuse, l'API choisit elle-même le modèle de repli (ADR-0005).
-        .fallbacks(BetaFallbacksParam::Default)
         // Cache automatique de 5 minutes sur tout le préfixe de la conversation.
         .cache_control(BetaCacheControl::ephemeral())
         .betas(betas());

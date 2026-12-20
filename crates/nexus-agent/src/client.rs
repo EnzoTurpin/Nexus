@@ -278,7 +278,10 @@ mod tests {
             .map(str::to_owned);
         assert_eq!(
             header.as_deref(),
-            Some("server-side-fallback-2026-07-01,thinking-binding-controls-2026-08-01")
+            Some(
+                "server-side-fallback-2026-07-01,thinking-binding-controls-2026-08-01,\
+                 compact-2026-09-04"
+            )
         );
     }
 
