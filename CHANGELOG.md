@@ -28,12 +28,19 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   et oublier des souvenirs dans la mémoire à long terme du profil. Chaque appel suit la politique
   de sécurité, demande une confirmation quand elle est exigée et est consigné dans le journal
   d'audit. Un tour compte au plus 10 séries d'appels d'outil, et le budget est revérifié avant
-  chaque requête. Les conversations ouvertes avant cette version n'ont pas d'outils.
+  chaque requête.
+- Compaction des longues conversations, pas encore reliée à l'interface : au-delà de 200 000
+  jetons, Claude résume la conversation après sa réponse et garde les deux derniers échanges mot
+  pour mot. Après une mise à jour de NEXUS ou de ses outils, la conversation ouverte est résumée
+  puis continue avec la nouvelle configuration : les conversations ouvertes avant la version
+  précédente reçoivent ainsi leurs outils. Chaque résumé est compté dans le budget.
 - Règles du cœur, pas encore reliées à l'interface : décision d'exécuter, de confirmer ou de
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
 
 ### Fixed
+- Le journal indique l'emplacement et la raison de chaque bloc de réflexion que l'API écarte, et
+  plus seulement leur nombre.
 - Un message envoyé après une réponse interrompue n'est plus refusé par l'API : la fin de
   l'historique est réparée avant chaque tour.
 - Un historique illisible n'empêche plus d'écrire : la conversation est archivée et le message

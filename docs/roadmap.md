@@ -38,7 +38,7 @@ produit l'installateur NSIS.
    - 3b : registre d'outils, politique de sécurité et confirmation, journal d'audit, outils
      mémoire, effort bas pendant tout le tour ([ADR-0005](adr/0005-modele-et-effort.md)) ;
    - 3c : compaction des longues conversations et changement de configuration
-     ([ADR-0011](adr/0011-conversation-continue-et-compaction.md)).
+     ([ADR-0011](adr/0011-conversation-continue-et-compaction.md)), livrée le 2026-12-20.
 4. `src-tauri` : commandes de profil, d'envoi de message, de confirmation, d'annulation et de clé
    d'API ; arrêt d'urgence sur un raccourci global.
 5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages.
@@ -76,6 +76,13 @@ Points reportés par la revue de l'étape 3b :
   ceux du tour interrompu ;
 - pas de plafond pour les modifications et les oublis de souvenir par message : chacun reste
   confirmé, décidé le 2026-12-18.
+
+Points reportés par l'étape 3c :
+
+- étape 4 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
+  « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ;
+- étape 4 : l'arrêt d'urgence interrompt aussi une compaction en cours ; elle est retentée au
+  tour suivant.
 
 ## Phases 2 à 5
 
