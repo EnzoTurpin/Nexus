@@ -15,7 +15,7 @@ use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
-use crate::tools::{PreparedCall, ToolContext};
+use crate::tools::{PreparedCall, ToolContext, ToolError};
 
 const UNKNOWN_TOOL: &str = "Cet outil n'existe pas. Utilise seulement les outils proposés.";
 
@@ -156,15 +156,37 @@ impl Agent {
                     |store| prepared.execute(store, now),
                 )
             })
-            .await?;
+            .await;
+        self.settle_execution(audit, user_response, call, executed, state)
+            .await
+    }
+
+    /// Rend le résultat de l'appel. Si le stockage a annulé la transaction, l'action n'a rien
+    /// laissé, son entrée d'audit non plus : l'échec est consigné à part, sans quoi la réparation
+    /// du tour suivant noterait l'appel « non exécuté ».
+    pub(super) async fn settle_execution(
+        &self,
+        audit: CallAudit,
+        user_response: Option<UserResponse>,
+        call: &BetaToolUseBlock,
+        executed: Result<Result<String, ToolError>, AgentError>,
+        state: &mut TurnState,
+    ) -> Result<CallAnswer, AgentError> {
         let result = match executed {
-            Ok(text) => {
+            Ok(Ok(text)) => {
                 state.record_execution(audit.tool);
                 call.result(text)
             }
-            Err(error) => {
+            Ok(Err(error)) => {
                 tracing::warn!(tool = audit.tool, %error, "échec d'un outil");
                 call.error_result(error.message_for_model())
+            }
+            Err(error) => {
+                let entry = audit.entry(&call.id, user_response, ActionOutcome::Failed);
+                if let Err(audit_error) = self.record_action(entry).await {
+                    tracing::warn!(tool = audit.tool, %audit_error, "échec non consigné");
+                }
+                return Err(error);
             }
         };
         Ok(CallAnswer::Answered(result))
