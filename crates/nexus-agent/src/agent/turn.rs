@@ -41,6 +41,15 @@ impl TurnState {
         self.executed.get(tool).copied().unwrap_or_default()
     }
 
+    /// État d'un tour dont la dernière réponse avait un contexte de `tokens` jetons.
+    #[cfg(test)]
+    pub(super) fn with_context_tokens(tokens: u64) -> Self {
+        Self {
+            last_context_tokens: tokens,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn record_execution(&mut self, tool: &'static str) {
         *self.executed.entry(tool).or_default() += 1;
     }

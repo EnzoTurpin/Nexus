@@ -217,7 +217,10 @@ fn should_send_french_instructions_when_building_compaction() {
     let json = compaction_json(&context, 3);
 
     // Assert
-    assert_eq!(json["compaction"]["type"], "summarize");
+    let instructions = json["compaction"]["instructions"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(instructions.starts_with("Résume en français"));
 }
 
 #[test]
@@ -295,4 +298,30 @@ fn should_return_none_when_reply_stopped_without_summary() {
 
     // Assert
     assert!(compaction.is_none());
+}
+
+#[test]
+fn should_keep_two_turns_after_previous_summary_when_compacting_again() {
+    // Arrange
+    let mut entries = vec![(None, json!([{ "type": "compaction", "content": "résumé" }]))];
+    entries.extend(turns(3));
+    let context = context_of(&entries);
+
+    // Act
+    let cut = cut_point(&context.messages, 2);
+
+    // Assert
+    assert_eq!(cut, keep_from(&context, 4));
+}
+
+#[test]
+fn should_fail_when_nothing_would_be_summarized() {
+    // Arrange
+    let context = context_of(&turns(1));
+
+    // Act
+    let result = build_compaction_request(&context, 0);
+
+    // Assert
+    assert!(result.is_err());
 }

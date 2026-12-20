@@ -3,7 +3,7 @@
 
 use anthropic::types::beta::messages::MessageCreateParams;
 use nexus_storage::{ConversationId, NewCompaction, Seq};
-use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio_util::sync::CancellationToken;
 
 use super::Agent;
@@ -91,7 +91,9 @@ impl Agent {
         let now = self.clock.now();
         check_budget(&self.store, now, settings.monthly_budget, events).await?;
         emit(events, TurnEvent::Compacting);
-        match self.client.stream(params, cancel, events).await? {
+        // Le texte éventuel d'une réponse de compaction n'est pas une réponse à afficher.
+        let (silent, _ignored) = unbounded_channel();
+        match self.client.stream(params, cancel, &silent).await? {
             StreamOutcome::Completed(message) => {
                 self.save_reply_usage(&message).await?;
                 let found = summary(&message, first_kept)?;

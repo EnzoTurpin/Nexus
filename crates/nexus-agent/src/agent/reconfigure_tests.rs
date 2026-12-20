@@ -7,11 +7,19 @@ use anthropic::transport::mock::MockHttpClient;
 use anthropic::types::beta::messages::BetaMessageParam;
 use nexus_storage::{Configuration, ProfileStore};
 
-use super::test_helpers::{send, sent_json, sent_messages};
+use nexus_core::MicroUsd;
+use tokio::sync::mpsc::unbounded_channel;
+use tokio_util::sync::CancellationToken;
+
+use super::test_helpers::{send, sent_json, sent_messages, stored_roles};
+use crate::compaction::summary;
 use crate::date_message::date_message;
+use crate::error::AgentError;
 use crate::events::TurnOutcome;
 use crate::history::encode;
-use crate::test_support::{compaction_reply, mock_agent, now, reply};
+use crate::test_support::{
+    compaction_reply, mock_agent, now, reply, settings, settings_with_budget,
+};
 
 const OLD_SYSTEM: &str = "Ancienne consigne";
 
@@ -132,4 +140,75 @@ async fn should_retry_reconfiguration_when_previous_attempt_failed() {
     // Assert
     assert_eq!(sent_json(&mock, 2)["compaction"]["type"], "summarize");
     assert_ne!(sent_json(&mock, 3)["system"], OLD_SYSTEM);
+}
+
+/// Ouvre une conversation sous une ancienne configuration, réduite à un résumé complet.
+fn summarized_old_conversation(store: &Mutex<ProfileStore>) {
+    old_conversation(store, 0);
+    let mut store = store.lock().expect("verrou libre");
+    let conversation = store
+        .current_conversation()
+        .expect("conversation lue")
+        .expect("conversation ouverte");
+    let summary = summary(&compaction_reply("Résumé"), None)
+        .expect("résumé lu")
+        .expect("résumé présent");
+    store
+        .append_compaction(conversation, &summary, now())
+        .expect("résumé ajouté");
+}
+
+#[tokio::test]
+async fn should_change_configuration_without_summary_request_when_context_is_only_a_summary() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(reply("Bonjour", "end_turn"));
+    let (mut agent, store) = mock_agent(&mock);
+    summarized_old_conversation(&store);
+
+    // Act
+    send(&mut agent, "Salut").await.expect("tour mené");
+
+    // Assert
+    assert_eq!(mock.requests().len(), 1);
+    assert_ne!(sent_json(&mock, 0)["system"], OLD_SYSTEM);
+}
+
+#[tokio::test]
+async fn should_not_store_message_when_cancelled_during_reconfiguration() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let (mut agent, store) = mock_agent(&mock);
+    old_conversation(&store, 1);
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    let (sender, _receiver) = unbounded_channel();
+
+    // Act
+    let outcome = agent
+        .send("Tu es là ?", &settings(), &sender, &cancel)
+        .await;
+
+    // Assert
+    assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
+    assert_eq!(stored_roles(&store).len(), 3);
+}
+
+#[tokio::test]
+async fn should_stop_turn_when_summary_exhausts_budget() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(compaction_reply("Résumé"));
+    let (mut agent, store) = mock_agent(&mock);
+    old_conversation(&store, 1);
+    let (sender, _receiver) = unbounded_channel();
+    let budget = settings_with_budget(MicroUsd::from_micros(500_000));
+
+    // Act
+    let outcome = agent
+        .send("Tu es là ?", &budget, &sender, &CancellationToken::new())
+        .await;
+
+    // Assert
+    assert!(matches!(outcome, Err(AgentError::BudgetExhausted)));
 }

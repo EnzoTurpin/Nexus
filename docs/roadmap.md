@@ -82,7 +82,13 @@ Points reportés par l'étape 3c :
 - étape 4 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
   « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ;
 - étape 4 : l'arrêt d'urgence interrompt aussi une compaction en cours ; elle est retentée au
-  tour suivant.
+  tour suivant ;
+- étape 4 : si plusieurs agents partagent un jour la même base, la compaction vérifie que la
+  conversation n'a pas avancé depuis la lecture du contexte résumé ;
+- étape 4 : un tour relit la conversation trois à quatre fois ; un contexte lu une seule fois
+  suffirait ;
+- phase 2 : la coupure de la compaction reconnaît aussi les appels d'outils serveur
+  (`server_tool_use`, `mcp_tool_use`) s'ils arrivent.
 
 ## Phases 2 à 5
 

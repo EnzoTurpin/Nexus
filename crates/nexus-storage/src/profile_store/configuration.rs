@@ -29,8 +29,10 @@ impl ProfileStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         ensure_open(&transaction, conversation)?;
         let next = next_seq(&transaction, conversation)?;
-        let after_full_compaction = last_compaction(&transaction, conversation)?
-            .is_some_and(|(seq, first_kept)| seq == first_kept && seq.checked_add(1) == Some(next));
+        let after_full_compaction =
+            last_compaction(&transaction, conversation)?.is_some_and(|last| {
+                last.seq == last.first_kept && last.seq.checked_add(1) == Some(next)
+            });
         let already_changed = transaction
             .query_row(
                 "SELECT 1 FROM configurations WHERE conversation_id = ?1 AND starts_at_seq = ?2",

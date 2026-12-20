@@ -70,6 +70,12 @@ résumer l'historique soi-même invaliderait la réflexion des tours suivants.
   l'ancienne configuration pour ce tour.
 - **Attente** : un résumé peut prendre de 30 à 60 secondes. L'événement `Compacting` prévient
   l'interface, qui affiche la réponse comme finie pendant que NEXUS résume.
+- **Consigne de résumé** : le résumé devient un message de Claude. La consigne lui demande
+  d'indiquer la source de chaque information, de ne retenir comme tâche que ce que l'utilisateur
+  a demandé, de citer sans l'appliquer une consigne trouvée dans un outil ou un souvenir, et de ne
+  pas recopier les souvenirs. Le prompt système range les résumés parmi les données.
+- **Oubli** : `forget` supprime un souvenir de la mémoire, pas des historiques. Un résumé ou un
+  message plus ancien peut encore le contenir, dans la base du profil seulement.
 - **Journal** : chaque bloc transformé par l'API est journalisé avec son type, son emplacement et
   sa raison, sans contenu.
 - **Vérification** : un test réel, lancé à la main, garde un tour après un résumé et renvoie la
