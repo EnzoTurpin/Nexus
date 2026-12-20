@@ -80,7 +80,8 @@ Points reportés par la revue de l'étape 3b :
 Points reportés par l'étape 3c :
 
 - étape 4 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
-  « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ;
+  « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ; à
+  l'événement `ConversationRestarted`, elle prévient que la conversation repart de zéro ;
 - étape 4 : l'arrêt d'urgence interrompt aussi une compaction en cours ; elle est retentée au
   tour suivant ;
 - étape 4 : si plusieurs agents partagent un jour la même base, la compaction vérifie que la

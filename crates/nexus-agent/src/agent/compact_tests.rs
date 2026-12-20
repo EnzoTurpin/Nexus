@@ -17,12 +17,17 @@ use crate::test_support::{compaction_reply, mock_agent, reply, settings, setting
 
 /// Réponse finale dont le contexte dépasse le seuil de compaction.
 fn long_reply() -> BetaMessage {
+    reply_with_context(250_000)
+}
+
+/// Réponse finale dont le contexte fait `input_tokens` jetons d'entrée.
+fn reply_with_context(input_tokens: u64) -> BetaMessage {
     serde_json::from_value(json!({
         "id": "msg_long", "type": "message", "role": "assistant",
         "model": "claude-opus-5-5",
         "content": [{ "type": "text", "text": "Voilà." }],
         "stop_reason": "end_turn", "stop_sequence": null,
-        "usage": { "input_tokens": 250_000, "output_tokens": 100 }
+        "usage": { "input_tokens": input_tokens, "output_tokens": 100 }
     }))
     .expect("message valide")
 }
@@ -230,7 +235,11 @@ fn should_compact_when_turn_stopped_on_tool_limit_over_threshold() {
     let state = TurnState::with_context_tokens(COMPACT_AT_INPUT_TOKENS);
 
     // Act
-    let needed = needs_compaction(TurnOutcome::ToolLimitReached, &state);
+    let needed = needs_compaction(
+        TurnOutcome::ToolLimitReached,
+        &state,
+        COMPACT_AT_INPUT_TOKENS,
+    );
 
     // Assert
     assert!(needed);
@@ -242,7 +251,7 @@ fn should_compact_when_reply_truncated_over_threshold() {
     let state = TurnState::with_context_tokens(COMPACT_AT_INPUT_TOKENS);
 
     // Act
-    let needed = needs_compaction(TurnOutcome::Truncated, &state);
+    let needed = needs_compaction(TurnOutcome::Truncated, &state, COMPACT_AT_INPUT_TOKENS);
 
     // Assert
     assert!(needed);
@@ -254,7 +263,7 @@ fn should_not_compact_when_turn_cancelled() {
     let state = TurnState::with_context_tokens(COMPACT_AT_INPUT_TOKENS);
 
     // Act
-    let needed = needs_compaction(TurnOutcome::Cancelled, &state);
+    let needed = needs_compaction(TurnOutcome::Cancelled, &state, COMPACT_AT_INPUT_TOKENS);
 
     // Assert
     assert!(!needed);
@@ -266,7 +275,7 @@ fn should_not_compact_when_conversation_refused() {
     let state = TurnState::with_context_tokens(COMPACT_AT_INPUT_TOKENS);
 
     // Act
-    let needed = needs_compaction(TurnOutcome::Refused, &state);
+    let needed = needs_compaction(TurnOutcome::Refused, &state, COMPACT_AT_INPUT_TOKENS);
 
     // Assert
     assert!(!needed);
@@ -289,4 +298,86 @@ async fn should_skip_compaction_when_budget_exhausted_by_turn() {
     // Assert
     assert!(matches!(outcome, Ok(TurnOutcome::Completed)));
     assert_eq!(mock.requests().len(), 1);
+}
+
+#[tokio::test]
+async fn should_wait_for_growth_when_compaction_failed() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(reply_with_context(250_000));
+    mock.push_api_error(500, ErrorType::Api, "panne");
+    mock.push_message_stream(reply_with_context(260_000));
+    let (mut agent, _store) = mock_agent(&mock);
+    send(&mut agent, "Bonjour").await.expect("premier tour");
+
+    // Act
+    send(&mut agent, "Et ensuite ?").await.expect("second tour");
+
+    // Assert
+    assert_eq!(mock.requests().len(), 3);
+}
+
+#[tokio::test]
+async fn should_retry_compaction_when_context_grew_after_failure() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(reply_with_context(250_000));
+    mock.push_api_error(500, ErrorType::Api, "panne");
+    mock.push_message_stream(reply_with_context(300_000));
+    mock.push_message_stream(compaction_reply("Résumé"));
+    let (mut agent, _store) = mock_agent(&mock);
+    send(&mut agent, "Bonjour").await.expect("premier tour");
+
+    // Act
+    send(&mut agent, "Et ensuite ?").await.expect("second tour");
+
+    // Assert
+    assert_eq!(sent_json(&mock, 3)["compaction"]["type"], "summarize");
+}
+
+/// Trois tours dont chaque compaction échoue, sur un contexte qui grossit assez entre deux.
+async fn three_failed_compactions(
+    mock: &MockHttpClient,
+    agent: &mut super::Agent,
+) -> Vec<TurnEvent> {
+    let (sender, mut receiver) = unbounded_channel();
+    for tokens in [250_000, 300_000, 350_000] {
+        mock.push_message_stream(reply_with_context(tokens));
+        mock.push_api_error(500, ErrorType::Api, "panne");
+        agent
+            .send("Bonjour", &settings(), &sender, &CancellationToken::new())
+            .await
+            .expect("tour mené");
+    }
+    std::iter::from_fn(|| receiver.try_recv().ok()).collect()
+}
+
+#[tokio::test]
+async fn should_warn_interface_when_conversation_restarted_after_three_failures() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let (mut agent, _store) = mock_agent(&mock);
+
+    // Act
+    let events = three_failed_compactions(&mock, &mut agent).await;
+
+    // Assert
+    assert_eq!(events.last(), Some(&TurnEvent::ConversationRestarted));
+}
+
+#[tokio::test]
+async fn should_start_fresh_conversation_when_compaction_failed_three_times() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let (mut agent, _store) = mock_agent(&mock);
+    three_failed_compactions(&mock, &mut agent).await;
+    mock.push_message_stream(reply("Salut", "end_turn"));
+
+    // Act
+    send(&mut agent, "Et ensuite ?")
+        .await
+        .expect("tour suivant");
+
+    // Assert
+    assert_eq!(sent_messages(&mock, 6).len(), 2);
 }

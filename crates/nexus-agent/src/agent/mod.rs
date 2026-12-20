@@ -10,6 +10,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::budget::check_budget;
 use crate::client::ModelClient;
+use crate::compaction::COMPACT_AT_INPUT_TOKENS;
 use crate::configuration::current_configuration;
 use crate::confirmation::Confirmer;
 use crate::error::AgentError;
@@ -18,6 +19,7 @@ use crate::settings::TurnSettings;
 use crate::store::SharedStore;
 use crate::tools::registry::ToolRegistry;
 use compact::needs_compaction;
+use retry::Retry;
 use turn::TurnState;
 
 #[cfg(test)]
@@ -33,6 +35,7 @@ mod reconfigure;
 #[cfg(test)]
 mod reconfigure_tests;
 mod repair;
+mod retry;
 mod series;
 #[cfg(test)]
 mod test_helpers;
@@ -52,6 +55,8 @@ pub struct Agent {
     clock: Arc<dyn Clock>,
     tools: ToolRegistry,
     confirmer: Arc<dyn Confirmer>,
+    compaction_retry: Retry,
+    reconfigure_retry: Retry,
 }
 
 impl Agent {
@@ -89,6 +94,8 @@ impl Agent {
             clock,
             tools,
             confirmer,
+            compaction_retry: Retry::default(),
+            reconfigure_retry: Retry::default(),
         }
     }
 
@@ -144,8 +151,12 @@ impl Agent {
         let outcome = self
             .run_turn(conversation, settings, &mut state, events, cancel)
             .await?;
-        if needs_compaction(outcome, &state) {
-            self.compact_after_turn(conversation, settings, events, cancel)
+        let threshold = self
+            .compaction_retry
+            .threshold(conversation, COMPACT_AT_INPUT_TOKENS);
+        if needs_compaction(outcome, &state, threshold) {
+            let tokens = state.last_context_tokens();
+            self.compact_after_turn(conversation, tokens, settings, events, cancel)
                 .await;
         }
         Ok(outcome)

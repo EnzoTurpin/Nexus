@@ -7,6 +7,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
 use super::Agent;
+use super::retry::AfterFailure;
 use crate::budget::check_budget;
 use crate::compaction::build_compaction_request;
 use crate::configuration::current_configuration;
@@ -26,10 +27,11 @@ fn only_summaries(context: &RequestContext) -> bool {
 impl Agent {
     /// Applique la configuration courante à la conversation, si elle a changé, et rend la
     /// conversation où continuer, ou `None` si l'utilisateur interrompt le résumé. Une
-    /// conversation encore vide est remplacée ; une autre est résumée d'abord. Un échec du résumé est journalisé : le tour garde l'ancienne
-    /// configuration et le changement est retenté au tour suivant.
+    /// conversation encore vide est remplacée ; une autre est résumée d'abord. Un échec du
+    /// résumé est journalisé : le tour garde l'ancienne configuration et le changement est
+    /// retenté au tour suivant, jusqu'à trois fois avant d'archiver la conversation.
     pub(super) async fn reconfigure(
-        &self,
+        &mut self,
         conversation: ConversationId,
         settings: &TurnSettings,
         events: &UnboundedSender<TurnEvent>,
@@ -63,17 +65,11 @@ impl Agent {
             events,
             cancel,
         );
-        match attempt.await {
-            Ok(true) => tracing::info!("configuration de la conversation mise à jour"),
-            Ok(false) if cancel.is_cancelled() => {
-                tracing::info!("changement de configuration interrompu par l'utilisateur");
-                return Ok(None);
-            }
-            Ok(false) => tracing::warn!("changement de configuration reporté au prochain tour"),
-            Err(error) => {
-                tracing::warn!(%error, "changement de configuration reporté au prochain tour");
-            }
-        }
+        let attempt = attempt.await;
+        let settled = self.settle_reconfiguration(conversation, attempt, events, cancel);
+        let Some(conversation) = settled.await? else {
+            return Ok(None);
+        };
         // Le résumé a pu épuiser le budget : il est revérifié avant la requête du tour.
         check_budget(
             &self.store,
@@ -83,6 +79,38 @@ impl Agent {
         )
         .await?;
         Ok(Some(conversation))
+    }
+
+    /// Suite d'un essai de changement de configuration : la conversation où continuer, ou `None`
+    /// si l'utilisateur l'a interrompu.
+    async fn settle_reconfiguration(
+        &mut self,
+        conversation: ConversationId,
+        attempt: Result<bool, AgentError>,
+        events: &UnboundedSender<TurnEvent>,
+        cancel: &CancellationToken,
+    ) -> Result<Option<ConversationId>, AgentError> {
+        match attempt {
+            Ok(true) => {
+                tracing::info!("configuration de la conversation mise à jour");
+                self.reconfigure_retry.record_success();
+                return Ok(Some(conversation));
+            }
+            Ok(false) if cancel.is_cancelled() => {
+                tracing::info!("changement de configuration interrompu par l'utilisateur");
+                return Ok(None);
+            }
+            Err(AgentError::BudgetExhausted) => return Err(AgentError::BudgetExhausted),
+            Ok(false) => tracing::warn!("changement de configuration sans résumé"),
+            Err(error) => tracing::warn!(%error, "changement de configuration échoué"),
+        }
+        match self.reconfigure_retry.record_failure(conversation, 0) {
+            AfterFailure::RetryLater => Ok(Some(conversation)),
+            AfterFailure::GiveUp => self
+                .restart_conversation(conversation, events)
+                .await
+                .map(Some),
+        }
     }
 
     /// Change la configuration d'une conversation réduite à un résumé complet : rien de plus à

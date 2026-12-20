@@ -212,3 +212,28 @@ async fn should_stop_turn_when_summary_exhausts_budget() {
     // Assert
     assert!(matches!(outcome, Err(AgentError::BudgetExhausted)));
 }
+
+#[tokio::test]
+async fn should_restart_with_new_configuration_when_reconfiguration_failed_three_times() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    for _ in 0..3 {
+        mock.push_api_error(500, ErrorType::Api, "panne");
+        mock.push_message_stream(reply("Re-bonjour", "end_turn"));
+    }
+    let (mut agent, store) = mock_agent(&mock);
+    old_conversation(&store, 1);
+    for _ in 0..2 {
+        send(&mut agent, "Tu es là ?").await.expect("tour mené");
+    }
+
+    // Act
+    send(&mut agent, "Toujours là ?")
+        .await
+        .expect("troisième tour");
+
+    // Assert
+    let request = sent_json(&mock, 5);
+    assert_ne!(request["system"], OLD_SYSTEM);
+    assert_eq!(request["messages"].as_array().map(Vec::len), Some(2));
+}

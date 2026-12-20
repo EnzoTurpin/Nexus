@@ -33,7 +33,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   jetons, Claude résume la conversation après sa réponse et garde les deux derniers échanges mot
   pour mot. Après une mise à jour de NEXUS ou de ses outils, la conversation ouverte est résumée
   puis continue avec la nouvelle configuration : les conversations ouvertes avant la version
-  précédente reçoivent ainsi leurs outils. Chaque résumé est compté dans le budget.
+  précédente reçoivent ainsi leurs outils. Chaque résumé est compté dans le budget. Après un
+  résumé échoué, NEXUS attend que la conversation ait grossi avant de réessayer ; après trois
+  échecs de suite, elle est archivée et la suite repart d'une conversation neuve.
 - Règles du cœur, pas encore reliées à l'interface : décision d'exécuter, de confirmer ou de
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
