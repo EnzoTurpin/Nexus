@@ -47,6 +47,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Clé d'API rangée dans le Gestionnaire d'identifiants Windows, commune aux profils : la première
   se saisit sans profil, la changer ensuite demande un profil déverrouillé et son PIN.
 
+- Arrêt d'urgence sur Ctrl+Alt+Échap, où que soit le focus, et dans le menu de l'icône de
+  notification : il annule le tour en cours, ses confirmations et une compaction en cours.
+
 ### Changed
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
   d'outil suivant, même au milieu d'une réponse, et non plus au message suivant. Une capacité

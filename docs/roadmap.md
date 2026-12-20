@@ -45,7 +45,8 @@ produit l'installateur NSIS.
      dont la transaction est annulée ;
    - 4b : crate `nexus-session` (session du profil actif, courtier de confirmation, clé d'API
      dans le Gestionnaire d'identifiants Windows) et commandes Tauri du contrat IPC ;
-   - 4c : arrêt d'urgence sur un raccourci global et dans le menu de l'icône.
+   - 4c : arrêt d'urgence sur un raccourci global et dans le menu de l'icône ; étape 4
+     livrée le 2026-12-20.
 5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
@@ -94,6 +95,21 @@ Points reportés par la revue de l'étape 4a :
 - fait en 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte
   dans `src/i18n/fr.ts`.
 
+Points reportés par l'étape 4c :
+
+- étape 5 : l'interface écoute l'événement `emergency-stop`, ce qui demande la permission
+  `core:event:allow-listen` dans `capabilities/default.json` ; elle prévient si le raccourci est
+  indisponible (`emergency_shortcut_status`) ;
+- étape 5 : n'accorder que `core:event:allow-listen` et `allow-unlisten`, jamais
+  `core:event:default` ni `global-shortcut:*` (un test de `src-tauri` le vérifie) ; prévenir au
+  démarrage quand le raccourci est pris, et retenter son enregistrement au déverrouillage ;
+- avant les outils qui agissent sur le PC (phase 2) : un arrêt d'urgence bloque aussi les tours
+  suivants jusqu'à une action de l'utilisateur, et il n'attend plus le verrou de session pendant
+  un changement de profil ;
+- adaptateur clavier (`nexus-windows`) : refuser d'injecter Ctrl+Alt+Échap ; vérifier que le
+  raccourci répond quand une fenêtre administrateur a le focus ;
+- le raccourci n'est pas configurable : Ctrl+Alt+Échap, ou le menu de l'icône s'il est pris.
+
 Points reportés par l'étape 4b :
 
 - étape 5 : l'interface affiche l'historique de la conversation au déverrouillage (commande à
@@ -111,8 +127,8 @@ Points reportés par l'étape 3c :
 - étape 5 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
   « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ; à
   l'événement `ConversationRestarted`, elle prévient que la conversation repart de zéro ;
-- étape 4c : l'arrêt d'urgence interrompt aussi une compaction en cours ; l'agent le gère déjà
-  (la compaction annulée est retentée au tour suivant), il reste à le relier au raccourci ;
+- fait en 4c : l'arrêt d'urgence interrompt aussi une compaction en cours (la compaction annulée
+  est retentée au tour suivant) ;
 - sans objet tant qu'un seul agent écrit dans une base (instance unique, un seul profil actif) :
   si plusieurs agents la partagent un jour, la compaction vérifie que la conversation n'a pas
   avancé depuis la lecture du contexte résumé ;
