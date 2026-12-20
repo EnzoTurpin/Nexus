@@ -1,0 +1,75 @@
+# ADR-0014 : Session du profil et contrat IPC
+
+**Date** : 2026-12-20  
+**Statut** : Accepté
+
+## Contexte
+
+L'agent (`nexus-agent`) et le stockage (`nexus-storage`) existent, mais l'interface ne peut pas
+encore s'en servir : `src-tauri` n'expose que la version de l'application. Il faut décider où vit
+l'état de l'application (profil actif, tour en cours, confirmations en attente, clé d'API), comment
+l'interface parle au cœur Rust, et qui a le droit de faire quoi au premier lancement.
+
+`src-tauri` est exclu du seuil de couverture (CLAUDE.md) : la logique sensible ne doit pas y vivre.
+
+## Décision
+
+### Un crate `nexus-session`, sans dépendance à Tauri
+
+- Il porte l'état de l'application et toute la logique des commandes : profils, PIN, réglages,
+  tours, confirmations, clé d'API, et les types échangés avec l'interface (DTO `serde`, codes
+  d'erreur). Il est couvert à 80 % comme les autres crates métier.
+- `src-tauri` ne garde que la liaison : une commande d'une ligne par opération, le canal de
+  streaming, le raccourci global et le menu de l'icône.
+- Un seul profil est actif à la fois ([ADR-0007](0007-profils.md)). La session garde son stockage,
+  ses réglages (un canal `watch` que l'agent relit avant chaque requête) et son agent, créé au
+  premier envoi pour qu'une clé absente n'empêche pas d'ouvrir le profil.
+- Verrouiller ou changer de profil annule le tour en cours, attend sa fin, puis détruit la session.
+  L'agent d'une session détruite ne permet plus rien.
+- Les commandes sont toutes `async` : le hachage du PIN et le Gestionnaire d'identifiants passent
+  par `spawn_blocking`, pour ne jamais figer l'interface.
+
+### Streaming et confirmations
+
+- Un tour envoie ses événements par un `tauri::ipc::Channel`, propre à l'appel : texte, alerte de
+  budget, appel d'outil, demande et fermeture de confirmation, compaction, redémarrage de
+  conversation. Aucun événement global, sauf `emergency-stop`, sans contenu.
+- Chaque demande de confirmation porte un identifiant à usage unique (compteur de la session) et
+  expire en refus au bout de 2 minutes. Une réponse à un identifiant inconnu, expiré ou déjà
+  utilisé est refusée. L'expiration est consignée « refusée » dans le journal d'audit
+  ([ADR-0009](0009-politique-de-securite.md)).
+- Un seul tour à la fois : un envoi pendant un tour est refusé (`TURN_IN_PROGRESS`). L'annulation
+  et la réponse à une confirmation ne passent pas par le verrou du tour.
+
+### Erreurs
+
+- Une commande rend un code d'erreur stable (`PIN_REJECTED`, `BUDGET_EXHAUSTED`…), jamais le texte
+  d'une erreur interne. Le message affiché vient de `src/i18n/fr.ts`.
+- L'erreur complète est journalisée côté Rust, sans contenu. Une erreur du Gestionnaire
+  d'identifiants n'est jamais affichée ni journalisée telle quelle : elle peut citer le secret.
+
+### Droits au premier lancement et ensuite
+
+- Tout le monde peut créer un profil, avec ou sans PIN : la famille se fait confiance (décision du
+  2026-12-20).
+- Le PIN du profil actif est redemandé pour changer ses réglages, son PIN, la clé d'API, et pour
+  réinitialiser le PIN de l'autre profil. Un profil sans PIN n'a rien à redemander.
+- On ne réinitialise jamais son propre PIN. Le profil réinitialisé voit la trace à son prochain
+  déverrouillage ([ADR-0013](0013-registre-des-profils.md)).
+- La clé d'API est commune aux profils ([ADR-0008](0008-secrets.md)). Tant qu'aucune clé n'est
+  enregistrée, elle se saisit sans profil, dès le premier lancement. Une fois enregistrée, la
+  changer ou la supprimer demande un profil déverrouillé et son PIN.
+
+## Conséquences
+
+- Nouveau crate `nexus-session`. Nouvelles dépendances : `keyring-core` et
+  `windows-native-keyring-store` (prévues par l'ADR-0008), la fonctionnalité `serde` de `secrecy`,
+  et `serde`, `tokio`, `tokio-util` dans `nexus-session` et `src-tauri`.
+- Le contrat IPC est figé par des tests : instantané JSON de chaque type, concordance des noms de
+  commandes avec `src/constants/IPC_COMMANDS.ts`, et aucune réponse ne contient la clé.
+- Quelqu'un qui a accès à la session Windows peut créer un profil sans PIN, puis réinitialiser le
+  PIN de l'autre profil. C'est accepté ; la trace laissée au profil réinitialisé le rend visible.
+- Une clé enregistrée au premier lancement l'est sans contrôle : n'importe qui à ce moment-là peut
+  choisir le compte de facturation. Il ne pourra plus la changer sans PIN ensuite.
+- La charge JSON d'une commande qui porte le PIN ou la clé n'est pas effacée de la mémoire : limite
+  connue de l'IPC de Tauri.

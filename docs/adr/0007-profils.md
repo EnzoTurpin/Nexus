@@ -35,3 +35,11 @@ mégarde, sans viser à résister à quelqu'un qui fouille les fichiers ([ADR-00
 - Un PIN oublié ne fait rien perdre.
 - Une confidentialité stricte exigerait un nouvel ADR : chiffrement SQLCipher avec une clé tirée du
   PIN (PIN obligatoire, données perdues avec lui), ou comptes Windows séparés.
+
+## Amendement du 2026-12-20
+
+Précisé par l'[ADR-0014](0014-session-et-contrat-ipc.md) :
+
+- Tout le monde peut créer un profil, avec ou sans PIN, y compris quand un profil existe déjà.
+- Le PIN du profil actif est redemandé pour changer ses réglages, son PIN ou la clé d'API, et pour
+  réinitialiser le PIN de l'autre profil. On ne réinitialise jamais son propre PIN.

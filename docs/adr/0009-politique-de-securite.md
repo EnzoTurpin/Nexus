@@ -75,3 +75,9 @@ Outils de l'agent (étape 3b), après les revues de code et de sécurité :
   plusieurs étapes (phase 5) pourront regrouper leurs confirmations en une seule validation du plan,
   à décider dans un ADR de cette phase.
 - L'audit permet de retracer ce que NEXUS a fait, et pour quel profil.
+
+## Amendement du 2026-12-20
+
+Précisé par l'[ADR-0014](0014-session-et-contrat-ipc.md) : une demande de confirmation sans réponse
+expire au bout de 2 minutes et vaut refus ; elle est consignée « refusée ». Une réponse ne vaut
+que pour sa demande : chaque demande porte un identifiant à usage unique.
