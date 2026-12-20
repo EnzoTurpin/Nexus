@@ -154,6 +154,91 @@ mod tests {
         serde_json::to_value(IpcError::from(error)).expect("erreur sérialisée")
     }
 
+    /// Tous les codes ; le `match` ne compile plus si un code est ajouté sans être listé ici.
+    const ALL_CODES: [IpcErrorCode; 29] = [
+        IpcErrorCode::NoActiveProfile,
+        IpcErrorCode::TurnInProgress,
+        IpcErrorCode::EmptyMessage,
+        IpcErrorCode::MessageTooLong,
+        IpcErrorCode::PinRejected,
+        IpcErrorCode::PinLocked,
+        IpcErrorCode::InvalidPinFormat,
+        IpcErrorCode::CannotResetOwnPin,
+        IpcErrorCode::InvalidProfileId,
+        IpcErrorCode::InvalidDisplayName,
+        IpcErrorCode::UnknownCapability,
+        IpcErrorCode::UnknownAutonomy,
+        IpcErrorCode::ProfileNotFound,
+        IpcErrorCode::ProfileAlreadyExists,
+        IpcErrorCode::DataTooNew,
+        IpcErrorCode::ApiKeyMissing,
+        IpcErrorCode::InvalidApiKeyFormat,
+        IpcErrorCode::ConfirmationUnknown,
+        IpcErrorCode::BudgetExhausted,
+        IpcErrorCode::InvalidApiKey,
+        IpcErrorCode::CreditExhausted,
+        IpcErrorCode::RateLimited,
+        IpcErrorCode::Overloaded,
+        IpcErrorCode::Network,
+        IpcErrorCode::Timeout,
+        IpcErrorCode::ApiError,
+        IpcErrorCode::KeyringUnavailable,
+        IpcErrorCode::Storage,
+        IpcErrorCode::Internal,
+    ];
+
+    const fn listed(code: IpcErrorCode) -> bool {
+        match code {
+            IpcErrorCode::NoActiveProfile
+            | IpcErrorCode::TurnInProgress
+            | IpcErrorCode::EmptyMessage
+            | IpcErrorCode::MessageTooLong
+            | IpcErrorCode::PinRejected
+            | IpcErrorCode::PinLocked
+            | IpcErrorCode::InvalidPinFormat
+            | IpcErrorCode::CannotResetOwnPin
+            | IpcErrorCode::InvalidProfileId
+            | IpcErrorCode::InvalidDisplayName
+            | IpcErrorCode::UnknownCapability
+            | IpcErrorCode::UnknownAutonomy
+            | IpcErrorCode::ProfileNotFound
+            | IpcErrorCode::ProfileAlreadyExists
+            | IpcErrorCode::DataTooNew
+            | IpcErrorCode::ApiKeyMissing
+            | IpcErrorCode::InvalidApiKeyFormat
+            | IpcErrorCode::ConfirmationUnknown
+            | IpcErrorCode::BudgetExhausted
+            | IpcErrorCode::InvalidApiKey
+            | IpcErrorCode::CreditExhausted
+            | IpcErrorCode::RateLimited
+            | IpcErrorCode::Overloaded
+            | IpcErrorCode::Network
+            | IpcErrorCode::Timeout
+            | IpcErrorCode::ApiError
+            | IpcErrorCode::KeyringUnavailable
+            | IpcErrorCode::Storage
+            | IpcErrorCode::Internal => true,
+        }
+    }
+
+    #[test]
+    fn should_translate_every_code_when_interface_shows_error() {
+        // Arrange
+        let translations = include_str!("../../../../src/i18n/fr.ts");
+
+        // Act
+        let missing: Vec<String> = ALL_CODES
+            .iter()
+            .filter(|code| listed(**code))
+            .map(|code| serde_json::to_value(code).expect("code sérialisé"))
+            .filter_map(|code| code.as_str().map(|code| format!("ipc.error.{code}")))
+            .filter(|key| !translations.contains(&format!("\"{key}\"")))
+            .collect();
+
+        // Assert
+        assert!(missing.is_empty(), "textes absents de fr.ts : {missing:?}");
+    }
+
     #[test]
     fn should_send_code_only_when_business_error() {
         // Arrange
