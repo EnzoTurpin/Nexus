@@ -7,15 +7,17 @@ toute action sensible. Deux profils indépendants, Melvyn et Maman, partagent la
 Windows. Le raisonnement passe par l'API Claude ; la voix est traitée en local. L'application est
 écrite en Rust avec Tauri 2, l'interface en React et TypeScript.
 
-Le projet en est à la phase 0 (fondations) : fenêtre, icône de notification et journaux. Le cerveau
-arrive en phase 1, voir la [feuille de route](docs/roadmap.md).
+Le projet est en phase 1 (le cerveau). Le cœur est prêt : profils protégés par PIN, agent Claude
+avec mémoire, budget mensuel et confirmations, clé d'API dans le Gestionnaire d'identifiants
+Windows, arrêt d'urgence. Les écrans qui s'en servent (choix du profil, chat, réglages) arrivent à
+l'étape 5, voir la [feuille de route](docs/roadmap.md).
 
 ## Prérequis
 
 - Windows 11 x64, avec WebView2 (présent par défaut).
 - [rustup](https://rustup.rs) : la version de Rust (1.100.1) est fixée par `rust-toolchain.toml`.
 - Visual Studio Build Tools 2022, charge de travail « Développement Desktop en C++ ».
-- Node.js 24 ou plus récent, avec npm.
+- Node.js 24.15 ou plus récent, avec npm.
 - Outils de vérification : `cargo install cargo-deny cargo-llvm-cov --locked`.
 
 Le **Contrôle intelligent des applications** de Windows (Sécurité Windows > Contrôle des
@@ -57,7 +59,16 @@ documente.
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `RUST_LOG` | `warn,nexus=info` | Filtre des journaux, syntaxe `tracing`, lu en développement seulement : la version installée l'ignore. Une valeur vide est ignorée ; une valeur invalide est signalée dans le journal et remplacée par le défaut. |
-| `ANTHROPIC_API_KEY` | aucun | À partir de la phase 1, en développement seulement. En usage normal, la clé est lue dans le Gestionnaire d'identifiants Windows. |
+| `ANTHROPIC_API_KEY` | aucun | En développement seulement, quand aucune clé n'est enregistrée. En usage normal, la clé est lue dans le Gestionnaire d'identifiants Windows (service `NEXUS`). |
+
+## Arrêt d'urgence
+
+**Ctrl+Alt+Échap**, où que soit le focus, ou l'élément « Arrêt d'urgence » du menu de l'icône de
+notification : NEXUS annule le tour en cours, ses demandes de confirmation et une compaction en
+cours. Si une autre application a déjà pris le raccourci, le journal le signale et le menu
+n'annonce plus que « Arrêt d'urgence », qui reste disponible.
+
+## Journaux
 
 Les journaux sont écrits dans `%LOCALAPPDATA%\local.nexus.assistant\logs\`, un fichier par jour,
 conservés 14 jours.
@@ -68,10 +79,13 @@ conservés 14 jours.
 .
 ├── crates/
 │   ├── nexus-core/     règles métier sans entrée-sortie : profils, politique, budget, PIN
-│   └── nexus-storage/  stockage SQLite : registre des profils, une base par profil
-├── src-tauri/        application de bureau : fenêtre, zone de notification, journaux, commandes IPC
+│   ├── nexus-storage/  stockage SQLite : registre des profils, une base par profil
+│   ├── nexus-agent/    agent Claude : conversation, outils, mémoire, budget, compaction
+│   └── nexus-session/  session du profil actif, confirmations, clé d'API, contrat IPC
+├── src-tauri/        application de bureau : fenêtre, zone de notification, arrêt d'urgence,
+│                     journaux, commandes IPC
 ├── src/              interface React
-│   ├── constants/    noms des commandes IPC
+│   ├── constants/    noms des commandes et des événements IPC
 │   ├── hooks/        état React
 │   ├── i18n/         textes de l'interface, en français
 │   ├── services/     ipcService.ts, seul point d'appel au cœur Rust
@@ -83,8 +97,8 @@ conservés 14 jours.
 └── .github/          CI, modèles d'issues et de pull requests, Dependabot
 ```
 
-Les autres crates (`nexus-storage`, `nexus-agent`, `nexus-windows`, `nexus-voice`) arrivent avec
-leur phase ([ADR-0001](docs/adr/0001-workspace-tauri-react.md)).
+Les autres crates (`nexus-windows`, `nexus-voice`) arrivent avec leur phase
+([ADR-0001](docs/adr/0001-workspace-tauri-react.md)).
 
 ## Contribuer
 
