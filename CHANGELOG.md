@@ -42,9 +42,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 
 ### Changed
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
-  d'outil suivant, même au milieu d'une réponse, et non plus au message suivant.
-- La demande de confirmation d'un outil sépare l'action (« Oublier un souvenir ») du texte
-  concerné, pour que l'interface les affiche distinctement.
+  d'outil suivant, même au milieu d'une réponse, et non plus au message suivant. Une capacité
+  retirée pendant une demande de confirmation l'emporte sur l'approbation.
+- La demande de confirmation d'un outil sépare l'action, donnée par une clé que l'interface
+  traduit, du texte concerné.
 
 ### Fixed
 - Un outil dont la transaction est annulée par le stockage (disque plein) est consigné « échoué »

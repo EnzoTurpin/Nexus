@@ -78,7 +78,7 @@ impl PreparedCall for Remembering {
     ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>> {
         Box::pin(async move {
             Ok(ConfirmationText {
-                action: "Retenir un souvenir",
+                action: "tools.memory.remember",
                 detail: self.content.clone(),
             })
         })
@@ -137,7 +137,7 @@ mod tests {
         let summary = call.summary(&context).await;
 
         // Assert
-        assert_eq!(summary.expect("résumé").action, "Retenir un souvenir");
+        assert_eq!(summary.expect("résumé").action, "tools.memory.remember");
     }
 
     #[tokio::test]

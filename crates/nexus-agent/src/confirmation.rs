@@ -18,11 +18,12 @@ pub trait Confirmer: Send + Sync {
     fn confirm<'a>(&'a self, request: &'a ConfirmationRequest) -> ConfirmFuture<'a>;
 }
 
-/// Ce qu'un appel montre à l'utilisateur avant de s'exécuter : l'interface affiche l'action
-/// en titre et le détail en dessous.
+/// Ce qu'un appel montre à l'utilisateur avant de s'exécuter : l'interface traduit l'action
+/// en titre et affiche le détail en dessous.
 #[derive(Clone, PartialEq, Eq)]
 pub struct ConfirmationText {
-    /// Action, fixe pour un outil : « Retenir un souvenir ».
+    /// Clé i18n de l'action, fixe pour un outil (`tools.memory.remember`) : le texte affiché
+    /// vient des fichiers de traduction de l'interface.
     pub action: &'static str,
     /// Données concernées, citées telles quelles.
     pub detail: String,
@@ -80,7 +81,7 @@ mod tests {
             capability: Capability::Memory,
             risk: RiskLevel::Sensitive,
             text: ConfirmationText {
-                action: "Oublier un souvenir",
+                action: "tools.memory.forget",
                 detail: "Code du portail : 1234".to_owned(),
             },
         };
@@ -90,6 +91,6 @@ mod tests {
 
         // Assert
         assert!(!printed.contains("1234"));
-        assert!(printed.contains("Oublier un souvenir"));
+        assert!(printed.contains("tools.memory.forget"));
     }
 }

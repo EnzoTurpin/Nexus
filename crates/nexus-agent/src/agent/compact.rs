@@ -90,7 +90,7 @@ impl Agent {
                 store.open_conversation(&configuration, now)
             })
             .await?;
-        tracing::warn!("trois résumés échoués : conversation archivée et remplacée");
+        tracing::warn!("conversation non résumable : archivée et remplacée");
         emit(
             events,
             TurnEvent::ConversationRestarted(RestartReason::CompactionFailed),

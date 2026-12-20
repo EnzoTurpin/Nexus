@@ -82,7 +82,7 @@ impl PreparedCall for Updating {
                 .await
                 .map_err(agent_error)?;
             let text = ConfirmationText {
-                action: "Modifier un souvenir",
+                action: "tools.memory.update",
                 detail: format!("{} → {}", memory.content, self.content),
             };
             self.shown = Some(memory.content);

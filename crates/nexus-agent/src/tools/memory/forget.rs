@@ -80,7 +80,7 @@ impl PreparedCall for Forgetting {
                 .await
                 .map_err(agent_error)?;
             let text = ConfirmationText {
-                action: "Oublier un souvenir",
+                action: "tools.memory.forget",
                 detail: memory.content.clone(),
             };
             self.shown = Some(memory.content);

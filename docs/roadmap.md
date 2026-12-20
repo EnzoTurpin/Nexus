@@ -82,6 +82,13 @@ Points reportés par la revue de l'étape 3b :
 - pas de plafond pour les modifications et les oublis de souvenir par message : chacun reste
   confirmé, décidé le 2026-12-18.
 
+Points reportés par la revue de l'étape 4a :
+
+- étape 4b : la session détruit l'agent avec elle (verrouillage, changement de profil) ; sinon
+  l'agent garderait les derniers réglages reçus sans le savoir ;
+- étape 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte
+  dans `src/i18n/fr.ts`.
+
 Points reportés par l'étape 3c :
 
 - étape 5 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
