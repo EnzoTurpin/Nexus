@@ -115,6 +115,37 @@ impl Agent {
         }
     }
 
+    /// Agent branché sur le faux serveur `mock` du SDK, avec les outils standard, sans nouvelle
+    /// tentative ni attente : pour les tests des crates qui pilotent l'agent.
+    ///
+    /// # Errors
+    ///
+    /// [`AgentError::DuplicateTool`] si le registre standard est incohérent.
+    #[cfg(feature = "test-util")]
+    pub fn with_mock(
+        mock: &anthropic::transport::mock::MockHttpClient,
+        store: Arc<Mutex<ProfileStore>>,
+        clock: Arc<dyn Clock>,
+        confirmer: Arc<dyn Confirmer>,
+        settings: watch::Receiver<TurnSettings>,
+    ) -> Result<Self, AgentError> {
+        let client = anthropic::Client::builder()
+            .api_key("test-key")
+            .http_client(mock.clone())
+            .async_sleep(anthropic::transport::mock::InstantSleep::new())
+            .max_retries(0)
+            .build()
+            .map_err(|_| AgentError::InvalidApiKey)?;
+        Ok(Self::with_client(
+            ModelClient::from_client(client),
+            store,
+            clock,
+            ToolRegistry::standard()?,
+            confirmer,
+            settings,
+        ))
+    }
+
     /// Archive la conversation ouverte, s'il y en a une, et en ouvre une nouvelle.
     ///
     /// # Errors

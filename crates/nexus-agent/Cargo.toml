@@ -6,6 +6,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# Agent branché sur le faux serveur du SDK, pour les tests des crates qui l'utilisent.
+test-util = ["anthropic/test-util"]
+
 [dependencies]
 anthropic.workspace = true
 jiff.workspace = true
