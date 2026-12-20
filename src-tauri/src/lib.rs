@@ -7,6 +7,7 @@ mod tray;
 mod window;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use nexus_core::SystemClock;
 use nexus_session::{AppCore, KeyVault};
@@ -79,12 +80,19 @@ fn open_core(app: &App) -> Result<AppCore, Box<dyn std::error::Error>> {
     Ok(core)
 }
 
-/// Annule le tour en cours à la fermeture : son coût estimé est enregistré (ADR-0004).
+/// Délai laissé au tour annulé pour enregistrer son coût estimé avant la sortie.
+const EXIT_GRACE: Duration = Duration::from_secs(5);
+
+/// Verrouille le profil à la fermeture : le tour en cours est annulé puis attendu, pour que son
+/// coût estimé soit enregistré (ADR-0004), dans la limite de [`EXIT_GRACE`].
 fn stop_turn<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) {
     let Some(core) = handle.try_state::<AppCore>() else {
         return;
     };
-    if let Err(error) = tauri::async_runtime::block_on(core.cancel_turn()) {
-        tracing::warn!(%error, "tour non annulé à la fermeture");
+    let closing = tokio::time::timeout(EXIT_GRACE, core.lock_profile());
+    match tauri::async_runtime::block_on(closing) {
+        Ok(Ok(())) => {}
+        Ok(Err(error)) => tracing::warn!(%error, "profil non verrouillé à la fermeture"),
+        Err(_elapsed) => tracing::warn!("tour toujours en cours à la fermeture"),
     }
 }
