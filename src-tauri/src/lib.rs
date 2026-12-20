@@ -1,6 +1,7 @@
 //! Application de bureau NEXUS : fenêtre principale, icône de notification et journaux.
 
 mod commands;
+mod emergency;
 mod labels;
 mod logging;
 mod tray;
@@ -29,7 +30,8 @@ pub fn run() -> tauri::Result<()> {
             let guard = logging::init(app.handle())?;
             app.manage(guard);
             app.manage(open_core(app)?);
-            tray::install(app.handle())?;
+            let shortcut = emergency::install(app.handle());
+            tray::install(app.handle(), shortcut)?;
             tracing::info!(version = %app.package_info().version, "NEXUS a démarré");
             Ok(())
         })
@@ -53,6 +55,7 @@ pub fn run() -> tauri::Result<()> {
             commands::api_key::api_key_status,
             commands::api_key::set_api_key,
             commands::api_key::delete_api_key,
+            emergency::emergency_shortcut_status,
         ])
         .build(tauri::generate_context!())?;
 
