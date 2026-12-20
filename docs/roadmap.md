@@ -52,15 +52,15 @@ Points reportés par l'audit de sécurité de l'étape 2 :
 
 - étape 4 : le filtre des journaux garde `anthropic::http::body=off`, cible du SDK qui journalise
   les prompts au niveau `trace` ;
-- étape 4 : les commandes de réglages et de réinitialisation du PIN affichent la trace des
-  réinitialisations au propriétaire ;
+- fait en 4b : les réglages et le déverrouillage montrent au profil les réinitialisations de
+  son PIN ;
 - étape 5 : au choix du PIN, l'interface déconseille de reprendre le code d'une carte ou d'un
   téléphone.
 
 Points reportés par la revue de l'étape 3b :
 
 - fait en 4a : les réglages du profil sont relus avant chaque requête et chaque appel d'outil ;
-- fait en 4a : la demande de confirmation sépare l'action et le détail ; étape 4b : elle porte un
+- fait en 4a : la demande de confirmation sépare l'action et le détail ; fait en 4b : elle porte un
   identifiant à usage unique et expire en refus au bout de 2 minutes ;
 - étape 5 : écran des souvenirs, qui montre d'où vient chacun ;
 - phase 2 : retenir un souvenir après avoir lu un contenu extérieur demande toujours
@@ -84,15 +84,22 @@ Points reportés par la revue de l'étape 3b :
 
 Points reportés par la revue de l'étape 4a :
 
-- étape 4b : la session garde l'émetteur des réglages tant que l'agent existe ; s'il disparaît,
+- fait en 4b : la session garde l'émetteur des réglages tant que l'agent existe ; s'il disparaît,
   l'agent ne permet plus rien (aucune capacité, budget nul) ;
 - prochaine version du schéma : index unique sur l'identifiant d'appel du journal d'audit, et
   raison du « non exécuté » (capacité retirée après l'approbation, refus, limite) ;
 - avant les outils qui agissent hors de la base (fichiers, clavier, souris) : distinguer un échec
   du stockage avant l'action (« non exécuté ») d'un échec après (« échoué »), et dire dans
   `PreparedCall::execute` que seuls les effets sur la base sont annulés ;
-- étape 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte
+- fait en 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte
   dans `src/i18n/fr.ts`.
+
+Points reportés par l'étape 4b :
+
+- étape 5 : l'interface affiche l'historique de la conversation au déverrouillage (commande à
+  ajouter) ;
+- limite connue : la charge JSON d'une commande qui porte le PIN ou la clé n'est pas effacée de
+  la mémoire ([ADR-0014](adr/0014-session-et-contrat-ipc.md)).
 
 Points reportés par l'étape 3c :
 

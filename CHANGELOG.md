@@ -40,6 +40,13 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   refuser une action selon son risque, l'autonomie du profil et ses capacités consenties ; profils
   et leur identifiant ; verrouillage après des erreurs de PIN ; budget mensuel par profil.
 
+- Session du profil actif et contrat IPC, pas encore reliés à des écrans : 17 commandes pour
+  les profils, le PIN, les réglages, l'envoi d'un message en continu, l'annulation, les
+  confirmations et la clé d'API. Le PIN est redemandé pour les réglages, la clé et la
+  réinitialisation du PIN de l'autre profil ; on ne réinitialise jamais son propre PIN.
+- Clé d'API rangée dans le Gestionnaire d'identifiants Windows, commune aux profils : la première
+  se saisit sans profil, la changer ensuite demande un profil déverrouillé et son PIN.
+
 ### Changed
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
   d'outil suivant, même au milieu d'une réponse, et non plus au message suivant. Une capacité
@@ -67,6 +74,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   action confirmée sans réponse de l'utilisateur.
 
 ### Security
+- Une demande de confirmation porte un identifiant à usage unique et vaut refus sans réponse
+  au bout de 2 minutes. Aucune commande ne renvoie la clé d'API, et l'interface ne reçoit
+  qu'un code d'erreur, jamais le texte d'une erreur interne.
 - Une capacité retirée pendant une demande de confirmation l'emporte sur l'approbation, et un
   agent dont la session est fermée ne permet plus aucune action.
 - Un appel d'outil arrêté juste après son approbation, ou interrompu par une erreur du stockage,
