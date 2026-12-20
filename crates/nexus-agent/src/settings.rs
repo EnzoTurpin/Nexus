@@ -14,6 +14,19 @@ pub struct TurnSettings {
     pub capabilities: CapabilitySet,
 }
 
+impl TurnSettings {
+    /// Réglages qui ne permettent rien : aucune capacité, un budget nul. L'agent les applique
+    /// quand la session qui lui donnait les réglages est fermée.
+    #[must_use]
+    pub const fn closed() -> Self {
+        Self {
+            monthly_budget: Some(MicroUsd::from_micros(0)),
+            autonomy: Autonomy::Cautious,
+            capabilities: CapabilitySet::empty(),
+        }
+    }
+}
+
 impl From<&Profile> for TurnSettings {
     fn from(profile: &Profile) -> Self {
         Self {

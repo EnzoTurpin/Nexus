@@ -59,6 +59,9 @@ pub struct Agent {
     tools: ToolRegistry,
     confirmer: Arc<dyn Confirmer>,
     settings: watch::Receiver<TurnSettings>,
+    /// Émetteur gardé en vie par les tests, à la place de la session.
+    #[cfg(test)]
+    settings_sender: Option<watch::Sender<TurnSettings>>,
     compaction_retry: Retry,
     reconfigure_retry: Retry,
 }
@@ -67,7 +70,8 @@ impl Agent {
     /// Agent qui parle à l'API avec `api_key`, enregistre tout dans `store` et demande à
     /// `confirmer` d'autoriser les actions qui l'exigent. `settings` porte les réglages du profil :
     /// l'agent les relit avant chaque requête et chaque appel d'outil, si bien qu'un budget baissé
-    /// ou une capacité retirée s'applique au milieu d'un tour.
+    /// ou une capacité retirée s'applique au milieu d'un tour. La session garde l'émetteur tant
+    /// que l'agent existe : sans lui, l'agent ne permet plus rien.
     ///
     /// # Errors
     ///
@@ -104,6 +108,8 @@ impl Agent {
             tools,
             confirmer,
             settings,
+            #[cfg(test)]
+            settings_sender: None,
             compaction_retry: Retry::default(),
             reconfigure_retry: Retry::default(),
         }
@@ -171,15 +177,22 @@ impl Agent {
         Ok(outcome)
     }
 
-    /// Réglages du profil à cet instant : la session peut les changer pendant un tour.
+    /// Réglages du profil à cet instant : la session peut les changer pendant un tour. Une
+    /// session fermée ne permet plus rien : le tour s'arrête à la vérification suivante.
     fn settings(&self) -> TurnSettings {
+        if self.settings.has_changed().is_err() {
+            tracing::warn!("session fermée : réglages du profil retirés");
+            return TurnSettings::closed();
+        }
         *self.settings.borrow()
     }
 
     /// Remplace les réglages relus par l'agent, comme le ferait la session.
     #[cfg(test)]
     pub(crate) fn use_settings(&mut self, settings: TurnSettings) {
-        self.settings = watch::channel(settings).1;
+        let (sender, receiver) = watch::channel(settings);
+        self.settings = receiver;
+        self.settings_sender = Some(sender);
     }
 }
 

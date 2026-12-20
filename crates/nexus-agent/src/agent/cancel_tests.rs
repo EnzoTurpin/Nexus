@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{Autonomy, Decision, MicroUsd};
-use nexus_storage::{ActionOutcome, Role};
+use nexus_storage::{ActionOutcome, Role, UserResponse};
 use serde_json::{Value, json};
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
@@ -13,6 +13,7 @@ use super::test_helpers::{
     CancellingConfirmer, approving, audit_records, calling, remember_call, send_with, sent_json,
     stored_roles, tool_agent,
 };
+use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::settings::TurnSettings;
 use crate::test_support::{reply, settings, settings_with_budget};
@@ -166,4 +167,42 @@ async fn should_answer_remaining_calls_with_emergency_message_when_stopped() {
         .collect();
     let emergency = json!("Arrêt d'urgence : cet appel n'a pas été exécuté.");
     assert_eq!(results, [&emergency, &emergency]);
+}
+
+/// Confirmateur qui approuve et déclenche l'arrêt d'urgence dans le même geste.
+struct ApprovingThenStopping(CancellationToken);
+
+impl Confirmer for ApprovingThenStopping {
+    fn confirm<'a>(&'a self, _request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
+        // L'arrêt arrive pendant que la réponse est rendue, pas avant la question.
+        Box::pin(async move {
+            self.0.cancel();
+            ConfirmationAnswer::Approved
+        })
+    }
+}
+
+#[tokio::test]
+async fn should_audit_approval_once_when_stopped_right_after_approving() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(remember_call("Maman aime le thé"));
+    let cancel = CancellationToken::new();
+    let confirmer = Arc::new(ApprovingThenStopping(cancel.clone()));
+    let (mut agent, store) = tool_agent(&mock, confirmer);
+    let (sender, _receiver) = unbounded_channel();
+
+    // Act
+    let outcome = agent.send("Retiens ça", &sender, &cancel).await;
+
+    // Assert
+    assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
+    let audited: Vec<_> = audit_records(&store)
+        .iter()
+        .map(|record| (record.user_response, record.outcome))
+        .collect();
+    assert_eq!(
+        audited,
+        [(Some(UserResponse::Approved), ActionOutcome::Cancelled)]
+    );
 }

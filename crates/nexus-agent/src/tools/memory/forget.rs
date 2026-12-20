@@ -82,6 +82,7 @@ impl PreparedCall for Forgetting {
             let text = ConfirmationText {
                 action: "tools.memory.forget",
                 detail: memory.content.clone(),
+                replaced: None,
             };
             self.shown = Some(memory.content);
             Ok(text)

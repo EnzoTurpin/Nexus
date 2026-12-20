@@ -29,7 +29,7 @@ pub(super) enum Skip {
 }
 
 impl Skip {
-    const fn message(self) -> &'static str {
+    pub(super) const fn message(self) -> &'static str {
         match self {
             Self::ToolLimit => {
                 "Limite d'appels d'outil atteinte pour ce message : cet appel n'a pas été \

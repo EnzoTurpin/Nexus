@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Agent;
 use super::call_audit::CallAudit;
+use super::series::Stop;
 use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
@@ -29,8 +30,14 @@ const REJECTED: &str =
 pub(super) enum CallAnswer {
     /// Résultat à renvoyer à Claude.
     Answered(BetaToolResultBlockParam),
-    /// L'arrêt d'urgence a interrompu l'attente de la confirmation.
+    /// L'arrêt d'urgence a interrompu l'attente de la confirmation : l'appel reste à consigner.
     Cancelled,
+    /// L'appel est déjà consigné, mais la série s'arrête après lui : arrêt d'urgence juste
+    /// après l'approbation, ou erreur système pendant l'exécution.
+    Halted {
+        result: BetaToolResultBlockParam,
+        stop: Stop,
+    },
 }
 
 /// Résultat d'erreur d'un appel refusé par la politique : il nomme la capacité et dit comment
@@ -84,7 +91,7 @@ impl Agent {
         }
         // L'arrêt d'urgence a pu suivre de près l'approbation : il l'emporte.
         if cancel.is_cancelled() {
-            return Ok(CallAnswer::Cancelled);
+            return self.cancelled_call(&audit, user_response, call).await;
         }
         emit(events, TurnEvent::ToolCall(audit.tool));
         self.execute_call(audit, user_response, call, prepared, state)
@@ -140,6 +147,26 @@ impl Agent {
             // La série consigne l'annulation, avec les appels restants.
             None => Ok(ControlFlow::Break(CallAnswer::Cancelled)),
         }
+    }
+
+    /// Appel arrêté avant son exécution. Une approbation déjà donnée est consignée ici, avec
+    /// l'annulation ; sans elle, la série consigne l'appel avec les autres appels restants.
+    async fn cancelled_call(
+        &self,
+        audit: &CallAudit,
+        user_response: Option<UserResponse>,
+        call: &BetaToolUseBlock,
+    ) -> Result<CallAnswer, AgentError> {
+        if user_response.is_none() {
+            return Ok(CallAnswer::Cancelled);
+        }
+        let entry = audit.entry(&call.id, user_response, ActionOutcome::Cancelled);
+        self.record_action(entry).await?;
+        let result = call.error_result(Stop::Emergency.skip().message());
+        Ok(CallAnswer::Halted {
+            result,
+            stop: Stop::Emergency,
+        })
     }
 
     /// Vrai si les réglages, relus maintenant, refusent l'outil de `audit`.
@@ -200,7 +227,9 @@ impl Agent {
                 if let Err(audit_error) = self.record_action(entry).await {
                     tracing::warn!(tool = audit.tool, %audit_error, "échec non consigné");
                 }
-                return Err(error);
+                let stop = Stop::System(error);
+                let result = call.error_result(stop.skip().message());
+                return Ok(CallAnswer::Halted { result, stop });
             }
         };
         Ok(CallAnswer::Answered(result))

@@ -25,7 +25,7 @@ pub(super) enum Stop {
 
 impl Stop {
     /// Raison donnée aux appels que l'arrêt laisse sans exécution.
-    const fn skip(&self) -> Skip {
+    pub(super) const fn skip(&self) -> Skip {
         match self {
             Self::Emergency => Skip::EmergencyStop,
             Self::System(_) => Skip::SystemError,
@@ -90,6 +90,10 @@ impl Agent {
             match self.answer_call(call, state, events, cancel).await {
                 Ok(CallAnswer::Answered(result)) => answers.results.push(result),
                 Ok(CallAnswer::Cancelled) => stop = Some(Stop::Emergency),
+                Ok(CallAnswer::Halted { result, stop: halt }) => {
+                    answers.results.push(result);
+                    stop = Some(halt);
+                }
                 Err(error) => stop = Some(Stop::System(error)),
             }
             if stop.is_some() {
