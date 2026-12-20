@@ -21,6 +21,7 @@ tauri = { version = "2.13.1", features = ["tray-icon"] }
 nexus-core.workspace = true
 nexus-session.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
+tokio = { workspace = true, features = ["time"] }
 tauri-plugin-single-instance.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

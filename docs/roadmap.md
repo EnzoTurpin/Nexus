@@ -99,7 +99,12 @@ Points reportés par l'étape 4b :
 - étape 5 : l'interface affiche l'historique de la conversation au déverrouillage (commande à
   ajouter) ;
 - limite connue : la charge JSON d'une commande qui porte le PIN ou la clé n'est pas effacée de
-  la mémoire ([ADR-0014](adr/0014-session-et-contrat-ipc.md)).
+  la mémoire ([ADR-0014](adr/0014-session-et-contrat-ipc.md)) ;
+- avant une deuxième fenêtre : manifeste des commandes (`AppManifest` dans `build.rs`) et
+  permissions `allow-<commande>` par fenêtre dans `capabilities/`, pour qu'une surcouche ne
+  puisse pas appeler `set_api_key` ni `reset_pin` ;
+- en développement seulement : `api_key_status` ne voit pas la clé lue dans `ANTHROPIC_API_KEY`,
+  donc une clé peut alors s'enregistrer sans PIN.
 
 Points reportés par l'étape 3c :
 
