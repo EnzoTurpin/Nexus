@@ -46,3 +46,31 @@ résumer l'historique soi-même invaliderait la réflexion des tours suivants.
   (compacter, garder un tour, vérifier que `input_transformations` est vide) devient un test
   d'intégration, lancé à la main car il appelle l'API.
 - Dépend de deux bêtas, qui peuvent changer : le module unique des bêtas en garde l'inventaire.
+
+## Amendement du 2026-12-20 : mise en œuvre (étape 3c)
+
+- **Mesure** : la taille du contexte est celle de la dernière réponse du tour, entrée, cache
+  (lu et écrit) et sortie compris. Au-delà de 200 000 jetons, la conversation est résumée juste
+  après le tour, une fois la réponse enregistrée, que le tour se soit fini normalement, sur une
+  réponse coupée ou sur la limite d'appels d'outil.
+- **Coupure** : deux tours sont gardés tels quels. Un tour commence par le message de
+  l'utilisateur suivi de celui de la date, et le message résumé juste avant doit être une réponse
+  de Claude sans appel d'outil, comme l'exige l'API. Quand ce n'est pas le cas, NEXUS garde un
+  seul tour, sinon résume tout.
+- **Pas de repli de modèle** pour la requête de compaction, par dérogation à
+  l'[ADR-0005](0005-modele-et-effort.md) : un résumé écrit par un autre modèle rendrait illisible
+  la réflexion des tours gardés. Si Opus 5.5 refuse, il n'y a pas de résumé.
+- **Échecs** : sans résumé (refus, erreur, arrêt d'urgence), rien n'est écrit, l'erreur est
+  journalisée et la compaction est retentée au tour suivant. Son coût est enregistré même sans
+  résumé ; un budget épuisé la reporte.
+- **Changement de configuration** : détecté au début du tour suivant, en comparant la
+  configuration de la conversation à celle de NEXUS. La conversation est résumée en entier avec
+  l'ancienne configuration, puis le résumé et la nouvelle configuration sont enregistrés dans une
+  même transaction. Une conversation encore vide est archivée et remplacée. Un échec garde
+  l'ancienne configuration pour ce tour.
+- **Attente** : un résumé peut prendre de 30 à 60 secondes. L'événement `Compacting` prévient
+  l'interface, qui affiche la réponse comme finie pendant que NEXUS résume.
+- **Journal** : chaque bloc transformé par l'API est journalisé avec son type, son emplacement et
+  sa raison, sans contenu.
+- **Vérification** : un test réel, lancé à la main, garde un tour après un résumé et renvoie la
+  conversation avec une vérification de la réflexion qui échoue au lieu d'écarter un bloc.

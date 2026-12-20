@@ -42,3 +42,8 @@ L'effort reste `low` pour toutes les requêtes d'un tour, appels d'outil compris
 La règle sera réévaluée avec les outils de la phase 2 (fichiers, contrôle du PC), mesures à
 l'appui. Un tour compte au plus 10 séries d'appels d'outil ; au-delà, les appels reçoivent un
 résultat d'erreur et le tour s'arrête sans réponse finale.
+
+## Renvoi du 2026-12-20
+
+La requête de compaction n'utilise pas le repli de modèle : voir l'amendement du 2026-12-20 de
+l'[ADR-0011](0011-conversation-continue-et-compaction.md).
