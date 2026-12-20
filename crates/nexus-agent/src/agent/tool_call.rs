@@ -76,13 +76,11 @@ impl Agent {
         };
         let mut user_response = None;
         if audit.decision == Decision::Confirm {
-            let asked = self
-                .confirm_call(&audit, call, prepared.as_mut(), cancel)
-                .await?;
-            if let ControlFlow::Break(answer) = asked {
-                return Ok(answer);
+            let asked = self.confirm_call(&audit, call, prepared.as_mut(), cancel);
+            match asked.await? {
+                ControlFlow::Break(answer) => return Ok(answer),
+                ControlFlow::Continue(response) => user_response = Some(response),
             }
-            user_response = Some(UserResponse::Approved);
         }
         // L'arrêt d'urgence a pu suivre de près l'approbation : il l'emporte.
         if cancel.is_cancelled() {
@@ -93,14 +91,15 @@ impl Agent {
             .await
     }
 
-    /// Demande à l'utilisateur s'il autorise l'appel ; l'arrêt d'urgence annule l'attente.
+    /// Demande à l'utilisateur s'il autorise l'appel ; l'arrêt d'urgence annule l'attente. La
+    /// question a pu durer : une capacité retirée entre-temps l'emporte sur l'approbation.
     async fn confirm_call(
         &self,
         audit: &CallAudit,
         call: &BetaToolUseBlock,
         prepared: &mut dyn PreparedCall,
         cancel: &CancellationToken,
-    ) -> Result<ControlFlow<CallAnswer>, AgentError> {
+    ) -> Result<ControlFlow<CallAnswer, UserResponse>, AgentError> {
         let context = ToolContext {
             store: self.store.clone(),
         };
@@ -124,7 +123,15 @@ impl Agent {
             answer = self.confirmer.confirm(&request) => Some(answer),
         };
         match answer {
-            Some(ConfirmationAnswer::Approved) => Ok(ControlFlow::Continue(())),
+            Some(ConfirmationAnswer::Approved) => {
+                let response = Some(UserResponse::Approved);
+                if self.capability_withdrawn(audit) {
+                    let message = denied_message(audit.capability);
+                    let answer = self.not_run(audit, response, call, &message).await?;
+                    return Ok(ControlFlow::Break(answer));
+                }
+                Ok(ControlFlow::Continue(UserResponse::Approved))
+            }
             Some(ConfirmationAnswer::Rejected) => {
                 let response = Some(UserResponse::Rejected);
                 let answer = self.not_run(audit, response, call, REJECTED).await?;
@@ -133,6 +140,13 @@ impl Agent {
             // La série consigne l'annulation, avec les appels restants.
             None => Ok(ControlFlow::Break(CallAnswer::Cancelled)),
         }
+    }
+
+    /// Vrai si les réglages, relus maintenant, refusent l'outil de `audit`.
+    fn capability_withdrawn(&self, audit: &CallAudit) -> bool {
+        self.tools.get(audit.tool).is_some_and(|tool| {
+            CallAudit::for_tool(tool, &self.settings()).decision == Decision::Deny
+        })
     }
 
     /// Exécute l'appel et consigne son issue dans la même transaction : une action réussie
@@ -161,9 +175,9 @@ impl Agent {
             .await
     }
 
-    /// Rend le résultat de l'appel. Si le stockage a annulé la transaction, l'action n'a rien
-    /// laissé, son entrée d'audit non plus : l'échec est consigné à part, sans quoi la réparation
-    /// du tour suivant noterait l'appel « non exécuté ».
+    /// Rend le résultat de l'appel. Sur une erreur de stockage pendant l'exécution, la
+    /// transaction est en général annulée avec son entrée d'audit : l'échec est consigné à part,
+    /// sans quoi la réparation du tour suivant noterait l'appel « non exécuté ».
     pub(super) async fn settle_execution(
         &self,
         audit: CallAudit,

@@ -75,7 +75,7 @@ impl PreparedCall for Search {
     ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>> {
         Box::pin(async move {
             Ok(ConfirmationText {
-                action: "Chercher dans les souvenirs",
+                action: "tools.memory.search",
                 detail: self.query.clone(),
             })
         })
@@ -106,6 +106,24 @@ mod tests {
 
     use super::*;
     use crate::tools::memory::tests::{context, executed, remembered};
+
+    #[tokio::test]
+    async fn should_show_query_when_summary_requested() {
+        // Arrange
+        let (context, _store) = context();
+        let mut call = SearchMemories
+            .prepare(&json!({ "query": "portail" }))
+            .expect("entrée valide");
+
+        // Act
+        let summary = call.summary(&context).await.expect("résumé");
+
+        // Assert
+        assert_eq!(
+            (summary.action, summary.detail.as_str()),
+            ("tools.memory.search", "portail")
+        );
+    }
 
     fn run(query: &str) -> (Result<String, ToolError>, i64) {
         let (_context, store) = context();

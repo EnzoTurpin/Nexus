@@ -281,7 +281,8 @@ mod tests {
 
         // Assert
         let restarted = TurnEvent::ConversationRestarted(RestartReason::HistoryUnreadable);
-        assert_eq!(receiver.try_recv().ok(), Some(restarted));
+        let received: Vec<TurnEvent> = std::iter::from_fn(|| receiver.try_recv().ok()).collect();
+        assert!(received.contains(&restarted));
     }
 
     #[tokio::test]

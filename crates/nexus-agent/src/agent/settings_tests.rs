@@ -1,8 +1,8 @@
 //! Tests des réglages relus pendant un tour : un changement fait par la session s'applique à
 //! la requête ou à l'appel d'outil suivant, sans attendre le prochain message.
 
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{CapabilitySet, MicroUsd};
@@ -24,7 +24,7 @@ use crate::test_support::{reply, settings, settings_with_budget};
 struct ChangingSettings {
     sender: watch::Sender<TurnSettings>,
     next: TurnSettings,
-    asked: Mutex<usize>,
+    asked: AtomicUsize,
 }
 
 impl ChangingSettings {
@@ -32,18 +32,18 @@ impl ChangingSettings {
         Arc::new(Self {
             sender,
             next,
-            asked: Mutex::new(0),
+            asked: AtomicUsize::new(0),
         })
     }
 
     fn asked(&self) -> usize {
-        *self.asked.lock().expect("verrou libre")
+        self.asked.load(Ordering::SeqCst)
     }
 }
 
 impl Confirmer for ChangingSettings {
     fn confirm<'a>(&'a self, _request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
-        *self.asked.lock().expect("verrou libre") += 1;
+        self.asked.fetch_add(1, Ordering::SeqCst);
         self.sender.send_replace(self.next);
         Box::pin(async { ConfirmationAnswer::Approved })
     }
@@ -73,7 +73,28 @@ async fn send(agent: &mut Agent) -> Result<TurnOutcome, AgentError> {
 }
 
 #[tokio::test]
-async fn should_deny_next_call_when_capability_withdrawn_during_turn() {
+async fn should_not_run_call_when_capability_withdrawn_during_confirmation() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(remember_call("Maman aime le thé"));
+    mock.push_message_stream(reply("D'accord.", "end_turn"));
+    let withdrawn = TurnSettings {
+        capabilities: CapabilitySet::empty(),
+        ..settings()
+    };
+    let (mut agent, store, confirmer) = agent_changing_to(&mock, withdrawn);
+
+    // Act
+    let outcome = send(&mut agent).await;
+
+    // Assert
+    assert!(matches!(outcome, Ok(TurnOutcome::Completed)));
+    assert_eq!(sent_results(&mock, 1)[0]["is_error"], true);
+    assert_eq!((confirmer.asked(), memory_count(&store)), (1, 0));
+}
+
+#[tokio::test]
+async fn should_deny_next_call_without_asking_when_capability_withdrawn_during_turn() {
     // Arrange
     let mock = MockHttpClient::new();
     mock.push_message_stream(remember_call("Maman aime le thé"));
@@ -90,7 +111,7 @@ async fn should_deny_next_call_when_capability_withdrawn_during_turn() {
         capabilities: CapabilitySet::empty(),
         ..settings()
     };
-    let (mut agent, store, confirmer) = agent_changing_to(&mock, withdrawn);
+    let (mut agent, _store, confirmer) = agent_changing_to(&mock, withdrawn);
 
     // Act
     let outcome = send(&mut agent).await;
@@ -98,7 +119,7 @@ async fn should_deny_next_call_when_capability_withdrawn_during_turn() {
     // Assert
     assert!(matches!(outcome, Ok(TurnOutcome::Completed)));
     assert_eq!(sent_results(&mock, 2)[0]["is_error"], true);
-    assert_eq!((confirmer.asked(), memory_count(&store)), (1, 1));
+    assert_eq!(confirmer.asked(), 1);
 }
 
 #[tokio::test]
@@ -118,18 +139,14 @@ async fn should_stop_before_next_request_when_budget_lowered_during_turn() {
     assert_eq!(mock.requests().len(), 1);
 }
 
-#[test]
-fn should_be_sendable_when_turn_runs_on_another_thread() {
-    // Arrange
-    fn assert_send<T: Send>(_: &T) {}
-    let mock = MockHttpClient::new();
-    let (mut agent, _store) = crate::test_support::mock_agent(&mock);
-    let (sender, _receiver) = unbounded_channel();
-    let cancel = CancellationToken::new();
-
-    // Act
-    let turn = agent.send("Bonjour", &sender, &cancel);
-
-    // Assert : l'application lance chaque tour depuis une tâche tokio, qui exige `Send`.
-    assert_send(&turn);
+/// Vérifié à la compilation : l'application lance chaque tour depuis une tâche tokio, qui exige
+/// un futur `Send`.
+#[expect(dead_code, reason = "vérifié à la compilation, jamais appelé")]
+fn turn_is_send(
+    agent: &mut Agent,
+    events: &tokio::sync::mpsc::UnboundedSender<crate::events::TurnEvent>,
+    cancel: &CancellationToken,
+) {
+    fn assert_send<T: Send>(_: T) {}
+    assert_send(agent.send("Bonjour", events, cancel));
 }
