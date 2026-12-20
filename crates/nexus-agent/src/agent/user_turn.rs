@@ -1,4 +1,6 @@
 //! Début d'un tour : réparation de l'historique, puis message de l'utilisateur et date.
+//!
+//! Entre les deux, l'agent peut changer la configuration de la conversation (`reconfigure`).
 
 use std::collections::BTreeMap;
 
@@ -17,19 +19,13 @@ use crate::request::build_request;
 use crate::settings::TurnSettings;
 
 impl Agent {
-    /// Répare la fin de l'historique si besoin, puis enregistre le message de l'utilisateur et
-    /// celui de la date. Un historique illisible est archivé et le tour repart d'une
-    /// conversation neuve.
-    pub(super) async fn append_user_turn(
+    /// Ouvre la conversation du tour et répare la fin de son historique si besoin. Un historique
+    /// illisible est archivé et le tour repart d'une conversation neuve.
+    pub(super) async fn open_and_repair(
         &self,
-        text: &str,
         now: Timestamp,
         settings: &TurnSettings,
     ) -> Result<ConversationId, AgentError> {
-        let turn = [
-            encode(&BetaMessageParam::user(text))?,
-            encode(&date_message(now))?,
-        ];
         let policies: BTreeMap<&'static str, CallAudit> = self
             .tools
             .tools()
@@ -47,15 +43,28 @@ impl Agent {
                     Err(AgentError::CorruptHistory) => {
                         tracing::warn!("historique illisible : conversation archivée et remplacée");
                         store.archive_conversation(conversation, now)?;
-                        let fresh = store.open_conversation(&configuration, now)?;
-                        append_all(store, fresh, &turn, now)?;
-                        return Ok(fresh);
+                        return Ok(store.open_conversation(&configuration, now)?);
                     }
                     Err(error) => return Err(error),
                 }
-                append_all(store, conversation, &turn, now)?;
                 Ok(conversation)
             })
+            .await
+    }
+
+    /// Enregistre le message de l'utilisateur, puis celui de la date.
+    pub(super) async fn append_user_turn(
+        &self,
+        conversation: ConversationId,
+        text: &str,
+        now: Timestamp,
+    ) -> Result<(), AgentError> {
+        let turn = [
+            encode(&BetaMessageParam::user(text))?,
+            encode(&date_message(now))?,
+        ];
+        self.store
+            .run(move |store| append_all(store, conversation, &turn, now))
             .await
     }
 }
