@@ -26,13 +26,17 @@ impl ProfileRegistry {
     ///
     /// # Errors
     ///
-    /// [`StorageError::ProfileNotFound`] si `target` n'existe pas.
+    /// [`StorageError::ProfileNotFound`] si `target` n'existe pas, [`StorageError::OwnPinReset`]
+    /// si `target` est `by` : son propre PIN se change avec l'ancien (ADR-0013).
     pub fn reset_pin(
         &mut self,
         by: &UnlockedProfile,
         target: &ProfileId,
         now: Timestamp,
     ) -> Result<(), StorageError> {
+        if by.id() == target {
+            return Err(StorageError::OwnPinReset);
+        }
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -130,6 +134,20 @@ mod tests {
 
         // Assert
         assert!(matches!(result, Err(StorageError::ProfileNotFound)));
+    }
+
+    #[test]
+    fn should_refuse_reset_when_target_is_resetting_profile() {
+        // Arrange
+        let mut registry = registry_with_pin();
+        let by = UnlockedProfile::for_tests(melvyn());
+
+        // Act
+        let result = registry.reset_pin(&by, &melvyn(), now());
+
+        // Assert
+        assert!(matches!(result, Err(StorageError::OwnPinReset)));
+        assert!(registry.has_pin(&melvyn()).expect("état lu"));
     }
 
     #[test]
