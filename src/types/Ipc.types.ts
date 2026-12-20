@@ -1,0 +1,120 @@
+/**
+ * Contrat IPC avec le cœur Rust (ADR-0014), en miroir de `crates/nexus-session/src/ipc/`.
+ * Les champs sont en camelCase ; une erreur ne porte qu'un code, traduit par `src/i18n/fr.ts`.
+ */
+
+export type Autonomy = "cautious" | "free";
+
+export type Capability =
+  "memory" | "organization" | "files" | "applications" | "web" | "screen" | "input";
+
+export type RiskLevel = "read" | "reversible" | "sensitive" | "critical";
+
+export interface ProfileSummary {
+  readonly id: string;
+  readonly displayName: string;
+  readonly hasPin: boolean;
+}
+
+export interface PinReset {
+  readonly resetBy: string;
+  /** Instant RFC 3339, en UTC. */
+  readonly at: string;
+}
+
+export interface ActiveProfile extends ProfileSummary {
+  readonly pinResets: readonly PinReset[];
+}
+
+export interface ProfileSettings {
+  readonly displayName: string;
+  readonly autonomy: Autonomy;
+  readonly capabilities: readonly Capability[];
+  readonly monthlyBudgetMicros: number | null;
+  readonly hasPin: boolean;
+  readonly pinResets: readonly PinReset[];
+}
+
+export interface ProfileSettingsInput {
+  readonly displayName: string;
+  readonly autonomy: Autonomy;
+  readonly capabilities: readonly Capability[];
+  readonly monthlyBudgetMicros: number | null;
+}
+
+export interface ApiKeyStatus {
+  readonly configured: boolean;
+}
+
+export type TurnOutcome = "completed" | "truncated" | "refused" | "cancelled" | "toolLimitReached";
+
+export type ConfirmationClosedReason = "answered" | "expired" | "cancelled";
+
+export type RestartReason = "compactionFailed" | "historyUnreadable";
+
+/** Clé i18n de l'action à confirmer. */
+export type ConfirmationAction =
+  "tools.memory.remember" | "tools.memory.forget" | "tools.memory.search" | "tools.memory.update";
+
+export type TurnEvent =
+  | { readonly kind: "textDelta"; readonly text: string }
+  | { readonly kind: "budgetAlert" }
+  | { readonly kind: "toolCall"; readonly tool: string }
+  | {
+      readonly kind: "confirmationRequested";
+      readonly id: number;
+      readonly tool: string;
+      readonly capability: Capability;
+      readonly risk: RiskLevel;
+      readonly action: ConfirmationAction;
+      readonly detail: string;
+      /** Texte remplacé, affiché à part du nouveau. */
+      readonly replaced?: string;
+      readonly expiresInSeconds: number;
+    }
+  | {
+      readonly kind: "confirmationClosed";
+      readonly id: number;
+      readonly reason: ConfirmationClosedReason;
+    }
+  | { readonly kind: "compacting" }
+  | { readonly kind: "conversationRestarted"; readonly reason: RestartReason };
+
+export type IpcErrorCode =
+  | "NO_ACTIVE_PROFILE"
+  | "TURN_IN_PROGRESS"
+  | "EMPTY_MESSAGE"
+  | "MESSAGE_TOO_LONG"
+  | "PIN_REJECTED"
+  | "PIN_LOCKED"
+  | "INVALID_PIN_FORMAT"
+  | "CANNOT_RESET_OWN_PIN"
+  | "INVALID_PROFILE_ID"
+  | "INVALID_DISPLAY_NAME"
+  | "UNKNOWN_CAPABILITY"
+  | "UNKNOWN_AUTONOMY"
+  | "PROFILE_NOT_FOUND"
+  | "PROFILE_ALREADY_EXISTS"
+  | "DATA_TOO_NEW"
+  | "API_KEY_MISSING"
+  | "INVALID_API_KEY_FORMAT"
+  | "CONFIRMATION_UNKNOWN"
+  | "BUDGET_EXHAUSTED"
+  | "INVALID_API_KEY"
+  | "CREDIT_EXHAUSTED"
+  | "RATE_LIMITED"
+  | "OVERLOADED"
+  | "NETWORK"
+  | "TIMEOUT"
+  | "API_ERROR"
+  | "KEYRING_UNAVAILABLE"
+  | "STORAGE"
+  | "INTERNAL";
+
+export interface IpcError {
+  readonly code: IpcErrorCode;
+  /** Secondes avant un nouvel essai, pour `PIN_LOCKED`. */
+  readonly retryAfterSeconds?: number;
+  /** Code HTTP de l'API, pour `API_ERROR`. */
+  readonly status?: number;
+}
