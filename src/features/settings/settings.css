@@ -1,0 +1,52 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(520px, 100%);
+}
+
+.settings__intro,
+.settings__state {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.settings__section {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.settings__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+}
+
+.settings__notice {
+  min-height: 1.5em;
+  margin: 0;
+}
+
+.settings__form,
+.settings__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings__confirm {
+  padding: 12px 16px;
+  border-left: 4px solid var(--color-warning);
+}
+
+.settings__question {
+  margin: 0;
+}

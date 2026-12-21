@@ -7,6 +7,7 @@ import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
 import { ACTIVE_MELVYN, MAMAN } from "./support/fixtures";
 import { appBackend } from "./support/appBackend";
+import { NEVER } from "./support/conversationScreen";
 import { answer, mockBackend, reject } from "./support/mockBackend";
 
 afterEach(() => {
@@ -193,5 +194,20 @@ describe("ProfilesScreen", () => {
     // Assert
     expect(await screen.findByRole("heading", { name: "Bonjour Melvyn" })).toBeTruthy();
     expect(await screen.findByText(/n'a pas pu vérifier Ctrl\+Alt\+Échap/)).toBeTruthy();
+  });
+
+  it("should disable the settings while a profile is unlocking", async () => {
+    // Arrange
+    mockBackend(appBackend({ [IPC_COMMANDS.unlockProfile]: NEVER }));
+    render(<App />);
+    const user = userEvent.setup();
+
+    // Act
+    await user.click(await screen.findByRole("button", { name: "Continuer en tant que Melvyn" }));
+
+    // Assert
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Paramètres" }).disabled).toBe(
+      true,
+    );
   });
 });

@@ -13,6 +13,7 @@ export const profiles = {
   "profiles.card.unlocking": "Vérification…",
   "profiles.card.lockedButton": "Réessayer dans {seconds} s",
   "profiles.create.open": "Créer un profil",
+  "profiles.screen.settings": "Paramètres",
   "profiles.create.title": "Nouveau profil",
   "profiles.create.firstTitle": "Crée ton profil",
   "profiles.create.nameLabel": "Prénom ou nom affiché",

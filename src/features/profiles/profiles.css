@@ -16,6 +16,10 @@
   font-size: 0.875rem;
 }
 
+.profiles__settings {
+  margin-top: 16px;
+}
+
 .profiles__list {
   display: flex;
   flex-wrap: wrap;

@@ -8,7 +8,9 @@ import { unlockProfile } from "../../services/profileService";
  * Déverrouille un profil puis relit l'état du raccourci d'arrêt : le cœur retente de
  * l'enregistrer à chaque déverrouillage, et l'avertissement disparaît s'il y parvient.
  */
-export function useUnlock(): (id: string, pin: string | null) => Promise<void> {
+export type Unlock = (id: string, pin: string | null) => Promise<void>;
+
+export function useUnlock(): Unlock {
   const { dispatch } = useAppContext();
 
   return useCallback(

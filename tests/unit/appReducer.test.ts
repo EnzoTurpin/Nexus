@@ -162,4 +162,65 @@ describe("appReducer", () => {
     // Assert
     expect(state.shortcutRegistered).toBe(false);
   });
+
+  it("should open the general settings when the profiles are shown", () => {
+    // Arrange
+    const choosing: AppState = { ...INITIAL_APP_STATE, screen: { name: "profiles" } };
+
+    // Act
+    const state = appReducer(choosing, { type: "generalSettingsOpened" });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "generalSettings" });
+  });
+
+  it("should ignore the general settings when a profile is open", () => {
+    // Act
+    const state = appReducer(UNLOCKED, { type: "generalSettingsOpened" });
+
+    // Assert
+    expect(state).toBe(UNLOCKED);
+  });
+
+  it("should show the profiles when the general settings are closed", () => {
+    // Arrange
+    const open: AppState = { ...INITIAL_APP_STATE, screen: { name: "generalSettings" } };
+
+    // Act
+    const state = appReducer(open, { type: "generalSettingsClosed" });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "profiles" });
+  });
+
+  it("should ignore a settings closing when the settings are not shown", () => {
+    // Act
+    const state = appReducer(UNLOCKED, { type: "generalSettingsClosed" });
+
+    // Assert
+    expect(state).toBe(UNLOCKED);
+  });
+
+  it("should stay in the general settings when the key is saved there", () => {
+    // Arrange
+    const open: AppState = { ...INITIAL_APP_STATE, screen: { name: "generalSettings" } };
+
+    // Act
+    const state = appReducer(open, { type: "apiKeySaved" });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "generalSettings" });
+    expect(state.apiKeyConfigured).toBe(true);
+  });
+
+  it("should mark the key missing when it is deleted", () => {
+    // Arrange
+    const configured: AppState = { ...INITIAL_APP_STATE, apiKeyConfigured: true };
+
+    // Act
+    const state = appReducer(configured, { type: "apiKeyDeleted" });
+
+    // Assert
+    expect(state.apiKeyConfigured).toBe(false);
+  });
 });
