@@ -4,6 +4,8 @@ mod commands;
 mod emergency;
 mod labels;
 mod logging;
+#[cfg(test)]
+mod security_guard;
 mod tray;
 mod window;
 
