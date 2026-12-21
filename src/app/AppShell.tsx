@@ -30,11 +30,12 @@ function ScreenContent({ state, retry }: { state: AppState; retry: () => void })
     case "profiles":
       return <ProfilesScreen />;
     case "main":
-      // Le réducteur n'ouvre `main` qu'avec un profil ; sinon, retour au choix du profil.
+      // Le réducteur n'ouvre `main` qu'avec un profil ; sinon, retour au choix du profil. La clé
+      // remonte l'écran à chaque profil : rien de la conversation d'un autre ne peut y rester.
       return state.activeProfile === null ? (
         <ProfilesScreen />
       ) : (
-        <MainScreen profile={state.activeProfile} />
+        <MainScreen key={state.activeProfile.id} profile={state.activeProfile} />
       );
   }
 }

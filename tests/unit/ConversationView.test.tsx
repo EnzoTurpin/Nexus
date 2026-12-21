@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
-import { entryTime } from "../../src/features/conversation/ConversationHistory";
-import { useConversationHistory } from "../../src/features/conversation/useConversationHistory";
+import { entryTime } from "../../src/features/conversation/conversationText";
+import { useConversation } from "../../src/features/conversation/useConversation";
 import type { HistoryEntry } from "../../src/types/Ipc.types";
 import { ACTIVE_MELVYN } from "./support/fixtures";
 import { appBackend } from "./support/appBackend";
@@ -44,7 +44,7 @@ function openProfile(history: Handler) {
   );
 }
 
-describe("ConversationHistory", () => {
+describe("ConversationView history", () => {
   it("should list the conversation in order when the profile opens", async () => {
     // Arrange
     openProfile(answer(EXCHANGE));
@@ -149,7 +149,7 @@ describe("ConversationHistory", () => {
   });
 });
 
-describe("useConversationHistory", () => {
+describe("useConversation", () => {
   /** Chaque lecture attend que le test la termine, dans l'ordre des appels. */
   function deferredReads() {
     const reads: { resolve: (value: unknown) => void; reject: (error: unknown) => void }[] = [];
@@ -165,7 +165,7 @@ describe("useConversationHistory", () => {
   it("should ignore a stale answer when it arrives after the current one", async () => {
     // Arrange : StrictMode lance l'effet deux fois, la première lecture est périmée.
     const reads = deferredReads();
-    const { result } = renderHook(() => useConversationHistory(), { wrapper: StrictMode });
+    const { result } = renderHook(() => useConversation(), { wrapper: StrictMode });
     await waitFor(() => {
       expect(reads).toHaveLength(2);
     });
@@ -173,19 +173,22 @@ describe("useConversationHistory", () => {
     // Act
     reads[1]?.resolve(EXCHANGE);
     await waitFor(() => {
-      expect(result.current.state.status).toBe("ready");
+      expect(result.current.state.load.status).toBe("ready");
     });
     reads[0]?.resolve([]);
     await Promise.resolve();
 
     // Assert
-    expect(result.current.state).toEqual({ status: "ready", entries: EXCHANGE });
+    expect(result.current.state.entries.map((entry) => entry.text)).toEqual([
+      "Bonjour",
+      "Salut Melvyn !\nÇa va ?",
+    ]);
   });
 
   it("should ignore a stale failure when it arrives after the current answer", async () => {
     // Arrange
     const reads = deferredReads();
-    const { result } = renderHook(() => useConversationHistory(), { wrapper: StrictMode });
+    const { result } = renderHook(() => useConversation(), { wrapper: StrictMode });
     await waitFor(() => {
       expect(reads).toHaveLength(2);
     });
@@ -193,13 +196,16 @@ describe("useConversationHistory", () => {
     // Act
     reads[1]?.resolve(EXCHANGE);
     await waitFor(() => {
-      expect(result.current.state.status).toBe("ready");
+      expect(result.current.state.load.status).toBe("ready");
     });
     reads[0]?.reject({ code: "STORAGE" });
     await Promise.resolve();
 
     // Assert
-    expect(result.current.state).toEqual({ status: "ready", entries: EXCHANGE });
+    expect(result.current.state.entries.map((entry) => entry.text)).toEqual([
+      "Bonjour",
+      "Salut Melvyn !\nÇa va ?",
+    ]);
   });
 });
 

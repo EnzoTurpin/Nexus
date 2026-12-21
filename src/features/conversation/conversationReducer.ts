@@ -1,0 +1,188 @@
+import type { HistoryEntry, HistoryRole, TurnEvent, TurnOutcome } from "../../types/Ipc.types";
+
+/** Message affiché : relu de l'historique, ou ajouté pendant la session. */
+export interface ChatEntry {
+  readonly key: string;
+  readonly role: HistoryRole;
+  readonly text: string;
+  /** Instant RFC 3339 ; `null` pour un message dont le cœur n'a pas encore donné l'heure. */
+  readonly at: string | null;
+  readonly truncated: boolean;
+  /** Réponse arrêtée avant sa fin : annulée, ou interrompue par une erreur. */
+  readonly interrupted: boolean;
+}
+
+/** Ce que NEXUS fait pendant que la réponse se prépare. */
+export type Activity =
+  { readonly kind: "tool"; readonly tool: string } | { readonly kind: "compacting" };
+
+/** Réponse en cours d'écriture. */
+export interface LiveReply {
+  readonly text: string;
+  readonly activity: Activity | null;
+}
+
+/** Avis du dernier tour, affiché sous la conversation. */
+export type Notice =
+  | "budgetAlert"
+  | "incomplete"
+  | "restartedCompactionFailed"
+  | "restartedHistoryUnreadable"
+  | Exclude<TurnOutcome, "completed">;
+
+export type HistoryLoad =
+  | { readonly status: "loading" }
+  | { readonly status: "ready" }
+  | { readonly status: "failed"; readonly error: unknown };
+
+export interface ConversationState {
+  readonly load: HistoryLoad;
+  readonly entries: readonly ChatEntry[];
+  readonly live: LiveReply | null;
+  readonly notices: readonly Notice[];
+  readonly turnError: unknown;
+  /** Le dernier tour a mené sa réponse à son terme : la région annoncée le dit. */
+  readonly replied: boolean;
+  /** Compteur des clés des messages ajoutés pendant la session. */
+  readonly added: number;
+}
+
+export type ConversationAction =
+  | { readonly type: "historyRequested" }
+  | { readonly type: "historyLoaded"; readonly entries: readonly HistoryEntry[] }
+  | { readonly type: "historyFailed"; readonly error: unknown }
+  | { readonly type: "turnStarted"; readonly text: string; readonly at: string }
+  | { readonly type: "turnEvent"; readonly event: TurnEvent }
+  | { readonly type: "invalidEvent" }
+  | { readonly type: "turnEnded"; readonly outcome: TurnOutcome }
+  | { readonly type: "turnFailed"; readonly error: unknown }
+  | { readonly type: "conversationCleared" };
+
+export const INITIAL_CONVERSATION: ConversationState = {
+  load: { status: "loading" },
+  entries: [],
+  live: null,
+  notices: [],
+  turnError: null,
+  replied: false,
+  added: 0,
+};
+
+export function conversationReducer(
+  state: ConversationState,
+  action: ConversationAction,
+): ConversationState {
+  switch (action.type) {
+    case "historyRequested":
+      return { ...state, load: { status: "loading" } };
+    case "historyLoaded":
+      return { ...state, load: { status: "ready" }, entries: action.entries.map(fromHistory) };
+    case "historyFailed":
+      return { ...state, load: { status: "failed", error: action.error } };
+    case "turnStarted":
+      return startTurn(state, action.text, action.at);
+    case "turnEvent":
+      return applyEvent(state, action.event);
+    case "invalidEvent":
+      return withNotice(state, "incomplete");
+    case "turnEnded":
+      return endTurn(state, action.outcome);
+    case "turnFailed":
+      return { ...closeReply(state, true), turnError: action.error };
+    case "conversationCleared":
+      // Un tour parti entre-temps garde son message : le cœur l'a reçu dans la nouvelle.
+      if (state.live !== null) return state;
+      return { ...state, entries: [], notices: [], turnError: null, replied: false };
+  }
+}
+
+function fromHistory(entry: HistoryEntry): ChatEntry {
+  return {
+    key: `seq-${String(entry.seq)}`,
+    role: entry.role,
+    text: entry.text,
+    at: entry.at,
+    truncated: entry.truncated,
+    interrupted: false,
+  };
+}
+
+function startTurn(state: ConversationState, text: string, at: string): ConversationState {
+  const entry: ChatEntry = {
+    key: `local-${String(state.added)}`,
+    role: "user",
+    text,
+    at,
+    truncated: false,
+    interrupted: false,
+  };
+  return {
+    ...state,
+    entries: [...state.entries, entry],
+    added: state.added + 1,
+    live: { text: "", activity: null },
+    notices: [],
+    turnError: null,
+    // Remis à faux pour que la réponse suivante soit annoncée à nouveau.
+    replied: false,
+  };
+}
+
+function applyEvent(state: ConversationState, event: TurnEvent): ConversationState {
+  const live = state.live;
+  if (live === null) return state;
+  switch (event.kind) {
+    case "textDelta":
+      // Le texte reprend : l'outil ou le résumé qui l'a précédé est terminé.
+      return { ...state, live: { text: live.text + event.text, activity: null } };
+    case "toolCall":
+      return { ...state, live: { ...live, activity: { kind: "tool", tool: event.tool } } };
+    case "compacting":
+      return { ...state, live: { ...live, activity: { kind: "compacting" } } };
+    case "budgetAlert":
+      return withNotice(state, "budgetAlert");
+    case "conversationRestarted":
+      return withNotice(
+        state,
+        event.reason === "compactionFailed"
+          ? "restartedCompactionFailed"
+          : "restartedHistoryUnreadable",
+      );
+    case "confirmationRequested":
+    case "confirmationClosed":
+      // Demandes de confirmation : traitées par leur boîte de dialogue (étape 5e).
+      return state;
+  }
+}
+
+function endTurn(state: ConversationState, outcome: TurnOutcome): ConversationState {
+  // Une réponse coupée par sa longueur ou par la limite d'actions est complète pour le cœur :
+  // l'avis du tour dit pourquoi elle s'arrête, seule une annulation la marque interrompue.
+  const closed = closeReply(state, outcome === "cancelled");
+  if (outcome !== "completed") return withNotice(closed, outcome);
+  return { ...closed, replied: true };
+}
+
+/** Range la réponse en cours parmi les messages, si elle a du texte. */
+function closeReply(state: ConversationState, interrupted: boolean): ConversationState {
+  const text = state.live?.text ?? "";
+  if (text === "") return { ...state, live: null };
+  const entry: ChatEntry = {
+    key: `local-${String(state.added)}`,
+    role: "assistant",
+    text,
+    at: null,
+    truncated: false,
+    interrupted,
+  };
+  return {
+    ...state,
+    entries: [...state.entries, entry],
+    added: state.added + 1,
+    live: null,
+  };
+}
+
+function withNotice(state: ConversationState, notice: Notice): ConversationState {
+  return state.notices.includes(notice) ? state : { ...state, notices: [...state.notices, notice] };
+}

@@ -7,4 +7,30 @@ export const conversation = {
   "conversation.history.truncated": "Message trop long, coupé ici.",
   "conversation.author.user": "Toi",
   "conversation.author.assistant": "NEXUS",
+  "conversation.message.interrupted": "Réponse interrompue.",
+  "conversation.activity.thinking": "NEXUS réfléchit…",
+  "conversation.activity.compacting": "NEXUS résume la conversation pour garder de la place…",
+  "conversation.activity.tool": "NEXUS utilise un outil…",
+  "conversation.activity.remember": "NEXUS retient un souvenir…",
+  "conversation.activity.searchMemories": "NEXUS cherche dans ses souvenirs…",
+  "conversation.activity.updateMemory": "NEXUS modifie un souvenir…",
+  "conversation.activity.forgetMemory": "NEXUS oublie un souvenir…",
+  "conversation.live.replied": "NEXUS a répondu.",
+  "conversation.composer.label": "Ton message",
+  "conversation.composer.send": "Envoyer",
+  "conversation.composer.stop": "Arrêter",
+  "conversation.toolbar.new": "Nouvelle conversation",
+  "conversation.notice.budgetAlert": "Le budget mensuel de ce profil est bientôt atteint.",
+  "conversation.notice.incomplete":
+    "Une partie de la réponse n'a pas pu être lue : elle peut être incomplète.",
+  "conversation.notice.restartedCompactionFailed":
+    "La conversation devenait trop longue et n'a pas pu être résumée : NEXUS en a commencé une nouvelle.",
+  "conversation.notice.restartedHistoryUnreadable":
+    "L'historique ne se relisait plus : NEXUS a commencé une nouvelle conversation.",
+  "conversation.notice.truncated": "La réponse a atteint sa longueur maximale et s'arrête là.",
+  "conversation.notice.refused":
+    "Claude a refusé de répondre. Cette conversation est archivée : la suivante repartira de zéro.",
+  "conversation.notice.cancelled": "Réponse arrêtée.",
+  "conversation.notice.toolLimitReached":
+    "NEXUS a atteint la limite d'actions pour un message : demande-lui de continuer si besoin.",
 } as const;

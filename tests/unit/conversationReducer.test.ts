@@ -1,0 +1,287 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  type ConversationAction,
+  type ConversationState,
+  conversationReducer,
+  INITIAL_CONVERSATION,
+} from "../../src/features/conversation/conversationReducer";
+
+const AT = "2026-12-21T09:00:00Z";
+
+function after(...actions: ConversationAction[]): ConversationState {
+  return actions.reduce(conversationReducer, INITIAL_CONVERSATION);
+}
+
+const LOADED: ConversationAction = { type: "historyLoaded", entries: [] };
+const STARTED: ConversationAction = { type: "turnStarted", text: "Bonjour", at: AT };
+
+function delta(text: string): ConversationAction {
+  return { type: "turnEvent", event: { kind: "textDelta", text } };
+}
+
+describe("conversationReducer", () => {
+  it("should key history entries by their rank when the history is loaded", () => {
+    // Act
+    const state = after({
+      type: "historyLoaded",
+      entries: [{ seq: 4, role: "user", at: AT, text: "Salut", truncated: false }],
+    });
+
+    // Assert
+    expect(state.entries.map((entry) => entry.key)).toEqual(["seq-4"]);
+    expect(state.load).toEqual({ status: "ready" });
+  });
+
+  it("should add the user message and open a live reply when a turn starts", () => {
+    // Act
+    const state = after(LOADED, STARTED);
+
+    // Assert
+    expect(state.entries.map((entry) => [entry.role, entry.text])).toEqual([["user", "Bonjour"]]);
+    expect(state.live).toEqual({ text: "", activity: null });
+  });
+
+  it("should join text deltas when the reply streams", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Sal"), delta("ut"));
+
+    // Assert
+    expect(state.live?.text).toBe("Salut");
+  });
+
+  it("should show the tool at work until the text resumes", () => {
+    // Arrange
+    const tool: ConversationAction = {
+      type: "turnEvent",
+      event: { kind: "toolCall", tool: "remember" },
+    };
+
+    // Act
+    const working = after(LOADED, STARTED, tool);
+    const resumed = conversationReducer(working, delta("C'est noté."));
+
+    // Assert
+    expect(working.live?.activity).toEqual({ kind: "tool", tool: "remember" });
+    expect(resumed.live?.activity).toBeNull();
+  });
+
+  it("should store the reply when the turn completes", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Salut"), {
+      type: "turnEnded",
+      outcome: "completed",
+    });
+
+    // Assert
+    expect(state.entries.map((entry) => entry.text)).toEqual(["Bonjour", "Salut"]);
+  });
+
+  it("should mark the turn replied when it completes", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Salut"), {
+      type: "turnEnded",
+      outcome: "completed",
+    });
+
+    // Assert
+    expect(state.replied).toBe(true);
+  });
+
+  it("should reset the reply mark when a new turn starts", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "completed" }, STARTED);
+
+    // Assert
+    expect(state.replied).toBe(false);
+  });
+
+  it("should not mark the turn replied when it is cancelled", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Sal"), { type: "turnEnded", outcome: "cancelled" });
+
+    // Assert
+    expect(state.replied).toBe(false);
+  });
+
+  it("should keep a cut reply whole and explain why when the reply reaches its limit", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Long"), {
+      type: "turnEnded",
+      outcome: "truncated",
+    });
+
+    // Assert
+    expect(state.entries.at(-1)).toMatchObject({ text: "Long", interrupted: false });
+    expect(state.notices).toEqual(["truncated"]);
+  });
+
+  it("should explain when the tool limit stops the turn", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "toolLimitReached" });
+
+    // Assert
+    expect(state.notices).toEqual(["toolLimitReached"]);
+  });
+
+  it("should add no reply when the turn fails before any text", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnFailed", error: { code: "NETWORK" } });
+
+    // Assert
+    expect(state.entries.map((entry) => entry.role)).toEqual(["user"]);
+  });
+
+  it("should keep the running turn when the screen is cleared during it", () => {
+    // Arrange
+    const running = after(LOADED, STARTED);
+
+    // Act
+    const state = conversationReducer(running, { type: "conversationCleared" });
+
+    // Assert
+    expect(state).toBe(running);
+  });
+
+  it("should mark the reply interrupted and add a notice when the turn is cancelled", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Sal"), {
+      type: "turnEnded",
+      outcome: "cancelled",
+    });
+
+    // Assert
+    expect(state.entries.at(-1)?.interrupted).toBe(true);
+    expect(state.notices).toEqual(["cancelled"]);
+  });
+
+  it("should keep the messages on screen when Claude refuses", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "refused" });
+
+    // Assert
+    expect(state.entries.map((entry) => entry.text)).toEqual(["Bonjour"]);
+    expect(state.notices).toEqual(["refused"]);
+  });
+
+  it("should keep the partial reply and the error when the turn fails", () => {
+    // Act
+    const state = after(LOADED, STARTED, delta("Sal"), {
+      type: "turnFailed",
+      error: { code: "NETWORK" },
+    });
+
+    // Assert
+    expect(state.entries.at(-1)).toMatchObject({ text: "Sal", interrupted: true });
+    expect(state.turnError).toEqual({ code: "NETWORK" });
+  });
+
+  it("should list a notice once when the same signal repeats", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "invalidEvent" }, { type: "invalidEvent" });
+
+    // Assert
+    expect(state.notices).toEqual(["incomplete"]);
+  });
+
+  it("should name the restart reason when the conversation restarts", () => {
+    // Act
+    const state = after(LOADED, STARTED, {
+      type: "turnEvent",
+      event: { kind: "conversationRestarted", reason: "historyUnreadable" },
+    });
+
+    // Assert
+    expect(state.notices).toEqual(["restartedHistoryUnreadable"]);
+  });
+
+  it("should show the summary at work when the conversation is compacted", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnEvent", event: { kind: "compacting" } });
+
+    // Assert
+    expect(state.live?.activity).toEqual({ kind: "compacting" });
+  });
+
+  it("should warn about the budget when the alert threshold is reached", () => {
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnEvent", event: { kind: "budgetAlert" } });
+
+    // Assert
+    expect(state.notices).toEqual(["budgetAlert"]);
+  });
+
+  it("should ignore turn events when no turn is running", () => {
+    // Act
+    const state = after(LOADED, delta("orphelin"));
+
+    // Assert
+    expect(state).toEqual(after(LOADED));
+  });
+
+  it("should leave the reply untouched when a confirmation is requested", () => {
+    // Arrange
+    const running = after(LOADED, STARTED, delta("Je vérifie"));
+
+    // Act
+    const state = conversationReducer(running, {
+      type: "turnEvent",
+      event: {
+        kind: "confirmationRequested",
+        id: 1,
+        tool: "forget_memory",
+        capability: "memory",
+        risk: "sensitive",
+        action: "tools.memory.forget",
+        detail: "souvenir",
+        expiresInSeconds: 60,
+      },
+    });
+
+    // Assert
+    expect(state).toBe(running);
+  });
+
+  it("should leave the reply untouched when a confirmation is closed", () => {
+    // Arrange
+    const running = after(LOADED, STARTED, delta("Je vérifie"));
+
+    // Act
+    const state = conversationReducer(running, {
+      type: "turnEvent",
+      event: { kind: "confirmationClosed", id: 1, reason: "answered" },
+    });
+
+    // Assert
+    expect(state).toBe(running);
+  });
+
+  it("should give unique keys to messages added during the session", () => {
+    // Act
+    const state = after(
+      LOADED,
+      STARTED,
+      delta("Un"),
+      { type: "turnEnded", outcome: "completed" },
+      STARTED,
+    );
+
+    // Assert
+    expect(state.entries.map((entry) => entry.key)).toEqual(["local-0", "local-1", "local-2"]);
+  });
+
+  it("should empty the screen when the conversation is cleared", () => {
+    // Act
+    const state = after(
+      LOADED,
+      STARTED,
+      { type: "turnEnded", outcome: "refused" },
+      {
+        type: "conversationCleared",
+      },
+    );
+
+    // Assert
+    expect(state).toMatchObject({ entries: [], notices: [], replied: false });
+  });
+});
