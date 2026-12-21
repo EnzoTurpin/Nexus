@@ -21,7 +21,7 @@ Quand tu es invoqué :
      `nexus-windows` ; aucun contenu de conversation ni secret dans les journaux ;
    - historique des conversations : uniquement des ajouts ; prompt système et outils figés pour
      toute la conversation ;
-   - React : règles des hooks ; aucun appel à `invoke` hors `src/services/ipcService.ts` ; aucun
+   - React : règles des hooks ; aucun appel à `invoke` ni `listen` hors `src/services/` ; aucun
      texte d'interface en dur (tout passe par `src/i18n`) ;
    - accessibilité WCAG 2.1 AA : clavier, libellés, contraste, information jamais portée par la
      seule couleur ;

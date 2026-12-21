@@ -85,10 +85,12 @@ conservés 14 jours.
 ├── src-tauri/        application de bureau : fenêtre, zone de notification, arrêt d'urgence,
 │                     journaux, commandes IPC
 ├── src/              interface React
-│   ├── constants/    noms des commandes et des événements IPC
+│   ├── app/          état global et choix de l'écran
+│   ├── components/   composants partagés
+│   ├── constants/    noms et valeurs du contrat IPC
 │   ├── hooks/        état React
 │   ├── i18n/         textes de l'interface, en français
-│   ├── services/     ipcService.ts, seul point d'appel au cœur Rust
+│   ├── services/     seul point d'appel au cœur Rust (ipc/call.ts), un service par domaine
 │   ├── styles/
 │   └── types/
 ├── tests/unit/       tests de l'interface

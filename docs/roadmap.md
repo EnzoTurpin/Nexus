@@ -95,6 +95,21 @@ Points reportés par la revue de l'étape 4a :
 - fait en 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte
   dans `src/i18n/fr.ts`.
 
+Points reportés par l'étape 5a :
+
+- 5d : un événement de tour écarté (forme hors contrat) est signalé à l'écran du chat, qui
+  prévient que la réponse peut être incomplète ; vérifier que chaque `Channel` est libéré en fin
+  de tour ;
+- 5e : le cœur borne et nettoie le `detail` et le `replaced` d'une demande de confirmation
+  (longueur, caractères de contrôle et bidirectionnels) ; l'interface les affiche en texte
+  brut, à part du libellé de risque, qui vient de `risk` et `action` ;
+- à proposer : directive CSP `require-trusted-types-for 'script'`, qui bloquerait toute
+  insertion de HTML à l'exécution ;
+- clôture de l'étape 5 : l'ADR-0014 note que `core:event:allow-listen` n'a pas de portée
+  (toute fenêtre autorisée écoute tous les événements) et que les événements globaux restent
+  donc sans contenu, règle tenue par un test de `src-tauri` ;
+- `listen` en échec n'est pas retenté : l'interface le signale et demande de redémarrer.
+
 Points reportés par l'étape 4c :
 
 - étape 5 : l'interface écoute l'événement `emergency-stop`, ce qui demande la permission
