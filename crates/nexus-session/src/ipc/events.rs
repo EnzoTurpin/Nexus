@@ -58,9 +58,10 @@ pub enum RestartReasonDto {
     HistoryUnreadable,
 }
 
-impl From<TurnEvent> for TurnEventDto {
-    fn from(event: TurnEvent) -> Self {
-        match event {
+impl TurnEventDto {
+    /// Événement à transmettre à l'interface, `None` pour un signal interne à la session.
+    pub(crate) fn from_agent(event: TurnEvent) -> Option<Self> {
+        Some(match event {
             TurnEvent::TextDelta(text) => Self::TextDelta { text },
             TurnEvent::BudgetAlert => Self::BudgetAlert,
             TurnEvent::ToolCall(tool) => Self::ToolCall { tool },
@@ -71,7 +72,8 @@ impl From<TurnEvent> for TurnEventDto {
                     RestartReason::HistoryUnreadable => RestartReasonDto::HistoryUnreadable,
                 },
             },
-        }
+            TurnEvent::AlarmsChanged => return None,
+        })
     }
 }
 
@@ -86,9 +88,19 @@ mod tests {
     }
 
     #[test]
+    fn should_keep_alarm_signal_inside_session_when_converted() {
+        // Act
+        let event = TurnEventDto::from_agent(TurnEvent::AlarmsChanged);
+
+        // Assert
+        assert!(event.is_none());
+    }
+
+    #[test]
     fn should_tag_text_with_kind_when_text_delta_sent() {
         // Arrange
-        let event = TurnEventDto::from(TurnEvent::TextDelta("Bonjour".to_owned()));
+        let event = TurnEventDto::from_agent(TurnEvent::TextDelta("Bonjour".to_owned()))
+            .expect("événement transmis");
 
         // Act
         let sent = json_of(event);
@@ -100,9 +112,10 @@ mod tests {
     #[test]
     fn should_name_reason_when_conversation_restarted() {
         // Arrange
-        let event = TurnEventDto::from(TurnEvent::ConversationRestarted(
+        let event = TurnEventDto::from_agent(TurnEvent::ConversationRestarted(
             RestartReason::HistoryUnreadable,
-        ));
+        ))
+        .expect("événement transmis");
 
         // Act
         let sent = json_of(event);
@@ -117,7 +130,8 @@ mod tests {
     #[test]
     fn should_name_tool_when_tool_called() {
         // Arrange
-        let event = TurnEventDto::from(TurnEvent::ToolCall("remember"));
+        let event =
+            TurnEventDto::from_agent(TurnEvent::ToolCall("remember")).expect("événement transmis");
 
         // Act
         let sent = json_of(event);
@@ -129,7 +143,7 @@ mod tests {
     #[test]
     fn should_send_kind_only_when_budget_alert() {
         // Arrange
-        let event = TurnEventDto::from(TurnEvent::BudgetAlert);
+        let event = TurnEventDto::from_agent(TurnEvent::BudgetAlert).expect("événement transmis");
 
         // Act
         let sent = json_of(event);

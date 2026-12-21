@@ -191,6 +191,24 @@ impl ProfileStore {
         self.ensure_changed(id, changed)
     }
 
+    /// Note manqué le rappel `id`, marqué sonné juste avant que Windows refuse sa notification.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::ReminderChanged`] si le rappel n'est pas marqué sonné,
+    /// [`StorageError::ReminderNotFound`] s'il n'existe pas.
+    pub fn mark_reminder_unnotified(
+        &mut self,
+        id: ReminderId,
+        now: Timestamp,
+    ) -> Result<(), StorageError> {
+        let changed = self.connection.execute(
+            "UPDATE reminders SET state = 'missed', updated_at_ms = ?2 WHERE id = ?1 AND state = 'notified'",
+            params![id.0, to_millis(now)],
+        )?;
+        self.ensure_changed(id, changed)
+    }
+
     /// Sans ligne modifiée, distingue le rappel absent du rappel qui n'était plus celui attendu.
     fn ensure_changed(&self, id: ReminderId, changed: usize) -> Result<(), StorageError> {
         if changed > 0 {
@@ -327,6 +345,33 @@ pub(crate) mod tests {
 
         // Assert
         assert!(result.is_ok());
+    }
+
+    #[test]
+    fn should_mark_reminder_missed_when_notification_refused_after_claim() {
+        // Arrange
+        let (mut store, id) = store_with_reminder("thé");
+        store
+            .set_reminder_state(id, ReminderState::Notified, now())
+            .expect("marqué sonné");
+
+        // Act
+        store.mark_reminder_unnotified(id, now()).expect("corrigé");
+
+        // Assert
+        assert_eq!(store.reminder(id).expect("lu").state, ReminderState::Missed);
+    }
+
+    #[test]
+    fn should_refuse_unnotify_when_reminder_still_pending() {
+        // Arrange
+        let (mut store, id) = store_with_reminder("thé");
+
+        // Act
+        let changed = store.mark_reminder_unnotified(id, now());
+
+        // Assert
+        assert!(matches!(changed, Err(StorageError::ReminderChanged)));
     }
 
     #[test]

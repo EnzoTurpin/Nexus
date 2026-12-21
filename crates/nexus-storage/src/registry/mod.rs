@@ -7,6 +7,7 @@ mod pin_reset;
 mod pin_update;
 mod settings;
 
+pub use alarms::{Alarm, AlarmState};
 pub use pin::{PinCheck, UnlockedProfile};
 pub use pin_reset::PinReset;
 
@@ -24,6 +25,7 @@ use crate::paths::registry_path;
 const MIGRATIONS: &[&str] = &[
     include_str!("../schema/registry_v1.sql"),
     include_str!("../schema/registry_v2.sql"),
+    include_str!("../schema/registry_v3.sql"),
 ];
 
 const SELECT_PROFILE: &str =

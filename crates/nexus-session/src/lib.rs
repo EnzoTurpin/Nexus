@@ -11,7 +11,10 @@ mod core;
 mod error;
 mod history;
 pub mod ipc;
+mod notice;
 mod profiles;
+mod reminder_audit;
+mod scheduler;
 mod turn;
 mod usage;
 mod vault;
@@ -23,6 +26,8 @@ mod history_tests;
 #[cfg(test)]
 mod profiles_tests;
 #[cfg(test)]
+mod scheduler_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod turn_tests;
@@ -33,5 +38,7 @@ pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};
 pub use error::SessionError;
 pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
+pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
+pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
 pub use turn::MAX_MESSAGE_CHARS;
 pub use vault::KeyVault;

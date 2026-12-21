@@ -43,7 +43,11 @@ impl AppCore {
         let Some(agent) = self.ready_agent(&session, &mut agent, &turn.cancel).await? else {
             return Ok(TurnOutcome::Cancelled.into());
         };
-        let outcome = run_turn(agent, text, &sink, confirmation_events, &turn.cancel).await;
+        let relayed = Relayed {
+            sink: &sink,
+            alarms_changed: &self.alarms_changed,
+        };
+        let outcome = run_turn(agent, text, relayed, confirmation_events, &turn.cancel).await;
         // Un outil a pu programmer ou annuler un rappel, même dans un tour qui a échoué ensuite.
         self.sync_alarms(&session).await;
         Ok(outcome?.into())
@@ -142,7 +146,7 @@ fn take_agent(session: &Session) -> Result<AgentSlot, SessionError> {
 async fn run_turn(
     agent: &mut Agent,
     text: &str,
-    sink: &EventSink,
+    relayed: Relayed<'_>,
     confirmations: UnboundedReceiver<TurnEventDto>,
     cancel: &CancellationToken,
 ) -> Result<TurnOutcome, SessionError> {
@@ -153,7 +157,7 @@ async fn run_turn(
         drop(events);
         outcome
     };
-    let (outcome, ()) = tokio::join!(turn, relay(agent_events, confirmations, sink));
+    let (outcome, ()) = tokio::join!(turn, relay(agent_events, confirmations, relayed));
     Ok(outcome?)
 }
 
@@ -162,13 +166,19 @@ async fn run_turn(
 async fn relay(
     mut agent_events: UnboundedReceiver<TurnEvent>,
     mut confirmations: UnboundedReceiver<TurnEventDto>,
-    sink: &EventSink,
+    relayed: Relayed<'_>,
 ) {
+    let sink = relayed.sink;
     loop {
         tokio::select! {
             biased;
             event = agent_events.recv() => match event {
-                Some(event) => sink(TurnEventDto::from(event)),
+                Some(event) => match TurnEventDto::from_agent(event) {
+                    Some(event) => sink(event),
+                    // Un rappel a changé : l'ordonnanceur recopie l'index sans attendre la fin
+                    // du tour.
+                    None => relayed.alarms_changed.notify_one(),
+                },
                 None => break,
             },
             Some(event) = confirmations.recv() => sink(event),
@@ -177,4 +187,11 @@ async fn relay(
     while let Ok(event) = confirmations.try_recv() {
         sink(event);
     }
+}
+
+/// Destinataires du relais : l'interface, et l'ordonnanceur pour les rappels.
+#[derive(Clone, Copy)]
+struct Relayed<'a> {
+    sink: &'a EventSink,
+    alarms_changed: &'a tokio::sync::Notify,
 }

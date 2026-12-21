@@ -11,3 +11,11 @@ pub const TRAY_EMERGENCY_STOP: &str = "Arrêt d'urgence";
 pub const TRAY_QUIT: &str = "Quitter";
 /// `tray.icon.tooltip`
 pub const TRAY_TOOLTIP: &str = "NEXUS";
+/// `reminders.notification.title`
+pub const REMINDER_TITLE: &str = "NEXUS — Rappel";
+/// `reminders.notification.lockedProfile`, suivi du nom du profil verrouillé
+pub const REMINDER_FOR: &str = "Rappel pour";
+/// `reminders.notification.scheduledFor`, suivi de la date et de l'heure prévues
+pub const REMINDER_SCHEDULED_FOR: &str = "Programmé pour le";
+/// `reminders.notification.dateFormat`, format `strftime` de la date prévue
+pub const REMINDER_DATE_FORMAT: &str = "%d/%m à %H:%M";

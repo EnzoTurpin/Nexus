@@ -37,7 +37,8 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
 
   | Outil | Risque | Plafond par message |
   |---|---|---|
-  | `create_note`, `add_task`, `set_reminder` | réversible | 3 notes, 5 tâches, 3 rappels |
+  | `create_note`, `add_task` | réversible | 3 notes, 5 tâches |
+  | `set_reminder` (toujours confirmé : il produit une notification Windows hors de NEXUS) | sensible | 3 rappels |
   | `search_notes`, `list_tasks`, `list_reminders` | lecture | — |
   | `set_task_done` (faite ou de nouveau à faire ; la première date de fin est gardée) | réversible | — |
   | `update_note`, `update_task`, `cancel_reminder` | sensible | — |
@@ -60,17 +61,31 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
   fermeture. Un profil garde au plus 100 rappels en attente. Dans le doute, un rappel sonne une fois de trop plutôt
   que pas du tout.
 - **D5. Notification.** Si le rappel appartient au profil ouvert, la notification montre son
-  texte ; sinon « Rappel pour <nom> ». Le texte apparaît quand le profil est ouvert. Un ordonnanceur
+  texte ; sinon « Rappel pour <nom> ». Le texte apparaît quand le profil est ouvert : chaque
+  notification porte son profil, et NEXUS efface celles du profil quand il se verrouille ou
+  change de profil, et toutes au lancement (après un arrêt brutal), pour qu'un texte ne reste
+  pas lisible dans le centre de notifications de Windows ; à la sortie aussi, et au redémarrage
+  de Windows. Limites : une application tuée laisse ses notifications jusqu'au lancement
+  suivant ; un effacement refusé par Windows est seulement journalisé ; la base de
+  notifications de Windows peut garder des traces des lignes effacées ; en développement,
+  l'effacement vise l'identifiant de PowerShell et touche aussi ses autres notifications. La notification rappelle l'heure
+  prévue (« Programmé pour le … »). Un ordonnanceur
   du cœur Rust se réveille à la prochaine échéance, et au moins chaque minute pour suivre un saut
-  d'horloge ou une sortie de veille. Une échéance dépassée de plus de cinq minutes est manquée ;
-  les rappels manqués partent dans une seule notification.
+  d'horloge ou une sortie de veille. Une échéance dépassée de plus de cinq minutes est manquée,
+  sans notification ; les rappels manqués seront signalés ensemble avec 6d (D7).
 - **D6. Audit des notifications**, qui précise l'amendement du 2026-12-18 de l'ADR-0009 : l'index
   note l'intention avant d'appeler Windows, puis l'issue ; l'entrée d'audit du profil est écrite
-  tout de suite s'il est ouvert, sinon à son ouverture.
+  tout de suite s'il est ouvert, sinon à son ouverture, avant de recopier l'index : un rappel
+  ne sonne jamais deux fois. Pour le profil ouvert, le rappel est marqué sonné avant d'appeler
+  Windows : une annulation simultanée apprend qu'il a déjà sonné. Une sonnerie restée « en
+  cours » (application arrêtée pendant l'appel) compte comme manquée. L'entrée d'audit porte
+  l'identifiant du rappel. L'index commun reste modifiable par quiconque ouvre le fichier : ce
+  qu'il rapporte d'un profil verrouillé n'est pas une preuve.
 - **D7. Interface.** Aucun nouvel événement global ([ADR-0014](0014-session-et-contrat-ipc.md)) :
   l'interface demande les rappels manqués par une commande, à l'ouverture du profil.
-- **D8. Dépendances.** `tauri-plugin-notification` et `tauri-plugin-autostart`, appelés seulement
-  depuis Rust : aucune permission n'est ouverte à la fenêtre.
+- **D8. Dépendances.** La crate `windows` (notifications WinRT, que le plugin de Tauri ne sait
+  pas effacer par groupe) et `tauri-plugin-autostart`, appelés seulement depuis Rust : aucune
+  permission n'est ouverte à la fenêtre.
 - **D9. Livraisons.** 6a notes ; 6b tâches ; 6c rappels et notifications ; 6d démarrage avec
   Windows et rappels manqués.
 

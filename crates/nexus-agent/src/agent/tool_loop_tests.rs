@@ -251,6 +251,52 @@ async fn should_emit_tool_call_event_when_tool_executes() {
     );
 }
 
+/// Événements d'un tour qui appelle `calls`, approuvés, puis répond.
+async fn events_of(calls: &[(&str, &str, serde_json::Value)]) -> Vec<TurnEvent> {
+    let mock = MockHttpClient::new();
+    mock.push_message_stream(calling(calls, "tool_use"));
+    mock.push_message_stream(reply("C'est fait.", "end_turn"));
+    let (mut agent, _store) = tool_agent(&mock, approving());
+    let (sender, mut receiver) = unbounded_channel();
+    agent
+        .send("Rappelle-moi", &sender, &CancellationToken::new())
+        .await
+        .expect("tour terminé");
+    std::iter::from_fn(|| receiver.try_recv().ok()).collect()
+}
+
+#[tokio::test]
+async fn should_signal_alarm_change_when_reminder_set() {
+    // Arrange
+    let call = (
+        "toolu_1",
+        "set_reminder",
+        json!({ "text": "thé", "at": "2027-01-10T09:00" }),
+    );
+
+    // Act
+    let events = events_of(&[call]).await;
+
+    // Assert
+    assert!(events.contains(&TurnEvent::AlarmsChanged));
+}
+
+#[tokio::test]
+async fn should_not_signal_alarm_change_when_reminder_refused() {
+    // Arrange
+    let call = (
+        "toolu_1",
+        "set_reminder",
+        json!({ "text": "thé", "at": "2020-01-10T09:00" }),
+    );
+
+    // Act
+    let events = events_of(&[call]).await;
+
+    // Assert
+    assert!(!events.contains(&TurnEvent::AlarmsChanged));
+}
+
 #[tokio::test]
 async fn should_send_standard_tools_when_conversation_opened() {
     // Arrange

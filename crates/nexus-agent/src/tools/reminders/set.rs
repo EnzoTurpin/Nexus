@@ -52,11 +52,15 @@ impl Tool for SetReminder {
     }
 
     fn risk(&self) -> RiskLevel {
-        RiskLevel::Reversible
+        RiskLevel::Sensitive
     }
 
     fn capability(&self) -> Capability {
         Capability::Organization
+    }
+
+    fn touches_alarms(&self) -> bool {
+        true
     }
 
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {

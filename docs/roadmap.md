@@ -67,19 +67,8 @@ Ordre choisi le 2026-12-21 : organisation, puis applications, puis fichiers, pui
      v3 ;
    - 6c : rappels, en deux livraisons : 6c-1 programmer, lister et annuler un rappel, migration
      v4 du profil et v2 du registre (index des échéances, sans texte) ; 6c-2 ordonnanceur et
-     notifications Windows ;
+     notifications Windows, effacées au verrouillage, registre v3 ;
    - 6d : démarrage avec Windows et rappels manqués.
-
-Points à traiter avec 6c-2 (audit de 6c-1) :
-
-- recopier l'index dès qu'un rappel est programmé ou annulé, pas seulement en fin d'échange :
-  une application tuée au milieu d'un échange laisse sinon un rappel hors de l'index tant que
-  le profil reste verrouillé ;
-- au déverrouillage, reporter d'abord dans la base du profil les rappels sonnés ou manqués
-  pendant qu'il était verrouillé (état et audit), puis recopier l'index : sinon un rappel
-  sonnerait deux fois ;
-- signer la notification (« Rappel programmé le … ») et traiter l'index comme non fiable
-  (lecture bornée, heures absurdes ignorées).
 
 Points reportés par la revue de 6a :
 

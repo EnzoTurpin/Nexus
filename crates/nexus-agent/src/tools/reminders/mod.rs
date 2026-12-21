@@ -137,12 +137,12 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_declare_setting_reversible_when_registered() {
+    fn should_declare_setting_sensitive_when_registered() {
         // Act
         let declared = declared("set_reminder");
 
         // Assert
-        assert_eq!(declared, (RiskLevel::Reversible, Capability::Organization));
+        assert_eq!(declared, (RiskLevel::Sensitive, Capability::Organization));
     }
 
     #[test]

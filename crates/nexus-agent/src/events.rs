@@ -19,6 +19,9 @@ pub enum TurnEvent {
     /// La conversation est archivée et la suite repart d'une conversation neuve, pour la raison
     /// donnée.
     ConversationRestarted(RestartReason),
+    /// Un rappel vient d'être programmé ou annulé : la session recopie aussitôt l'index commun
+    /// des échéances (ADR-0016, D4). Jamais transmis à l'interface.
+    AlarmsChanged,
 }
 
 /// Raison pour laquelle NEXUS a archivé la conversation et en a ouvert une neuve.
@@ -41,6 +44,7 @@ impl fmt::Debug for TurnEvent {
             Self::ConversationRestarted(reason) => {
                 write!(formatter, "ConversationRestarted({reason:?})")
             }
+            Self::AlarmsChanged => formatter.write_str("AlarmsChanged"),
         }
     }
 }

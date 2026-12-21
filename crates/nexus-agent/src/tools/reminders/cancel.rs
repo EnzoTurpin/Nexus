@@ -55,6 +55,10 @@ impl Tool for CancelReminder {
         Capability::Organization
     }
 
+    fn touches_alarms(&self) -> bool {
+        true
+    }
+
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
         let input: Input = parse(input)?;
         Ok(Box::new(Cancelling {
