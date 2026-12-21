@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
-import { draftErrors } from "../../src/features/profiles/CreateProfileForm";
+import { draftErrors } from "../../src/features/profiles/createProfileDraft";
 import { MAMAN, MELVYN } from "./support/fixtures";
 import { appBackend } from "./support/appBackend";
 import { answer, contractRejection, mockBackend, reject } from "./support/mockBackend";

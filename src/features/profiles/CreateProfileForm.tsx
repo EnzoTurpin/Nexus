@@ -1,43 +1,8 @@
-import { type SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
-
-import { useAppContext } from "../../app/AppContext";
 import { FormError } from "../../components/FormError";
 import { PinField } from "../../components/PinField";
 import { TextField } from "../../components/TextField";
-import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
-import { createProfile } from "../../services/profileService";
-import { isPinFormat } from "./pinFormat";
-import { profileId } from "./profileId";
-import { hasDisplayNameLength } from "./displayName";
-import { useUnlock } from "./useUnlock";
-
-interface Draft {
-  readonly name: string;
-  readonly pin: string;
-  readonly confirmation: string;
-}
-
-interface DraftErrors {
-  readonly name: string | null;
-  readonly pin: string | null;
-  readonly confirmation: string | null;
-}
-
-const NO_ERRORS: DraftErrors = { name: null, pin: null, confirmation: null };
-
-/** Vérifie le brouillon avant l'envoi ; le cœur reste l'arbitre. */
-export function draftErrors({ name, pin, confirmation }: Draft): DraftErrors {
-  return {
-    name: hasDisplayNameLength(name) ? null : t("profiles.create.nameError"),
-    pin: pin === "" || isPinFormat(pin) ? null : t("ipc.error.INVALID_PIN_FORMAT"),
-    confirmation: pin === confirmation ? null : t("profiles.create.pinMismatch"),
-  };
-}
-
-function hasErrors(errors: DraftErrors): boolean {
-  return Object.values(errors).some((error) => error !== null);
-}
+import { useCreateProfile } from "./useCreateProfile";
 
 interface CreateProfileFormProps {
   /** Premier profil : pas de retour possible vers une liste vide. */
@@ -47,46 +12,7 @@ interface CreateProfileFormProps {
 
 /** Création d'un profil, puis son déverrouillage avec le PIN qui vient d'être choisi. */
 export function CreateProfileForm({ first, onCancel }: CreateProfileFormProps) {
-  const { state, dispatch } = useAppContext();
-  const unlock = useUnlock();
-  const [draft, setDraft] = useState<Draft>({ name: "", pin: "", confirmation: "" });
-  const [errors, setErrors] = useState<DraftErrors>(NO_ERRORS);
-  const form = useRef<HTMLFormElement>(null);
-  // Profil déjà créé dont l'ouverture a échoué : un nouvel essai l'ouvre au lieu d'en créer un
-  // second (`-2`).
-  const created = useRef<string | null>(null);
-
-  const create = useCallback(
-    async (name: string, pin: string | null) => {
-      if (created.current === null) {
-        const taken = state.profiles.map((profile) => profile.id);
-        const profile = await createProfile(profileId(name, taken), name, pin);
-        created.current = profile.id;
-        dispatch({ type: "profileCreated", profile });
-      }
-      await unlock(created.current, pin);
-    },
-    [state.profiles, dispatch, unlock],
-  );
-  const action = useAsyncAction(create);
-
-  // Le focus va au premier champ en erreur, que l'erreur vienne du brouillon ou du cœur.
-  useEffect(() => {
-    form.current?.querySelector<HTMLElement>("[aria-invalid='true'], .form-error")?.focus();
-  }, [errors]);
-
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const found = draftErrors(draft);
-    setErrors(found);
-    if (hasErrors(found)) return;
-    setDraft({ name: draft.name, pin: "", confirmation: "" });
-    action.run(draft.name.trim(), draft.pin === "" ? null : draft.pin);
-  };
-
-  const update = (field: keyof Draft) => (value: string) => {
-    setDraft((current) => ({ ...current, [field]: value }));
-  };
+  const { draft, errors, form, action, onSubmit, update } = useCreateProfile();
 
   return (
     <form ref={form} className="create-profile" onSubmit={onSubmit} noValidate>

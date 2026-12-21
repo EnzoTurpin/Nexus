@@ -1,4 +1,4 @@
-import { type SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, type SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { FormError } from "../../components/FormError";
 import { PinField } from "../../components/PinField";
@@ -26,34 +26,9 @@ export function ProfileCard({
   readonly unlock: Unlock;
 }) {
   const [pin, setPin] = useState("");
-  const [lock, setLock] = useState<Lock | null>(null);
-  const remaining = useCountdown(lock?.until ?? null);
   const pinInput = useRef<HTMLInputElement>(null);
-
-  const attempt = useCallback(
-    async (value: string | null) => {
-      try {
-        await unlock(profile.id, value);
-      } catch (error: unknown) {
-        const { code, retryAfterSeconds } = toIpcFailure(error);
-        if (code === "PIN_LOCKED" && retryAfterSeconds !== undefined) {
-          setLock({
-            until: Date.now() + retryAfterSeconds * MS_PER_SECOND,
-            seconds: retryAfterSeconds,
-          });
-        }
-        throw error;
-      }
-    },
-    [unlock, profile.id],
-  );
-  const action = useAsyncAction(attempt);
+  const { action, lock, remaining } = useUnlockAttempt(profile.id, unlock, pinInput);
   const locked = remaining > 0;
-
-  // Après un refus, le focus revient au champ vidé, pour retaper le PIN sans chercher.
-  useEffect(() => {
-    if (action.error !== null) pinInput.current?.focus();
-  }, [action.error]);
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -88,6 +63,41 @@ export function ProfileCard({
       </form>
     </li>
   );
+}
+
+/**
+ * Essai de déverrouillage : un blocage du PIN fixe la fin du décompte ; après un refus, le focus
+ * revient au champ vidé, pour retaper le PIN sans chercher.
+ */
+function useUnlockAttempt(
+  id: string,
+  unlock: Unlock,
+  pinInput: RefObject<HTMLInputElement | null>,
+) {
+  const [lock, setLock] = useState<Lock | null>(null);
+  const remaining = useCountdown(lock?.until ?? null);
+  const attempt = useCallback(
+    async (value: string | null) => {
+      try {
+        await unlock(id, value);
+      } catch (error: unknown) {
+        const { code, retryAfterSeconds } = toIpcFailure(error);
+        if (code === "PIN_LOCKED" && retryAfterSeconds !== undefined) {
+          setLock({
+            until: Date.now() + retryAfterSeconds * MS_PER_SECOND,
+            seconds: retryAfterSeconds,
+          });
+        }
+        throw error;
+      }
+    },
+    [unlock, id],
+  );
+  const action = useAsyncAction(attempt);
+  useEffect(() => {
+    if (action.error !== null) pinInput.current?.focus();
+  }, [action.error, pinInput]);
+  return { action, lock, remaining };
 }
 
 function submitLabel(profile: ProfileSummary, pending: boolean, remaining: number): string {
