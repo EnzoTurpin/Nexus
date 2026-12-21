@@ -8,6 +8,7 @@ mod error;
 mod events;
 mod history;
 mod profile;
+mod usage;
 
 #[cfg(test)]
 pub(crate) use display_text::MAX_CONFIRMATION_TEXT_CHARS;
@@ -19,6 +20,7 @@ pub use profile::{
     ActiveProfile, ApiKeyStatus, PinResetDto, ProfileSettings, ProfileSettingsInput,
     ProfileSummary, TurnOutcomeDto,
 };
+pub use usage::{BudgetStatusDto, MonthlyUsageDto};
 
 use nexus_core::Capability;
 

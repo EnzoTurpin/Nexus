@@ -34,6 +34,7 @@ pub const NAMES: &[&str] = &[
     "answer_confirmation",
     "new_conversation",
     "conversation_history",
+    "monthly_usage",
     "api_key_status",
     "set_api_key",
     "delete_api_key",

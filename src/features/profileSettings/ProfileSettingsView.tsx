@@ -1,0 +1,55 @@
+import { useCallback, useEffect, useRef } from "react";
+
+import { useAppContext } from "../../app/AppContext";
+import { errorMessage } from "../../i18n/errorMessage";
+import { t } from "../../i18n/translate";
+import type { ProfileSettings } from "../../types/Ipc.types";
+import { SettingsForm } from "./SettingsForm";
+import { UsageSummary } from "./UsageSummary";
+import { useProfileSettingsData } from "./useProfileSettingsData";
+import "./profileSettings.css";
+
+/** Réglages du profil ouvert : consommation du mois, puis autonomie, capacités et budget. */
+export function ProfileSettingsView({ name }: { readonly name: string }) {
+  const { dispatch } = useAppContext();
+  const { settings, usage, reloadSettings, reloadUsage } = useProfileSettingsData();
+  const title = useRef<HTMLHeadingElement>(null);
+
+  // À l'ouverture, le focus va au titre : le lecteur d'écran annonce le changement de vue.
+  useEffect(() => {
+    title.current?.focus();
+  }, []);
+
+  const saved = useCallback(
+    (updated: ProfileSettings) => {
+      dispatch({ type: "activeProfileRenamed", displayName: updated.displayName });
+      reloadUsage();
+    },
+    [dispatch, reloadUsage],
+  );
+
+  return (
+    <section className="profile-settings" aria-labelledby="profile-settings-title">
+      <h2 ref={title} id="profile-settings-title" className="profile-settings__title" tabIndex={-1}>
+        {t("profileSettings.view.title", { name })}
+      </h2>
+      <UsageSummary usage={usage} />
+      {settings.status === "loading" ? (
+        <p role="status">{t("profileSettings.view.loading")}</p>
+      ) : null}
+      {settings.status === "error" ? (
+        <div>
+          <p role="alert">
+            {t("profileSettings.view.loadFailed", { reason: errorMessage(settings.error) })}
+          </p>
+          <button type="button" className="button" onClick={reloadSettings}>
+            {t("profileSettings.view.retry")}
+          </button>
+        </div>
+      ) : null}
+      {settings.status === "ready" ? (
+        <SettingsForm settings={settings.value} onSaved={saved} />
+      ) : null}
+    </section>
+  );
+}

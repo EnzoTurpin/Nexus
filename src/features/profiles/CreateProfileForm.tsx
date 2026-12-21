@@ -9,10 +9,8 @@ import { t } from "../../i18n/translate";
 import { createProfile } from "../../services/profileService";
 import { isPinFormat } from "./pinFormat";
 import { profileId } from "./profileId";
+import { hasDisplayNameLength } from "./displayName";
 import { useUnlock } from "./useUnlock";
-
-/** Longueur du nom affiché côté cœur (`crates/nexus-core/src/profile.rs`). */
-const MAX_NAME_CHARS = 40;
 
 interface Draft {
   readonly name: string;
@@ -30,9 +28,8 @@ const NO_ERRORS: DraftErrors = { name: null, pin: null, confirmation: null };
 
 /** Vérifie le brouillon avant l'envoi ; le cœur reste l'arbitre. */
 export function draftErrors({ name, pin, confirmation }: Draft): DraftErrors {
-  const length = Array.from(name.trim()).length;
   return {
-    name: length === 0 || length > MAX_NAME_CHARS ? t("profiles.create.nameError") : null,
+    name: hasDisplayNameLength(name) ? null : t("profiles.create.nameError"),
     pin: pin === "" || isPinFormat(pin) ? null : t("ipc.error.INVALID_PIN_FORMAT"),
     confirmation: pin === confirmation ? null : t("profiles.create.pinMismatch"),
   };

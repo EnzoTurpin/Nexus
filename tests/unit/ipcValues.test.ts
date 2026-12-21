@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
   AUTONOMIES,
+  BUDGET_STATUSES,
   HISTORY_ROLES,
   CAPABILITIES,
   CLOSED_REASONS,
@@ -18,12 +19,14 @@ import { confirmation } from "../../src/i18n/fr/confirmation";
 import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
+import { profileSettings } from "../../src/i18n/fr/profileSettings";
 import { profiles } from "../../src/i18n/fr/profiles";
 import { settings } from "../../src/i18n/fr/settings";
 import { tools } from "../../src/i18n/fr/tools";
 import type {
   HistoryRole,
   Autonomy,
+  BudgetStatus,
   Capability,
   ConfirmationAction,
   ConfirmationClosedReason,
@@ -37,6 +40,7 @@ describe("IPC_VALUES", () => {
   it("should list every value of each contract type when compiled", () => {
     // Vérifié par `tsc` : une valeur oubliée rend les deux types différents.
     expectTypeOf<(typeof AUTONOMIES)[number]>().toEqualTypeOf<Autonomy>();
+    expectTypeOf<(typeof BUDGET_STATUSES)[number]>().toEqualTypeOf<BudgetStatus>();
     expectTypeOf<(typeof HISTORY_ROLES)[number]>().toEqualTypeOf<HistoryRole>();
     expectTypeOf<(typeof CAPABILITIES)[number]>().toEqualTypeOf<Capability>();
     expectTypeOf<(typeof RISK_LEVELS)[number]>().toEqualTypeOf<RiskLevel>();
@@ -71,6 +75,7 @@ describe("IPC_VALUES", () => {
       profiles,
       settings,
       main,
+      profileSettings,
       conversation,
       confirmation,
       tools,

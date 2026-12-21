@@ -1,13 +1,19 @@
 import { IPC_COMMANDS } from "../constants/IPC_COMMANDS";
 import type {
   ActiveProfile,
+  MonthlyUsage,
   ProfileSettings,
   ProfileSettingsInput,
   ProfileSummary,
 } from "../types/Ipc.types";
 import { call } from "./ipc/call";
 import { isArrayOf, isNull, isNullable } from "./ipc/guards";
-import { isActiveProfile, isProfileSettings, isProfileSummary } from "./ipc/validators";
+import {
+  isActiveProfile,
+  isMonthlyUsage,
+  isProfileSettings,
+  isProfileSummary,
+} from "./ipc/validators";
 
 // Profils et PIN (ADR-0013, ADR-0014). Un PIN absent s'envoie `null` : le cœur ne le redemande
 // qu'au profil qui en a un.
@@ -38,6 +44,11 @@ export function fetchActiveProfile(): Promise<ActiveProfile | null> {
 
 export function fetchProfileSettings(): Promise<ProfileSettings> {
   return call(IPC_COMMANDS.profileSettings, isProfileSettings);
+}
+
+/** Dépense du mois et budget du profil actif (ADR-0012). */
+export function fetchMonthlyUsage(): Promise<MonthlyUsage> {
+  return call(IPC_COMMANDS.monthlyUsage, isMonthlyUsage);
 }
 
 export function updateProfileSettings(

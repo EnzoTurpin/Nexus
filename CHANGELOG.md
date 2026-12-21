@@ -69,6 +69,12 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Menu « Paramètres » en bas de l'écran des profils, ouvert sans profil ni PIN : il dit si une
   clé d'API est enregistrée, sans jamais l'afficher, et permet de l'enregistrer, de la remplacer
   ou de la supprimer après confirmation.
+- Réglages du profil ouvert, depuis le bouton « Réglages » de l'écran principal : dépense du mois
+  face au budget, avec un avertissement écrit à 80 % puis au budget atteint ; nom affiché,
+  autonomie Prudent ou Libre avec ce que chacune permet, capacités (celles qui n'ont pas encore
+  d'outil sont grisées « bientôt ») et budget mensuel en dollars. Le PIN du profil est redemandé
+  pour enregistrer. Une réponse en cours continue sous les réglages, et une demande de
+  confirmation ramène à la conversation.
 
 ### Fixed
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application

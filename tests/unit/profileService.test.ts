@@ -6,6 +6,7 @@ import {
   clearPin,
   createProfile,
   fetchActiveProfile,
+  fetchMonthlyUsage,
   fetchProfileSettings,
   listProfiles,
   lockProfile,
@@ -14,7 +15,7 @@ import {
   unlockProfile,
   updateProfileSettings,
 } from "../../src/services/profileService";
-import { ACTIVE_MELVYN, MAMAN, MELVYN, SETTINGS } from "./support/fixtures";
+import { ACTIVE_MELVYN, MAMAN, MELVYN, SETTINGS, USAGE } from "./support/fixtures";
 import { answer, mockBackend, reject } from "./support/mockBackend";
 
 afterEach(() => {
@@ -88,6 +89,17 @@ describe("profileService", () => {
 
     // Assert
     expect(calls.map((call) => call.command)).toEqual([IPC_COMMANDS.lockProfile]);
+  });
+
+  it("should resolve with the monthly usage when the backend answers", async () => {
+    // Arrange
+    mockBackend({ [IPC_COMMANDS.monthlyUsage]: answer(USAGE) });
+
+    // Act
+    const usage = fetchMonthlyUsage();
+
+    // Assert
+    await expect(usage).resolves.toEqual(USAGE);
   });
 
   it("should resolve with the settings when the backend answers", async () => {
