@@ -75,7 +75,7 @@ describe("MainScreen", () => {
     const older = { resetBy: "maman", at: "2026-11-02T08:00:00Z" };
     mockBackend(
       appBackend({
-        [IPC_COMMANDS.activeProfile]: answer({ ...ACTIVE_MELVYN, pinResets: [older, RESET] }),
+        [IPC_COMMANDS.activeProfile]: answer({ ...ACTIVE_MELVYN, pinResets: [RESET, older] }),
       }),
     );
 

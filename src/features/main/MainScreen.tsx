@@ -58,7 +58,7 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
       <div hidden={view !== "chat"}>
         <ConversationView />
       </div>
-      {view === "settings" ? <ProfileSettingsView name={profile.displayName} /> : null}
+      {view === "settings" ? <ProfileSettingsView profile={profile} /> : null}
     </section>
   );
 }

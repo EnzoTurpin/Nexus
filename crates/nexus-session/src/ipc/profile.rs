@@ -52,6 +52,7 @@ pub struct ActiveProfile {
     pub id: String,
     pub display_name: String,
     pub has_pin: bool,
+    /// De la plus récente à la plus ancienne.
     pub pin_resets: Vec<PinResetDto>,
 }
 
@@ -65,6 +66,7 @@ pub struct ProfileSettings {
     pub capabilities: Vec<&'static str>,
     pub monthly_budget_micros: Option<u64>,
     pub has_pin: bool,
+    /// De la plus récente à la plus ancienne.
     pub pin_resets: Vec<PinResetDto>,
 }
 

@@ -1,14 +1,12 @@
 import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { FormError } from "../../components/FormError";
-import { PinField } from "../../components/PinField";
-import { TextField } from "../../components/TextField";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
-import { toIpcFailure } from "../../services/ipc/IpcFailure";
 import { updateProfileSettings } from "../../services/profileService";
 import type { ProfileSettings, ProfileSettingsInput } from "../../types/Ipc.types";
-import { AutonomyFieldset, CapabilitiesFieldset } from "./SettingsFields";
+import { SettingsFormFields } from "./SettingsFormFields";
+import { isPinRefusal } from "./pinDraft";
 import {
   type Draft,
   type DraftErrors,
@@ -20,14 +18,15 @@ import {
 
 interface SettingsFormProps {
   readonly settings: ProfileSettings;
+  /** Tenu par l'état de l'application : la section du PIN peut le changer après la lecture. */
+  readonly hasPin: boolean;
   readonly onSaved: (settings: ProfileSettings) => void;
 }
 
-const PIN_ERRORS: readonly string[] = ["PIN_REJECTED", "PIN_LOCKED", "INVALID_PIN_FORMAT"];
-
 /** Réglages du profil ouvert ; son PIN, s'il en a un, est redemandé à chaque enregistrement. */
-export function SettingsForm({ settings, onSaved }: SettingsFormProps) {
-  const [saved, setSaved] = useState(settings);
+export function SettingsForm({ settings, hasPin, onSaved }: SettingsFormProps) {
+  const [stored, setSaved] = useState(settings);
+  const saved = { ...stored, hasPin };
   const [draft, setDraft] = useState(() => draftFrom(settings));
   const [errors, setErrors] = useState<DraftErrors>(NO_ERRORS);
   const [done, setDone] = useState(false);
@@ -51,7 +50,7 @@ export function SettingsForm({ settings, onSaved }: SettingsFormProps) {
 
   // Après un refus du PIN, le focus revient au champ vidé, pour le retaper sans chercher.
   useEffect(() => {
-    if (action.error !== null && PIN_ERRORS.includes(toIpcFailure(action.error).code)) {
+    if (isPinRefusal(action.error)) {
       pinInput.current?.focus();
     }
   }, [action.error]);
@@ -90,48 +89,15 @@ export function SettingsForm({ settings, onSaved }: SettingsFormProps) {
       <h3 id={titleId} className="profile-settings__heading">
         {t("profileSettings.form.title")}
       </h3>
-      <TextField
-        label={t("profileSettings.form.nameLabel")}
-        value={draft.displayName}
-        onChange={(displayName) => {
-          update({ displayName });
-        }}
-        error={errors.displayName}
-        inputRef={nameInput}
+      <SettingsFormFields
+        draft={draft}
+        errors={errors}
+        hasPin={saved.hasPin}
+        onChange={update}
+        nameInput={nameInput}
+        budgetInput={budgetInput}
+        pinInput={pinInput}
       />
-      <AutonomyFieldset
-        value={draft.autonomy}
-        onChange={(autonomy) => {
-          update({ autonomy });
-        }}
-      />
-      <CapabilitiesFieldset
-        value={draft.capabilities}
-        onChange={(capabilities) => {
-          update({ capabilities });
-        }}
-      />
-      <TextField
-        label={t("profileSettings.budget.label")}
-        value={draft.budget}
-        onChange={(budget) => {
-          update({ budget });
-        }}
-        hint={t("profileSettings.budget.hint")}
-        error={errors.budget}
-        inputRef={budgetInput}
-      />
-      {saved.hasPin ? (
-        <PinField
-          label={t("profileSettings.form.pinLabel")}
-          value={draft.pin}
-          onChange={(pin) => {
-            update({ pin });
-          }}
-          error={errors.pin}
-          inputRef={pinInput}
-        />
-      ) : null}
       <FormError error={action.error} />
       <p className="profile-settings__saved" role="status">
         {done ? t("profileSettings.form.saved") : ""}

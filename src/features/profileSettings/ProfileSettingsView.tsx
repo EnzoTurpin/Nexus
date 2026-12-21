@@ -3,14 +3,15 @@ import { useCallback, useEffect, useRef } from "react";
 import { useAppContext } from "../../app/AppContext";
 import { errorMessage } from "../../i18n/errorMessage";
 import { t } from "../../i18n/translate";
-import type { ProfileSettings } from "../../types/Ipc.types";
+import type { ActiveProfile, ProfileSettings } from "../../types/Ipc.types";
+import { PinSettings } from "./PinSettings";
 import { SettingsForm } from "./SettingsForm";
 import { UsageSummary } from "./UsageSummary";
 import { useProfileSettingsData } from "./useProfileSettingsData";
 import "./profileSettings.css";
 
-/** Réglages du profil ouvert : consommation du mois, puis autonomie, capacités et budget. */
-export function ProfileSettingsView({ name }: { readonly name: string }) {
+/** Réglages du profil ouvert : consommation du mois, autonomie, capacités, budget et code PIN. */
+export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfile }) {
   const { dispatch } = useAppContext();
   const { settings, usage, reloadSettings, reloadUsage } = useProfileSettingsData();
   const title = useRef<HTMLHeadingElement>(null);
@@ -31,7 +32,7 @@ export function ProfileSettingsView({ name }: { readonly name: string }) {
   return (
     <section className="profile-settings" aria-labelledby="profile-settings-title">
       <h2 ref={title} id="profile-settings-title" className="profile-settings__title" tabIndex={-1}>
-        {t("profileSettings.view.title", { name })}
+        {t("profileSettings.view.title", { name: profile.displayName })}
       </h2>
       <UsageSummary usage={usage} />
       {settings.status === "loading" ? (
@@ -48,8 +49,9 @@ export function ProfileSettingsView({ name }: { readonly name: string }) {
         </div>
       ) : null}
       {settings.status === "ready" ? (
-        <SettingsForm settings={settings.value} onSaved={saved} />
+        <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
       ) : null}
+      <PinSettings profile={profile} />
     </section>
   );
 }

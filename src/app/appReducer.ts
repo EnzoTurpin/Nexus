@@ -52,6 +52,8 @@ export type AppAction =
   | { readonly type: "profileLocked" }
   | { readonly type: "viewChanged"; readonly view: MainView }
   | { readonly type: "activeProfileRenamed"; readonly displayName: string }
+  | { readonly type: "activePinChanged"; readonly hasPin: boolean }
+  | { readonly type: "profilePinReset"; readonly id: string }
   | { readonly type: "shortcutChecked"; readonly registered: boolean | null };
 
 export const INITIAL_APP_STATE: AppState = {
@@ -124,6 +126,31 @@ function renameActive(state: AppState, displayName: string): AppState {
   };
 }
 
+/** PIN posé ou retiré par le profil ouvert : ses réglages et sa carte le montrent. */
+function changeActivePin(state: AppState, hasPin: boolean): AppState {
+  const active = state.activeProfile;
+  if (active === null) return state;
+  return {
+    ...state,
+    activeProfile: { ...active, hasPin },
+    profiles: withPin(state.profiles, active.id, hasPin),
+  };
+}
+
+function withPin(
+  profiles: readonly ProfileSummary[],
+  id: string,
+  hasPin: boolean,
+): readonly ProfileSummary[] {
+  return profiles.map((profile) => (profile.id === id ? { ...profile, hasPin } : profile));
+}
+
+/** Le cœur refuse qu'un profil réinitialise son propre PIN : l'état ne le montre pas non plus. */
+function resetOtherPin(state: AppState, id: string): AppState {
+  if (state.activeProfile?.id === id) return state;
+  return { ...state, profiles: withPin(state.profiles, id, false) };
+}
+
 function changeView(state: AppState, view: MainView): AppState {
   return state.activeProfile === null ? state : { ...state, screen: { name: "main", view } };
 }
@@ -158,6 +185,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return changeView(state, action.view);
     case "activeProfileRenamed":
       return renameActive(state, action.displayName);
+    case "activePinChanged":
+      return changeActivePin(state, action.hasPin);
+    case "profilePinReset":
+      return resetOtherPin(state, action.id);
     case "shortcutChecked":
       return { ...state, shortcutRegistered: action.registered };
   }

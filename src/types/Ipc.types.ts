@@ -38,6 +38,7 @@ export interface PinReset {
 }
 
 export interface ActiveProfile extends ProfileSummary {
+  /** De la plus récente à la plus ancienne. */
   readonly pinResets: readonly PinReset[];
 }
 
@@ -47,6 +48,7 @@ export interface ProfileSettings {
   readonly capabilities: readonly Capability[];
   readonly monthlyBudgetMicros: number | null;
   readonly hasPin: boolean;
+  /** De la plus récente à la plus ancienne. */
   readonly pinResets: readonly PinReset[];
 }
 
@@ -123,6 +125,7 @@ export type IpcErrorCode =
   | "PIN_LOCKED"
   | "INVALID_PIN_FORMAT"
   | "CANNOT_RESET_OWN_PIN"
+  | "NO_PIN_TO_RESET"
   | "INVALID_PROFILE_ID"
   | "INVALID_DISPLAY_NAME"
   | "UNKNOWN_CAPABILITY"

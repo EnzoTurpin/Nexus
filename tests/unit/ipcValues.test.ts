@@ -19,6 +19,7 @@ import { confirmation } from "../../src/i18n/fr/confirmation";
 import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
+import { pinSettings } from "../../src/i18n/fr/pinSettings";
 import { profileSettings } from "../../src/i18n/fr/profileSettings";
 import { profiles } from "../../src/i18n/fr/profiles";
 import { settings } from "../../src/i18n/fr/settings";
@@ -76,6 +77,7 @@ describe("IPC_VALUES", () => {
       settings,
       main,
       profileSettings,
+      pinSettings,
       conversation,
       confirmation,
       tools,

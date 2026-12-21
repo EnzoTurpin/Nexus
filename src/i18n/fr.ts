@@ -4,6 +4,7 @@ import { conversation } from "./fr/conversation";
 import { ipc } from "./fr/ipc";
 import { main } from "./fr/main";
 import { onboarding } from "./fr/onboarding";
+import { pinSettings } from "./fr/pinSettings";
 import { profileSettings } from "./fr/profileSettings";
 import { profiles } from "./fr/profiles";
 import { settings } from "./fr/settings";
@@ -12,7 +13,7 @@ import { tools } from "./fr/tools";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
- * Version 9 du 2026-12-21 : réglages du profil.
+ * Version 10 du 2026-12-21 : code PIN dans les réglages du profil.
  */
 export const fr = {
   ...app,
@@ -21,6 +22,7 @@ export const fr = {
   ...settings,
   ...main,
   ...profileSettings,
+  ...pinSettings,
   ...conversation,
   ...confirmation,
   ...tools,

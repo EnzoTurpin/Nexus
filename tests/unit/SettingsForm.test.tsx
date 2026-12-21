@@ -7,7 +7,7 @@ import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
 import { typeMessage } from "./support/conversationScreen";
 import { SETTINGS } from "./support/fixtures";
 import { answer, reject } from "./support/mockBackend";
-import { argsOf, openSettings, showSettings } from "./support/profileSettingsScreen";
+import { WITH_PIN, argsOf, openSettings, showSettings } from "./support/profileSettingsScreen";
 import { heldTurn } from "./support/turnStream";
 
 afterEach(() => {
@@ -161,7 +161,7 @@ describe("SettingsForm", () => {
   it("should ask for the PIN when the profile has one", async () => {
     // Arrange
     const { calls, user } = await settingsShown({
-      [IPC_COMMANDS.profileSettings]: answer({ ...SETTINGS, hasPin: true }),
+      ...WITH_PIN,
     });
 
     // Act
@@ -175,7 +175,7 @@ describe("SettingsForm", () => {
   it("should send the PIN and empty its field when the profile has one", async () => {
     // Arrange
     const { calls, user } = await settingsShown({
-      [IPC_COMMANDS.profileSettings]: answer({ ...SETTINGS, hasPin: true }),
+      ...WITH_PIN,
       [IPC_COMMANDS.updateProfileSettings]: answer({ ...SETTINGS, hasPin: true }),
     });
     await user.type(field("Ton code PIN, pour enregistrer"), "4826");
@@ -191,7 +191,7 @@ describe("SettingsForm", () => {
   it("should focus the emptied PIN field when the PIN is rejected", async () => {
     // Arrange
     const { user } = await settingsShown({
-      [IPC_COMMANDS.profileSettings]: answer({ ...SETTINGS, hasPin: true }),
+      ...WITH_PIN,
       [IPC_COMMANDS.updateProfileSettings]: reject({ code: "PIN_REJECTED" }),
     });
     await user.type(field("Ton code PIN, pour enregistrer"), "0000");
@@ -280,7 +280,7 @@ describe("SettingsForm", () => {
   it("should leave the PIN field alone when the core refuses for another reason", async () => {
     // Arrange
     const { user } = await settingsShown({
-      [IPC_COMMANDS.profileSettings]: answer({ ...SETTINGS, hasPin: true }),
+      ...WITH_PIN,
       [IPC_COMMANDS.updateProfileSettings]: reject({ code: "STORAGE" }),
     });
     await user.type(field("Ton code PIN, pour enregistrer"), "4826");

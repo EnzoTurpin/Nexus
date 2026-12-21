@@ -9,6 +9,7 @@ use rusqlite::{TransactionBehavior, params};
 
 use super::ProfileRegistry;
 use super::pin::UnlockedProfile;
+use super::pin_failures::read_pin_state;
 use super::pin_update::write_pin;
 use crate::convert::{from_millis, to_millis};
 use crate::error::StorageError;
@@ -27,7 +28,9 @@ impl ProfileRegistry {
     /// # Errors
     ///
     /// [`StorageError::ProfileNotFound`] si `target` n'existe pas, [`StorageError::OwnPinReset`]
-    /// si `target` est `by` : son propre PIN se change avec l'ancien (ADR-0013).
+    /// si `target` est `by` : son propre PIN se change avec l'ancien (ADR-0013),
+    /// [`StorageError::NoPinToReset`] si `target` n'a pas de PIN : la trace ne doit noter que de
+    /// vraies réinitialisations, pour que la plus récente reste la bonne.
     pub fn reset_pin(
         &mut self,
         by: &UnlockedProfile,
@@ -40,6 +43,9 @@ impl ProfileRegistry {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if read_pin_state(&transaction, target)?.hash.is_none() {
+            return Err(StorageError::NoPinToReset);
+        }
         write_pin(&transaction, target, None)?;
         transaction.execute(
             "INSERT INTO pin_resets (profile_id, reset_by, at_ms) VALUES (?1, ?2, ?3)",
@@ -148,6 +154,23 @@ mod tests {
         // Assert
         assert!(matches!(result, Err(StorageError::OwnPinReset)));
         assert!(registry.has_pin(&melvyn()).expect("état lu"));
+    }
+
+    #[test]
+    fn should_refuse_reset_when_target_has_no_pin() {
+        // Arrange
+        let mut registry = registry_reset_by_maman();
+        let by = UnlockedProfile::for_tests(maman());
+
+        // Act
+        let result = registry.reset_pin(&by, &melvyn(), now());
+
+        // Assert
+        assert!(matches!(result, Err(StorageError::NoPinToReset)));
+        assert_eq!(
+            registry.pin_resets(&melvyn()).expect("traces lues").len(),
+            1
+        );
     }
 
     #[test]

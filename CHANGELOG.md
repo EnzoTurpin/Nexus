@@ -75,6 +75,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   d'outil sont grisées « bientôt ») et budget mensuel en dollars. Le PIN du profil est redemandé
   pour enregistrer. Une réponse en cours continue sous les réglages, et une demande de
   confirmation ramène à la conversation.
+- Code PIN dans les réglages du profil : le poser, le changer (l'actuel est redemandé, le
+  nouveau saisi deux fois) ou le retirer avec le PIN actuel. Un profil peut aussi retirer le PIN
+  oublié d'un autre profil, en redonnant le sien s'il en a un, ou en cochant une confirmation qui
+  le nomme ; l'autre profil en est prévenu à sa prochaine ouverture.
 
 ### Fixed
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application
@@ -107,8 +111,12 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   vide, que l'API accepte de relire.
 - Le journal d'audit refusait une confirmation annulée sans réponse, et acceptait à tort une
   action confirmée sans réponse de l'utilisateur.
+- L'avertissement d'un PIN réinitialisé nomme la réinitialisation la plus récente, et non plus
+  la plus ancienne.
 
 ### Security
+- Le cœur refuse de réinitialiser le PIN d'un profil qui n'en a pas : de fausses traces ne
+  peuvent plus noyer la vraie dans l'avertissement montré à ce profil.
 - Les noms de profil n'acceptent plus que l'alphabet latin, les chiffres, l'espace, le tiret et
   l'apostrophe, et deux profils ne peuvent plus porter des noms qui se lisent pareil (casse,
   accents, espaces, I/l/1 et O/0 près) : un profil ne peut plus en imiter un autre sur l'écran de

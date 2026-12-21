@@ -31,7 +31,8 @@ interface PinResetNoticeProps {
  */
 export function PinResetNotice({ resets, profiles }: PinResetNoticeProps) {
   const [dismissed, setDismissed] = useState(false);
-  const last = resets.at(-1);
+  // Le cœur les envoie de la plus récente à la plus ancienne.
+  const last = resets.at(0);
   if (dismissed || last === undefined) return null;
 
   return (
