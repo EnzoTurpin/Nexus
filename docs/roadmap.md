@@ -47,7 +47,9 @@ produit l'installateur NSIS.
      dans le Gestionnaire d'identifiants Windows) et commandes Tauri du contrat IPC ;
    - 4c : arrêt d'urgence sur un raccourci global et dans le menu de l'icône ; étape 4
      livrée le 2026-12-20.
-5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages.
+5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages
+   ([ADR-0015](adr/0015-interface.md), proposé), en six livraisons de 5a à 5f ; étape 5 livrée
+   le 2026-12-21.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 
@@ -63,19 +65,20 @@ Points reportés par la revue de l'étape 3b :
 - fait en 4a : les réglages du profil sont relus avant chaque requête et chaque appel d'outil ;
 - fait en 4a : la demande de confirmation sépare l'action et le détail ; fait en 4b : elle porte un
   identifiant à usage unique et expire en refus au bout de 2 minutes ;
-- étape 5 : écran des souvenirs, qui montre d'où vient chacun ;
+- reporté après la phase 1 (ADR-0015, D8) : écran des souvenirs, qui montre d'où vient
+  chacun ;
 - phase 2 : retenir un souvenir après avoir lu un contenu extérieur demande toujours
   confirmation ([ADR-0009](adr/0009-politique-de-securite.md), à amender) ;
 - pas de filtre des mots de passe dans les souvenirs : une heuristique bloquerait des faits
   légitimes sans arrêter un secret reformulé.
 - fait en 4a : quand un historique illisible est archivé, l'agent émet
-  `ConversationRestarted(HistoryUnreadable)` ; étape 5 : l'interface prévient que la conversation
+  `ConversationRestarted(HistoryUnreadable)` ; fait en 5d : l'interface prévient que la conversation
   repart de zéro. Les appels restés sans résultat dans l'ancienne ne sont pas consignés : son
   historique ne se relit plus, par définition ;
 - fait en 4a : un échec d'outil qui fait annuler toute la transaction par SQLite (disque plein) est
   consigné « échoué » plutôt que « non exécuté » ;
-- étape 5 : le stockage vérifie lui-même les caractères des souvenirs, pour l'écran qui les
-  modifie ;
+- avec l'écran des souvenirs (reporté, ADR-0015) : le stockage vérifie lui-même les caractères
+  des souvenirs, pour l'écran qui les modifie ;
 - la protection « souvenir inchangé depuis la confirmation » devient obligatoire si la
   politique cesse un jour de confirmer la modification et l'oubli ;
 - limite connue : un appel orphelin est consigné avec la décision des réglages actuels, pas de
@@ -106,7 +109,7 @@ Points reportés par l'étape 5a :
   de clés i18n ;
 - à proposer : directive CSP `require-trusted-types-for 'script'`, qui bloquerait toute
   insertion de HTML à l'exécution ;
-- clôture de l'étape 5 : l'ADR-0014 note que `core:event:allow-listen` n'a pas de portée
+- fait à la clôture de l'étape 5 : l'ADR-0014 note que `core:event:allow-listen` n'a pas de portée
   (toute fenêtre autorisée écoute tous les événements) et que les événements globaux restent
   donc sans contenu, règle tenue par un test de `src-tauri` ;
 - `listen` en échec n'est pas retenté : l'interface le signale et demande de redémarrer.
@@ -122,7 +125,7 @@ Points reportés par l'étape 5c :
 - la réparation d'une réponse interrompue enregistre « (réponse interrompue) » en français dans
   la base, hors de `src/i18n` : c'est le texte renvoyé à l'API ;
 - 200 messages sans pagination (décision D7, dérogation à la règle des 50 éléments de
-  CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
+  CLAUDE.md) : notée dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
 
 Points reportés par l'étape 5f-3 :
@@ -136,7 +139,7 @@ Points reportés par l'étape 5f-3 :
   vérifier que WebView2 ne propose pas d'enregistrer le PIN, ou passer à `new-password` ;
 - composants de plus de 50 lignes, sans règle ESLint pour le signaler : `SettingsForm` (86),
   `CreateProfileForm` (80), `ApiKeySettings` (69), `ProfilesScreen` (67), `DeleteApiKey` (57) ;
-  les découper et activer `max-lines-per-function` à la clôture de l'étape 5.
+  les découper puis activer `max-lines-per-function` (refactorisation à planifier).
 
 Points reportés par l'étape 5f-2 :
 
@@ -170,7 +173,7 @@ Points reportés par l'étape 5e :
 
 - les caractères cachés sont listés à la main (format Cf, invisibles connus) : filtrer plutôt
   sur les propriétés Unicode `Default_Ignorable_Code_Point`, au prix d'une dépendance ;
-- clôture de l'étape 5 : l'ADR-0014 parle d'un compteur d'identifiants « de la session »,
+- fait à la clôture de l'étape 5 : l'ADR-0014 parlait d'un compteur d'identifiants « de la session »,
   le code le partage entre toutes les sessions (un identifiant d'un profil ne vise jamais une
   demande d'un autre) ;
 - le courtier annonce `confirmationClosed` (`answered`) avant de transmettre la réponse : si
@@ -208,10 +211,10 @@ Points reportés par l'étape 4c :
 
 - fait en 5b : l'écran principal prévient quand le raccourci est indisponible, et NEXUS retente
   son enregistrement à chaque déverrouillage ;
-- étape 5 : l'interface écoute l'événement `emergency-stop`, ce qui demande la permission
+- fait en 5a et 5b : l'interface écoute l'événement `emergency-stop`, ce qui demande la permission
   `core:event:allow-listen` dans `capabilities/default.json` ; elle prévient si le raccourci est
   indisponible (`emergency_shortcut_status`) ;
-- étape 5 : n'accorder que `core:event:allow-listen` et `allow-unlisten`, jamais
+- fait en 5a : n'accorder que `core:event:allow-listen` et `allow-unlisten`, jamais
   `core:event:default` ni `global-shortcut:*` (un test de `src-tauri` le vérifie) ; prévenir au
   démarrage quand le raccourci est pris, et retenter son enregistrement au déverrouillage ;
 - avant les outils qui agissent sur le PC (phase 2) : un arrêt d'urgence bloque aussi les tours
@@ -234,7 +237,7 @@ Points reportés par l'étape 4b :
 
 Points reportés par l'étape 3c :
 
-- étape 5 : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
+- fait en 5d : à l'événement `Compacting`, l'interface affiche la réponse comme finie et indique
   « compaction en cours » jusqu'au retour de `send`, qui peut prendre une minute ; à
   l'événement `ConversationRestarted`, elle prévient que la conversation repart de zéro ;
 - fait en 4c : l'arrêt d'urgence interrompt aussi une compaction en cours (la compaction annulée

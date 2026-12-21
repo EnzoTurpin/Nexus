@@ -92,3 +92,20 @@ Décisions de l'utilisateur après l'audit de sécurité de l'étape 5b :
   pareil : casse, accents et espaces ignorés, I, l et 1 confondus, ainsi que O et 0. Erreur
   `DISPLAY_NAME_TAKEN`. Un profil ne peut donc plus en imiter un autre sur l'écran de choix, ni
   signer une réinitialisation de PIN du nom d'un autre.
+
+## Précisions du 2026-12-21 (clôture de l'étape 5)
+
+Constats faits pendant l'étape 5, sans changer les décisions :
+
+- **Écoute des événements.** La fenêtre n'a que `core:event:allow-listen` et
+  `core:event:allow-unlisten`. Ces permissions n'ont pas de portée : une fenêtre autorisée
+  écoute tous les événements globaux. Ceux-ci restent donc sans contenu (`emergency-stop`
+  seulement), et un test de `src-tauri` tient la liste des permissions. Le contenu d'un tour
+  passe par le `Channel` de l'appel.
+- **Identifiants de confirmation.** Le compteur n'est pas « de la session » : il est partagé par
+  toutes les sessions de l'application. Un identifiant émis pour un profil ne peut donc jamais
+  désigner une demande d'un autre profil, même après un changement de profil.
+- **Réinitialisation du PIN.** Elle est refusée quand le profil visé n'a pas de PIN
+  (`NO_PIN_TO_RESET`) : la trace ne note que de vraies réinitialisations. Les traces partent vers
+  l'interface de la plus récente à la plus ancienne.
+- L'interface de l'étape 5 est décrite dans l'[ADR-0015](0015-interface.md).
