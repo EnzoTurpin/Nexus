@@ -82,6 +82,11 @@ pub(crate) trait Tool: Send + Sync {
     fn per_turn_limit(&self) -> Option<usize> {
         None
     }
+    /// Vrai si une exécution réussie change les rappels en attente : la session recopie alors
+    /// l'index commun sans attendre la fin du tour.
+    fn touches_alarms(&self) -> bool {
+        false
+    }
 }
 
 /// Appel validé, prêt à être confirmé puis exécuté.

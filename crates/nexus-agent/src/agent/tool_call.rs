@@ -94,8 +94,16 @@ impl Agent {
             return self.cancelled_call(&audit, user_response, call).await;
         }
         emit(events, TurnEvent::ToolCall(audit.tool));
-        self.execute_call(audit, user_response, call, prepared, state)
-            .await
+        let touches_alarms = tool.touches_alarms();
+        let tool_name = audit.tool;
+        let executed_before = state.executed(tool_name);
+        let answer = self
+            .execute_call(audit, user_response, call, prepared, state)
+            .await?;
+        if touches_alarms && state.executed(tool_name) > executed_before {
+            emit(events, TurnEvent::AlarmsChanged);
+        }
+        Ok(answer)
     }
 
     /// Demande à l'utilisateur s'il autorise l'appel ; l'arrêt d'urgence annule l'attente. La

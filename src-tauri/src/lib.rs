@@ -4,8 +4,10 @@ mod commands;
 mod emergency;
 mod labels;
 mod logging;
+mod notifier;
 #[cfg(test)]
 mod security_guard;
+mod toast;
 mod tray;
 mod window;
 
@@ -32,6 +34,7 @@ pub fn run() -> tauri::Result<()> {
             let guard = logging::init(app.handle())?;
             app.manage(guard);
             app.manage(open_core(app)?);
+            notifier::start(app.handle());
             let shortcut = emergency::install(app.handle());
             tray::install(app.handle(), shortcut)?;
             tracing::info!(version = %app.package_info().version, "NEXUS a démarré");
@@ -102,4 +105,6 @@ fn stop_turn<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) {
         Ok(Err(error)) => tracing::warn!(%error, "profil non verrouillé à la fermeture"),
         Err(_elapsed) => tracing::warn!("tour toujours en cours à la fermeture"),
     }
+    // Hors du délai : aucun texte de rappel ne reste dans Windows après la sortie.
+    tauri::async_runtime::block_on(core.clear_all_notices());
 }

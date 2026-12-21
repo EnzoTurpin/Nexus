@@ -14,14 +14,18 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   par échéance, les marque faites ou de nouveau à faire, les modifie et les supprime. Modifier et
   supprimer demandent toujours une confirmation.
 - Rappels : NEXUS programme un rappel à une heure de Paris (dans les deux ans, 100 en attente
-  au plus), liste les rappels en attente et en annule un après confirmation. Les notifications
-  Windows arrivent avec la prochaine livraison.
+  au plus), liste les rappels en attente et en annule un après confirmation.
+- Notifications Windows des rappels, même quand le profil est verrouillé : le texte du rappel si
+  son profil est ouvert, « Rappel pour <nom> » sinon. Un rappel en retard de plus de cinq minutes
+  (application éteinte) est noté manqué. Les notifications d'un profil sont effacées de Windows
+  quand il se verrouille. Programmer un rappel demande toujours confirmation. Nouvelle
+  dépendance : la crate `windows` (notifications WinRT), appelée seulement depuis Rust.
 - Les nouveaux profils reçoivent la capacité « Notes, tâches et rappels » avec la mémoire ; un profil
   existant la coche dans ses réglages.
 
 ### Changed
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
-- La base d'un profil passe en version 4 et le registre des profils en version 2 : ils ne
+- La base d'un profil passe en version 4 et le registre des profils en version 3 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.
 
 ## [0.1.0] - 2026-12-21

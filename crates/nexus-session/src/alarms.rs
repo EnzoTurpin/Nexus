@@ -1,25 +1,44 @@
 //! Index commun des rappels (ADR-0016, D4) : la session recopie dans le registre l'instant de
 //! chaque rappel en attente du profil, jamais son texte. L'ordonnanceur lit cet index, même quand
-//! le profil est verrouillé.
+//! le profil est verrouillé ; au déverrouillage, la session reprend d'abord ce qu'il y a noté.
 
 use std::sync::Arc;
 
 use crate::core::{AppCore, Session, blocking, lock};
 use crate::error::SessionError;
+use crate::reminder_audit::settle_reminder;
 
 impl AppCore {
     /// Recopie les rappels en attente de `session` dans le registre. Un échec est journalisé sans
-    /// bloquer l'utilisateur : la prochaine recopie, au plus tard à la prochaine ouverture du
-    /// profil, rattrape l'index.
+    /// bloquer l'utilisateur : la prochaine recopie, au plus tard au prochain réveil de
+    /// l'ordonnanceur, rattrape l'index.
     pub(crate) async fn sync_alarms(&self, session: &Session) {
+        let _alarms = self.alarm_lock.lock().await;
+        self.sync_alarms_locked(session).await;
+    }
+
+    /// Comme [`Self::sync_alarms`], verrou des rappels déjà pris.
+    pub(crate) async fn sync_alarms_locked(&self, session: &Session) {
         if let Err(error) = self.try_sync_alarms(session).await {
             tracing::warn!(%error, "index des rappels non mis à jour");
         }
     }
 
+    /// À l'ouverture du profil : reporte dans sa base les sonneries notées pendant qu'il était
+    /// verrouillé, puis recopie l'index. Un rappel déjà sonné ne sonne donc pas une seconde fois.
+    pub(crate) async fn adopt_alarms(&self, session: &Session) {
+        let _alarms = self.alarm_lock.lock().await;
+        if let Err(error) = self.settle_alarms(session).await {
+            tracing::warn!(%error, "sonneries du profil non reprises");
+        }
+        self.sync_alarms_locked(session).await;
+    }
+
     /// Ferme `session`, puis recopie ses rappels même si la fermeture a échoué : la session est
     /// déjà retirée, et l'index ne doit pas rester périmé.
     pub(crate) async fn close_and_sync(&self, session: &Session) -> Result<(), SessionError> {
+        // Effacées avant d'attendre la fin du tour : une fermeture coupée par un délai les efface.
+        self.clear_notices(&session.profile).await;
         let closed = session.close().await;
         self.sync_alarms(session).await;
         closed
@@ -32,15 +51,33 @@ impl AppCore {
         self.with_registry(move |registry| Ok(registry.replace_alarms(&profile, &alarms)?))
             .await
     }
+
+    /// Reprend chaque sonnerie notée, puis la retire de l'index aussitôt : un arrêt entre deux
+    /// sonneries n'en consigne aucune deux fois.
+    async fn settle_alarms(&self, session: &Session) -> Result<(), SessionError> {
+        let profile = session.profile.clone();
+        let settled = self
+            .with_registry(move |registry| Ok(registry.settled_alarms(&profile)?))
+            .await?;
+        for alarm in settled {
+            let store = Arc::clone(&session.store);
+            let (id, state) = (alarm.reminder, alarm.state);
+            let at = alarm.settled_at.unwrap_or(alarm.due_at);
+            blocking(move || settle_reminder(&mut *lock(&store)?, id, state, at)).await?;
+            self.with_registry(move |registry| Ok(registry.remove_alarm(&alarm)?))
+                .await?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use jiff::SignedDuration;
     use nexus_core::ProfileId;
-    use nexus_storage::{ReminderDraft, ReminderId};
+    use nexus_storage::{AlarmState, ReminderDraft, ReminderId, ReminderState};
 
-    use crate::test_support::{Harness, now, unlocked_harness};
+    use crate::test_support::{Harness, now, pin, unlocked_harness};
 
     fn melvyn() -> ProfileId {
         "melvyn".parse().expect("identifiant valide")
@@ -60,14 +97,14 @@ mod tests {
             .expect("rappel programmé")
     }
 
-    async fn indexed(harness: &Harness) -> Vec<ReminderId> {
+    async fn indexed(harness: &Harness) -> Vec<(ReminderId, AlarmState)> {
         harness
             .core
             .with_registry(|registry| Ok(registry.alarms_of(&melvyn())?))
             .await
             .expect("index lu")
             .into_iter()
-            .map(|(id, _)| id)
+            .map(|alarm| (alarm.reminder, alarm.state))
             .collect()
     }
 
@@ -85,7 +122,7 @@ mod tests {
             .expect("profil verrouillé");
 
         // Assert
-        assert_eq!(indexed(&harness).await, [id]);
+        assert_eq!(indexed(&harness).await, [(id, AlarmState::Pending)]);
     }
 
     #[tokio::test]
@@ -102,11 +139,53 @@ mod tests {
         // Act
         harness
             .core
-            .unlock_profile("melvyn", crate::test_support::pin())
+            .unlock_profile("melvyn", pin())
             .await
             .expect("profil déverrouillé");
 
         // Assert
-        assert_eq!(indexed(&harness).await, [id]);
+        assert_eq!(indexed(&harness).await, [(id, AlarmState::Pending)]);
+    }
+
+    #[tokio::test]
+    async fn should_mark_reminder_notified_when_it_rang_while_locked() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let id = scheduled(&harness).await;
+        harness
+            .core
+            .lock_profile()
+            .await
+            .expect("profil verrouillé");
+        harness
+            .core
+            .with_registry(move |registry| {
+                let alarm = registry.alarms_of(&melvyn())?.remove(0);
+                registry.move_alarm(&alarm, AlarmState::Pending, AlarmState::Notified, now())?;
+                Ok(())
+            })
+            .await
+            .expect("sonnerie notée");
+
+        // Act
+        harness
+            .core
+            .unlock_profile("melvyn", pin())
+            .await
+            .expect("profil déverrouillé");
+
+        // Assert
+        let session = harness.core.active().await.expect("session ouverte");
+        let state = session
+            .store
+            .lock()
+            .expect("verrou libre")
+            .reminder(id)
+            .expect("lu")
+            .state;
+        assert_eq!(
+            (state, indexed(&harness).await),
+            (ReminderState::Notified, vec![])
+        );
     }
 }

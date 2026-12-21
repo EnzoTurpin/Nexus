@@ -40,6 +40,14 @@ pub struct AppCore {
     /// Compteur des demandes de confirmation, commun aux sessions : une boîte restée affichée
     /// pour un profil ne peut pas répondre à la demande d'un autre.
     pub(crate) confirmation_ids: Arc<AtomicU32>,
+    /// Pris par l'ordonnanceur et par chaque recopie de l'index des rappels : une sonnerie en
+    /// cours n'est jamais effacée ni reprise à moitié. Pris après `session` partout, sauf par
+    /// l'ordonnanceur, qui n'essaie alors `session` que sans attendre.
+    pub(crate) alarm_lock: tokio::sync::Mutex<()>,
+    /// Réveille l'ordonnanceur quand un rappel vient de changer.
+    pub(crate) alarms_changed: tokio::sync::Notify,
+    /// Notifications du système, branchées au lancement de l'ordonnanceur.
+    pub(crate) notifier: std::sync::OnceLock<Arc<dyn crate::notice::Notifier>>,
 }
 
 /// Session du profil déverrouillé (ADR-0007 : un seul à la fois).
@@ -102,6 +110,9 @@ impl AppCore {
             session: tokio::sync::Mutex::new(None),
             agent_factory,
             confirmation_ids: Arc::new(AtomicU32::new(0)),
+            alarm_lock: tokio::sync::Mutex::new(()),
+            alarms_changed: tokio::sync::Notify::new(),
+            notifier: std::sync::OnceLock::new(),
         })
     }
 

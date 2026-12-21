@@ -89,7 +89,7 @@ impl AppCore {
             self.close_and_sync(&previous).await?;
         }
         let session = Arc::new(self.new_session(id, store, TurnSettings::from(&profile)));
-        self.sync_alarms(&session).await;
+        self.adopt_alarms(&session).await;
         *slot = Some(session);
         drop(slot);
         tracing::info!("profil déverrouillé");
