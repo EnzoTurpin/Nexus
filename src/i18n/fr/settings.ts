@@ -3,6 +3,11 @@ export const settings = {
   "settings.general.title": "Paramètres",
   "settings.general.intro": "Ces réglages valent pour tous les profils et s'ouvrent sans code PIN.",
   "settings.general.back": "Retour aux profils",
+  "settings.autostart.title": "Démarrage",
+  "settings.autostart.label": "Lancer NEXUS avec Windows",
+  "settings.autostart.hint":
+    "NEXUS démarre sans ouvrir sa fenêtre, dans la zone de notification. Sans lui, les rappels ne sonnent pas.",
+  "settings.autostart.unavailable": "Ce réglage n'existe que dans la version installée de NEXUS.",
   "settings.apiKey.title": "Clé d'API Anthropic",
   "settings.apiKey.configured":
     "Une clé est rangée dans le Gestionnaire d'identifiants Windows. Elle n'est jamais réaffichée.",

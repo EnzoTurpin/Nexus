@@ -18,6 +18,7 @@ tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
 tauri = { version = "2.13.1", features = ["tray-icon"] }
+auto-launch.workspace = true
 nexus-core.workspace = true
 nexus-session.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
@@ -34,6 +35,7 @@ windows.workspace = true
 [dev-dependencies]
 serde_json.workspace = true
 sha2.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

@@ -46,6 +46,9 @@ pub struct AppCore {
     pub(crate) alarm_lock: tokio::sync::Mutex<()>,
     /// Réveille l'ordonnanceur quand un rappel vient de changer.
     pub(crate) alarms_changed: tokio::sync::Notify,
+    /// Une seule opération à la fois sur le démarrage avec Windows : l'activation d'office
+    /// n'écrase pas un choix fait au même moment.
+    pub(crate) autostart_lock: tokio::sync::Mutex<()>,
     /// Notifications du système, branchées au lancement de l'ordonnanceur.
     pub(crate) notifier: std::sync::OnceLock<Arc<dyn crate::notice::Notifier>>,
 }
@@ -112,6 +115,7 @@ impl AppCore {
             confirmation_ids: Arc::new(AtomicU32::new(0)),
             alarm_lock: tokio::sync::Mutex::new(()),
             alarms_changed: tokio::sync::Notify::new(),
+            autostart_lock: tokio::sync::Mutex::new(()),
             notifier: std::sync::OnceLock::new(),
         })
     }

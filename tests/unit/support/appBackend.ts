@@ -10,6 +10,7 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
   return {
     [IPC_COMMANDS.appVersion]: answer("0.1.0"),
     [IPC_COMMANDS.apiKeyStatus]: answer({ configured: true }),
+    [IPC_COMMANDS.autostartStatus]: answer({ available: true, enabled: true }),
     [IPC_COMMANDS.activeProfile]: answer(null),
     [IPC_COMMANDS.listProfiles]: answer([MELVYN, MAMAN]),
     [IPC_COMMANDS.conversationHistory]: answer([]),

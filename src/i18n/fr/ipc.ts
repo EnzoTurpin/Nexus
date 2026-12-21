@@ -38,6 +38,8 @@ export const ipc = {
   "ipc.error.API_ERROR": "Erreur de l'API ({status}).",
   "ipc.error.API_ERROR_NO_STATUS": "Réponse illisible de l'API.",
   "ipc.error.KEYRING_UNAVAILABLE": "Le Gestionnaire d'identifiants Windows ne répond pas.",
+  "ipc.error.AUTOSTART_UNAVAILABLE":
+    "Windows ne permet pas de lire ou de changer le démarrage automatique de NEXUS.",
   "ipc.error.STORAGE": "Erreur d'enregistrement des données.",
   "ipc.error.INTERNAL": "Erreur interne de NEXUS.",
 } as const;

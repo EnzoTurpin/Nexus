@@ -1,7 +1,9 @@
 //! Application de bureau NEXUS : fenêtre principale, icône de notification et journaux.
 
+mod autostart;
 mod commands;
 mod emergency;
+mod install;
 mod labels;
 mod logging;
 mod notifier;
@@ -27,19 +29,12 @@ use tauri::{App, Manager as _, RunEvent};
 pub fn run() -> tauri::Result<()> {
     let app = tauri::Builder::default()
         // Premier plugin enregistré : un second lancement est intercepté avant toute initialisation.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            window::reveal_main(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !autostart::starts_hidden(args) {
+                window::reveal_main(app);
+            }
         }))
-        .setup(|app| {
-            let guard = logging::init(app.handle())?;
-            app.manage(guard);
-            app.manage(open_core(app)?);
-            notifier::start(app.handle());
-            let shortcut = emergency::install(app.handle());
-            tray::install(app.handle(), shortcut)?;
-            tracing::info!(version = %app.package_info().version, "NEXUS a démarré");
-            Ok(())
-        })
+        .setup(setup)
         .on_window_event(window::hide_on_close)
         .invoke_handler(tauri::generate_handler![
             commands::app_version,
@@ -62,6 +57,8 @@ pub fn run() -> tauri::Result<()> {
             commands::api_key::api_key_status,
             commands::api_key::set_api_key,
             commands::api_key::delete_api_key,
+            commands::autostart::autostart_status,
+            commands::autostart::set_autostart,
             emergency::emergency_shortcut_status,
         ])
         .build(tauri::generate_context!())?;
@@ -72,6 +69,24 @@ pub fn run() -> tauri::Result<()> {
             logging::flush(handle);
         }
     });
+    Ok(())
+}
+
+/// Prépare les journaux, le cœur, les rappels, le démarrage avec Windows, l'arrêt d'urgence et
+/// l'icône, puis montre la fenêtre.
+fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    let guard = logging::init(app.handle())?;
+    app.manage(guard);
+    app.manage(open_core(app)?);
+    notifier::start(app.handle());
+    autostart::install(app.handle());
+    let shortcut = emergency::install(app.handle());
+    tray::install(app.handle(), shortcut)?;
+    // La fenêtre naît masquée : lancée par Windows, elle attend un clic sur l'icône.
+    if !autostart::starts_hidden(std::env::args()) {
+        window::reveal_main(app.handle());
+    }
+    tracing::info!(version = %app.package_info().version, "NEXUS a démarré");
     Ok(())
 }
 

@@ -4,6 +4,7 @@
 //! argument n'est journalisé : certains portent le PIN ou la clé d'API.
 
 pub mod api_key;
+pub mod autostart;
 pub mod profile;
 pub mod turn;
 
@@ -38,6 +39,8 @@ pub const NAMES: &[&str] = &[
     "api_key_status",
     "set_api_key",
     "delete_api_key",
+    "autostart_status",
+    "set_autostart",
     "emergency_shortcut_status",
 ];
 

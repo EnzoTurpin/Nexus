@@ -1,6 +1,7 @@
 import { useAppContext } from "../../app/AppContext";
 import { t } from "../../i18n/translate";
 import { ApiKeySettings } from "./ApiKeySettings";
+import { AutostartSettings } from "./AutostartSettings";
 import "./settings.css";
 
 /** Paramètres communs à tous les profils, ouverts depuis le choix du profil. */
@@ -14,6 +15,7 @@ export function GeneralSettings() {
       </h2>
       <p className="settings__intro">{t("settings.general.intro")}</p>
       <ApiKeySettings />
+      <AutostartSettings />
       <button
         type="button"
         className="button button--quiet"

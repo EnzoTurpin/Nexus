@@ -114,6 +114,7 @@ export const IPC_ERROR_CODES = [
   "TIMEOUT",
   "API_ERROR",
   "KEYRING_UNAVAILABLE",
+  "AUTOSTART_UNAVAILABLE",
   "STORAGE",
   "INTERNAL",
 ] as const satisfies readonly IpcErrorCode[];

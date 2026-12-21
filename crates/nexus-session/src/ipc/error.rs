@@ -46,6 +46,7 @@ pub enum IpcErrorCode {
     Timeout,
     ApiError,
     KeyringUnavailable,
+    AutostartUnavailable,
     Storage,
     Internal,
 }
@@ -111,6 +112,7 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::InvalidApiKeyFormat => IpcErrorCode::InvalidApiKeyFormat,
         SessionError::ConfirmationUnknown => IpcErrorCode::ConfirmationUnknown,
         SessionError::KeyringUnavailable => IpcErrorCode::KeyringUnavailable,
+        SessionError::Autostart(_) => IpcErrorCode::AutostartUnavailable,
         SessionError::Storage(_) => IpcErrorCode::Storage,
         SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
     }
@@ -171,7 +173,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 34] = [
+    const ALL_CODES: [IpcErrorCode; 35] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -204,6 +206,7 @@ mod tests {
         IpcErrorCode::Timeout,
         IpcErrorCode::ApiError,
         IpcErrorCode::KeyringUnavailable,
+        IpcErrorCode::AutostartUnavailable,
         IpcErrorCode::Storage,
         IpcErrorCode::Internal,
     ];
@@ -242,6 +245,7 @@ mod tests {
             | IpcErrorCode::Timeout
             | IpcErrorCode::ApiError
             | IpcErrorCode::KeyringUnavailable
+            | IpcErrorCode::AutostartUnavailable
             | IpcErrorCode::Storage
             | IpcErrorCode::Internal => true,
         }

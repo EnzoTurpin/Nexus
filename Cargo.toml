@@ -10,6 +10,8 @@ rust-version = "1.94.1"
 publish = false
 
 [workspace.dependencies]
+# Version exacte : crate en 0.x, qui écrit dans le registre de Windows.
+auto-launch = "=0.6.1"
 # Les crates en 0.x sont épinglées à leur version exacte (CLAUDE.md).
 # SDK officiel de l'API Claude (ADR-0002), avec rustls seulement : sans journalisation `log` ni
 # Managed Agents.
