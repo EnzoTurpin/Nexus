@@ -1,0 +1,38 @@
+/** Code PIN du profil ouvert et réinitialisation de celui d'un autre profil (ADR-0007, ADR-0013). */
+export const pinSettings = {
+  "pinSettings.section.title": "Code PIN",
+  "pinSettings.section.withPin": "Ton profil est protégé par un code PIN.",
+  "pinSettings.section.withoutPin":
+    "Ton profil n'a pas de code PIN : n'importe qui peut l'ouvrir sur ce PC.",
+  "pinSettings.change.titleSet": "Poser un code PIN",
+  "pinSettings.change.titleChange": "Changer de code PIN",
+  "pinSettings.change.currentLabel": "Code PIN actuel",
+  "pinSettings.change.currentError": "Saisis ton code PIN actuel.",
+  "pinSettings.change.newLabel": "Nouveau code PIN",
+  "pinSettings.change.newHint":
+    "4 à 8 chiffres. Évite le code de ta carte bancaire ou de ton téléphone : choisis un code propre à NEXUS.",
+  "pinSettings.change.confirmLabel": "Confirme le nouveau code PIN",
+  "pinSettings.change.mismatch": "Les deux codes PIN ne sont pas identiques.",
+  "pinSettings.change.submitSet": "Poser le code PIN",
+  "pinSettings.change.submitChange": "Changer le code PIN",
+  "pinSettings.change.submitting": "Enregistrement…",
+  "pinSettings.change.done": "Code PIN enregistré.",
+  "pinSettings.remove.title": "Retirer le code PIN",
+  "pinSettings.remove.hint": "Sans code PIN, n'importe qui pourra ouvrir ton profil sur ce PC.",
+  "pinSettings.remove.pinLabel": "Ton code PIN, pour le retirer",
+  "pinSettings.remove.submit": "Retirer mon code PIN",
+  "pinSettings.remove.submitting": "Retrait…",
+  "pinSettings.remove.done": "Code PIN retiré.",
+  "pinSettings.reset.title": "Code PIN d'un autre profil",
+  "pinSettings.reset.hint":
+    "Si un proche a oublié son code PIN, tu peux le retirer. Il en sera prévenu à sa prochaine ouverture et pourra en poser un nouveau.",
+  "pinSettings.reset.none": "Aucun autre profil n'a de code PIN.",
+  "pinSettings.reset.targetLegend": "Profil concerné",
+  "pinSettings.reset.pinLabel": "Ton code PIN, pour confirmer",
+  "pinSettings.reset.confirmLabel": "Je veux retirer le code PIN de {name}",
+  "pinSettings.reset.confirmError": "Coche la case pour confirmer.",
+  "pinSettings.reset.submit": "Retirer le code PIN de {name}",
+  "pinSettings.reset.submitting": "Réinitialisation…",
+  "pinSettings.reset.done": "Code PIN de {name} retiré.",
+  "pinSettings.form.pinError": "Saisis ton code PIN.",
+} as const;

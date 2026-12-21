@@ -238,6 +238,50 @@ describe("appReducer", () => {
     ]);
   });
 
+  it("should mark the active profile and its card as protected when it sets a PIN", () => {
+    // Arrange
+    const open: AppState = { ...UNLOCKED, profiles: [ACTIVE_MELVYN, MAMAN] };
+
+    // Act
+    const state = appReducer(open, { type: "activePinChanged", hasPin: true });
+
+    // Assert
+    expect([state.activeProfile?.hasPin, state.profiles.map((p) => p.hasPin)]).toEqual([
+      true,
+      [true, true],
+    ]);
+  });
+
+  it("should ignore a PIN change when no profile is active", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "activePinChanged", hasPin: true });
+
+    // Assert
+    expect(state).toBe(INITIAL_APP_STATE);
+  });
+
+  it("should mark another profile as unprotected when its PIN is reset", () => {
+    // Arrange
+    const open: AppState = { ...UNLOCKED, profiles: [ACTIVE_MELVYN, MAMAN] };
+
+    // Act
+    const state = appReducer(open, { type: "profilePinReset", id: "maman" });
+
+    // Assert
+    expect(state.profiles.map((p) => p.hasPin)).toEqual([false, false]);
+  });
+
+  it("should leave the active profile alone when a reset names it", () => {
+    // Arrange
+    const open: AppState = { ...UNLOCKED, profiles: [{ ...ACTIVE_MELVYN, hasPin: true }, MAMAN] };
+
+    // Act
+    const state = appReducer(open, { type: "profilePinReset", id: ACTIVE_MELVYN.id });
+
+    // Assert
+    expect(state).toBe(open);
+  });
+
   it("should ignore a rename when no profile is active", () => {
     // Act
     const state = appReducer(INITIAL_APP_STATE, {

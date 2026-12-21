@@ -18,6 +18,8 @@ pub enum IpcErrorCode {
     PinLocked,
     InvalidPinFormat,
     CannotResetOwnPin,
+    /// L'autre profil n'a pas de PIN : rien à réinitialiser.
+    NoPinToReset,
     InvalidProfileId,
     InvalidDisplayName,
     UnknownCapability,
@@ -112,6 +114,7 @@ fn storage(error: &StorageError) -> IpcError {
         StorageError::DisplayNameTaken => IpcErrorCode::DisplayNameTaken,
         StorageError::InvalidPin(_) => IpcErrorCode::InvalidPinFormat,
         StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
+        StorageError::NoPinToReset => IpcErrorCode::NoPinToReset,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
         _ => IpcErrorCode::Storage,
     })
@@ -159,7 +162,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 30] = [
+    const ALL_CODES: [IpcErrorCode; 31] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -168,6 +171,7 @@ mod tests {
         IpcErrorCode::PinLocked,
         IpcErrorCode::InvalidPinFormat,
         IpcErrorCode::CannotResetOwnPin,
+        IpcErrorCode::NoPinToReset,
         IpcErrorCode::InvalidProfileId,
         IpcErrorCode::InvalidDisplayName,
         IpcErrorCode::UnknownCapability,
@@ -202,6 +206,7 @@ mod tests {
             | IpcErrorCode::PinLocked
             | IpcErrorCode::InvalidPinFormat
             | IpcErrorCode::CannotResetOwnPin
+            | IpcErrorCode::NoPinToReset
             | IpcErrorCode::InvalidProfileId
             | IpcErrorCode::InvalidDisplayName
             | IpcErrorCode::UnknownCapability

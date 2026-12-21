@@ -19,6 +19,9 @@ pub enum StorageError {
     ProfileMismatch,
     #[error("réinitialisation de son propre PIN")]
     OwnPinReset,
+    /// Le profil visé n'a pas de PIN : une trace de réinitialisation serait trompeuse.
+    #[error("réinitialisation d'un profil sans PIN")]
+    NoPinToReset,
     #[error("PIN invalide")]
     InvalidPin(#[from] PinFormatError),
     #[error("une conversation est déjà ouverte")]

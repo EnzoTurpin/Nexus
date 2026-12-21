@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 
 import { IPC_COMMANDS } from "../../../src/constants/IPC_COMMANDS";
 import { openProfile } from "./conversationScreen";
-import { SETTINGS, USAGE } from "./fixtures";
+import { ACTIVE_MELVYN, SETTINGS, USAGE } from "./fixtures";
 import { answer, type Handler } from "./mockBackend";
 
 /** Profil de Melvyn ouvert sur ses réglages, avec `overrides` sur le cœur simulé. */
@@ -17,6 +17,12 @@ export function openSettings(overrides: Readonly<Record<string, Handler>> = {}) 
   const user = userEvent.setup();
   return { calls, user };
 }
+
+/** Melvyn protégé par un PIN, pour l'état de l'application comme pour ses réglages. */
+export const WITH_PIN: Readonly<Record<string, Handler>> = {
+  [IPC_COMMANDS.activeProfile]: answer({ ...ACTIVE_MELVYN, hasPin: true }),
+  [IPC_COMMANDS.profileSettings]: answer({ ...SETTINGS, hasPin: true }),
+};
 
 /** Clique sur « Réglages » une fois l'écran principal affiché. */
 export async function showSettings(user: ReturnType<typeof userEvent.setup>) {

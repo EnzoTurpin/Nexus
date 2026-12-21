@@ -9,6 +9,7 @@ export const ipc = {
   "ipc.error.PIN_LOCKED_NO_DELAY": "Trop d'essais : réessaie dans un moment.",
   "ipc.error.INVALID_PIN_FORMAT": "Le code PIN compte de 4 à 8 chiffres.",
   "ipc.error.CANNOT_RESET_OWN_PIN": "Ton propre code PIN se change dans tes réglages.",
+  "ipc.error.NO_PIN_TO_RESET": "Ce profil n'a plus de code PIN.",
   "ipc.error.INVALID_PROFILE_ID": "Identifiant de profil invalide.",
   "ipc.error.INVALID_DISPLAY_NAME":
     "Nom invalide : 1 à 40 caractères, lettres latines (accents compris), chiffres, espace, tiret ou apostrophe.",

@@ -65,3 +65,16 @@
 .choice__hint {
   padding-left: 24px;
 }
+
+.pin-settings__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-muted);
+}
+
+.pin-settings__subheading {
+  margin: 0;
+  font-size: 1rem;
+}

@@ -55,8 +55,8 @@ Points reportés par l'audit de sécurité de l'étape 2 :
   les prompts au niveau `trace` ;
 - fait en 4b : les réglages et le déverrouillage montrent au profil les réinitialisations de
   son PIN ;
-- étape 5 : au choix du PIN, l'interface déconseille de reprendre le code d'une carte ou d'un
-  téléphone.
+- fait (création du profil, puis 5f-3) : au choix du PIN, l'interface déconseille de reprendre
+  le code d'une carte ou d'un téléphone.
 
 Points reportés par la revue de l'étape 3b :
 
@@ -125,10 +125,23 @@ Points reportés par l'étape 5c :
   CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
 
+Points reportés par l'étape 5f-3 :
+
+- après un succès, `hasPin` est mis à jour dans l'état de l'interface sans relire le cœur ;
+  relire `active_profile` et `list_profiles`, ou les relire après un `PIN_REJECTED` reçu alors
+  que l'interface croit le profil sans PIN (sinon chaque essai compte un échec) ;
+- des essais faux dans les formulaires des réglages verrouillent le PIN comme à l'ouverture,
+  jusqu'à 1 h : le message `PIN_LOCKED` pourrait le dire ;
+- `PinField` met `autoComplete="off"`, que Chromium ignore souvent sur un champ mot de passe :
+  vérifier que WebView2 ne propose pas d'enregistrer le PIN, ou passer à `new-password` ;
+- composants de plus de 50 lignes, sans règle ESLint pour le signaler : `SettingsForm` (86),
+  `CreateProfileForm` (80), `ApiKeySettings` (69), `ProfilesScreen` (67), `DeleteApiKey` (57) ;
+  les découper et activer `max-lines-per-function` à la clôture de l'étape 5.
+
 Points reportés par l'étape 5f-2 :
 
-- 5f-3 : gestion du PIN dans les réglages du profil (poser, changer, retirer, réinitialiser
-  celui de l'autre profil) ;
+- fait en 5f-3 : gestion du PIN dans les réglages du profil (poser, changer, retirer,
+  réinitialiser celui de l'autre profil) ;
 - une demande de confirmation qui arrive pendant les réglages ramène à la conversation : les
   changements non enregistrés du formulaire sont alors perdus ;
 - le cœur accepte les sept capacités, même celles qui n'ont pas encore d'outil : seule
