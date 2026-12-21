@@ -52,6 +52,15 @@ export default defineConfig([
     },
   },
   {
+    // CLAUDE.md : une fonction fait au plus 50 lignes. Les tests en sont exclus : un bloc
+    // `describe` regroupe par nature beaucoup de cas.
+    name: "nexus/function-size",
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "max-lines-per-function": ["error", { max: 50, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     name: "nexus/ipc-boundary",
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/services/**"],

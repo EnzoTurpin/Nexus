@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type RefObject, useId, useState } from "react";
 
 import { FormError } from "../../components/FormError";
 import type { AsyncAction } from "../../hooks/useAsyncAction";
@@ -18,7 +18,6 @@ interface DeleteApiKeyProps {
  */
 export function DeleteApiKey({ removal, busy }: DeleteApiKeyProps) {
   const [confirming, setConfirming] = useState(false);
-  const questionId = useId();
   // Le bouton qui remplace l'autre reçoit le focus : « Annuler » à la question, puis le bouton
   // de départ au retour.
   const focused = useFocusOnChange<HTMLButtonElement>(String(confirming));
@@ -40,6 +39,28 @@ export function DeleteApiKey({ removal, busy }: DeleteApiKeyProps) {
   }
 
   return (
+    <DeleteApiKeyConfirm
+      removal={removal}
+      busy={busy}
+      cancelRef={focused}
+      onCancel={() => {
+        removal.clearError();
+        setConfirming(false);
+      }}
+    />
+  );
+}
+
+interface DeleteApiKeyConfirmProps extends DeleteApiKeyProps {
+  /** « Annuler » reçoit le focus à l'ouverture de la question. */
+  readonly cancelRef: RefObject<HTMLButtonElement | null>;
+  readonly onCancel: () => void;
+}
+
+/** La question de la suppression, avec l'échec éventuel et ses deux réponses. */
+function DeleteApiKeyConfirm({ removal, busy, cancelRef, onCancel }: DeleteApiKeyConfirmProps) {
+  const questionId = useId();
+  return (
     <div className="settings__confirm" role="group" aria-labelledby={questionId}>
       <p id={questionId} className="settings__question">
         {t("settings.apiKey.deleteQuestion")}
@@ -47,14 +68,12 @@ export function DeleteApiKey({ removal, busy }: DeleteApiKeyProps) {
       <FormError error={removal.error} />
       <div className="form-actions">
         <button
-          ref={focused}
+          ref={cancelRef}
           type="button"
           className="button button--quiet"
           aria-disabled={busy}
           onClick={() => {
-            if (busy) return;
-            removal.clearError();
-            setConfirming(false);
+            if (!busy) onCancel();
           }}
         >
           {t("settings.apiKey.deleteCancel")}

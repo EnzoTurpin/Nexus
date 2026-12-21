@@ -14,21 +14,7 @@ export function ProfilesScreen() {
   // Figé au montage : le premier profil créé ne doit pas démonter son formulaire avant
   // l'ouverture qui suit.
   const [first] = useState(() => state.profiles.length === 0);
-  const unlock = useUnlock();
-  // Paramètres fermés pendant un déverrouillage : la clé ne doit pas changer pendant que la
-  // session s'ouvre, ni l'écran des paramètres disparaître sous la conversation.
-  const [unlocking, setUnlocking] = useState(0);
-  const trackedUnlock = useCallback(
-    async (id: string, pin: string | null) => {
-      setUnlocking((count) => count + 1);
-      try {
-        await unlock(id, pin);
-      } finally {
-        setUnlocking((count) => count - 1);
-      }
-    },
-    [unlock],
-  );
+  const { unlocking, trackedUnlock } = useTrackedUnlock();
 
   if (first || creating) {
     return (
@@ -65,7 +51,7 @@ export function ProfilesScreen() {
       <button
         type="button"
         className="button button--quiet profiles__settings"
-        disabled={unlocking > 0}
+        disabled={unlocking}
         onClick={() => {
           dispatch({ type: "generalSettingsOpened" });
         }}
@@ -74,4 +60,26 @@ export function ProfilesScreen() {
       </button>
     </section>
   );
+}
+
+/**
+ * Déverrouillage qui compte les ouvertures en cours. Les paramètres restent fermés pendant ce
+ * temps : la clé ne doit pas changer pendant que la session s'ouvre, ni l'écran des
+ * paramètres disparaître sous la conversation.
+ */
+function useTrackedUnlock() {
+  const unlock = useUnlock();
+  const [unlocking, setUnlocking] = useState(0);
+  const trackedUnlock = useCallback(
+    async (id: string, pin: string | null) => {
+      setUnlocking((count) => count + 1);
+      try {
+        await unlock(id, pin);
+      } finally {
+        setUnlocking((count) => count - 1);
+      }
+    },
+    [unlock],
+  );
+  return { unlocking: unlocking > 0, trackedUnlock };
 }

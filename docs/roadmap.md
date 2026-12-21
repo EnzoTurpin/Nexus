@@ -144,9 +144,8 @@ Points reportés par l'étape 5f-3 :
   jusqu'à 1 h : le message `PIN_LOCKED` pourrait le dire ;
 - `PinField` met `autoComplete="off"`, que Chromium ignore souvent sur un champ mot de passe :
   vérifier que WebView2 ne propose pas d'enregistrer le PIN, ou passer à `new-password` ;
-- composants de plus de 50 lignes, sans règle ESLint pour le signaler : `SettingsForm` (86),
-  `CreateProfileForm` (80), `ApiKeySettings` (69), `ProfilesScreen` (67), `DeleteApiKey` (57) ;
-  les découper puis activer `max-lines-per-function` (refactorisation à planifier).
+- fait : les sept composants de plus de 50 lignes sont découpés, et la règle ESLint
+  `max-lines-per-function` (50 lignes) protège désormais `src/`.
 
 Points reportés par l'étape 5f-2 :
 

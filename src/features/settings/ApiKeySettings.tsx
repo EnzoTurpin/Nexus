@@ -22,28 +22,8 @@ type Notice = keyof typeof NOTICES | null;
  * action à la fois, pour que l'état affiché suive le dernier changement du trousseau.
  */
 export function ApiKeySettings() {
-  const { state, dispatch } = useAppContext();
-  const configured = state.apiKeyConfigured;
-  const [notice, setNotice] = useState<Notice>(null);
+  const { configured, notice, setNotice, entry, removal, busy, input } = useApiKeySettings();
   const titleId = useId();
-  const input = useRef<HTMLInputElement>(null);
-
-  const saved = useCallback(() => {
-    setNotice("saved");
-    dispatch({ type: "apiKeySaved" });
-  }, [dispatch]);
-  const entry = useApiKeyEntry(saved);
-
-  const remove = useCallback(async () => {
-    await deleteApiKey();
-    setNotice("deleted");
-    dispatch({ type: "apiKeyDeleted" });
-    // Le bouton de suppression disparaît avec la clé : le focus va au champ de la suivante.
-    input.current?.focus();
-  }, [dispatch]);
-  const removal = useAsyncAction(remove);
-
-  const busy = entry.action.pending || removal.pending;
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     if (busy) {
       event.preventDefault();
@@ -89,4 +69,29 @@ export function ApiKeySettings() {
       {configured ? <DeleteApiKey removal={removal} busy={busy} /> : null}
     </section>
   );
+}
+
+/** Enregistrement et suppression de la clé, la notice qui annonce le dernier, et leur état. */
+function useApiKeySettings() {
+  const { state, dispatch } = useAppContext();
+  const [notice, setNotice] = useState<Notice>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const saved = useCallback(() => {
+    setNotice("saved");
+    dispatch({ type: "apiKeySaved" });
+  }, [dispatch]);
+  const entry = useApiKeyEntry(saved);
+
+  const remove = useCallback(async () => {
+    await deleteApiKey();
+    setNotice("deleted");
+    dispatch({ type: "apiKeyDeleted" });
+    // Le bouton de suppression disparaît avec la clé : le focus va au champ de la suivante.
+    input.current?.focus();
+  }, [dispatch]);
+  const removal = useAsyncAction(remove);
+
+  const busy = entry.action.pending || removal.pending;
+  return { configured: state.apiKeyConfigured, notice, setNotice, entry, removal, busy, input };
 }

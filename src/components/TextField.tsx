@@ -56,6 +56,22 @@ export function TextField({
         aria-invalid={error === null ? undefined : true}
         aria-describedby={describedBy}
       />
+      <FieldMessages hint={hint} hintId={hintId} error={error} errorId={errorId} />
+    </div>
+  );
+}
+
+interface FieldMessagesProps {
+  readonly hint: string | undefined;
+  readonly hintId: string | undefined;
+  readonly error: string | null;
+  readonly errorId: string | undefined;
+}
+
+/** Aide puis erreur d'un champ, reliées au champ par leurs identifiants. */
+function FieldMessages({ hint, hintId, error, errorId }: FieldMessagesProps) {
+  return (
+    <>
       {hint === undefined ? null : (
         <p id={hintId} className="field__hint">
           {hint}
@@ -66,6 +82,6 @@ export function TextField({
           {error}
         </p>
       )}
-    </div>
+    </>
   );
 }
