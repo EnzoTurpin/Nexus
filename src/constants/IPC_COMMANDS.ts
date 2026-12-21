@@ -20,3 +20,5 @@ export const IPC_COMMANDS = {
   deleteApiKey: "delete_api_key",
   emergencyShortcutStatus: "emergency_shortcut_status",
 } as const;
+
+export type IpcCommand = (typeof IPC_COMMANDS)[keyof typeof IPC_COMMANDS];

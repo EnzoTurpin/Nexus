@@ -1,0 +1,49 @@
+import { AUTONOMIES, CAPABILITIES, TURN_OUTCOMES } from "../../constants/IPC_VALUES";
+import type {
+  ActiveProfile,
+  ApiKeyStatus,
+  EmergencyShortcutStatus,
+  PinReset,
+  ProfileSettings,
+  ProfileSummary,
+  TurnOutcome,
+} from "../../types/Ipc.types";
+import { hasFields, isArrayOf, isBoolean, isCount, isNullable, isOneOf, isString } from "./guards";
+
+// Gardes des réponses du contrat IPC (`crates/nexus-session/src/ipc/profile.rs`).
+
+const PROFILE_SUMMARY_FIELDS = { id: isString, displayName: isString, hasPin: isBoolean };
+
+export function isProfileSummary(value: unknown): value is ProfileSummary {
+  return hasFields(value, PROFILE_SUMMARY_FIELDS);
+}
+
+export function isPinReset(value: unknown): value is PinReset {
+  return hasFields(value, { resetBy: isString, at: isString });
+}
+
+export function isActiveProfile(value: unknown): value is ActiveProfile {
+  return hasFields(value, { ...PROFILE_SUMMARY_FIELDS, pinResets: isArrayOf(isPinReset) });
+}
+
+export function isProfileSettings(value: unknown): value is ProfileSettings {
+  return hasFields(value, {
+    displayName: isString,
+    autonomy: isOneOf(AUTONOMIES),
+    capabilities: isArrayOf(isOneOf(CAPABILITIES)),
+    // Un budget au-delà de 2^53 micro-dollars serait arrondi par JavaScript : refusé en INTERNAL.
+    monthlyBudgetMicros: isNullable(isCount),
+    hasPin: isBoolean,
+    pinResets: isArrayOf(isPinReset),
+  });
+}
+
+export function isApiKeyStatus(value: unknown): value is ApiKeyStatus {
+  return hasFields(value, { configured: isBoolean });
+}
+
+export function isEmergencyShortcutStatus(value: unknown): value is EmergencyShortcutStatus {
+  return hasFields(value, { registered: isBoolean, shortcut: isString });
+}
+
+export const isTurnOutcome = isOneOf<TurnOutcome>(TURN_OUTCOMES);

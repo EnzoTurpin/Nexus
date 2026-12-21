@@ -1,9 +1,12 @@
 :root {
   color-scheme: dark;
   --color-ground: #06222e;
+  --color-surface: #082835;
   --color-ink: #dff1f7;
   --color-muted: #9fc3cf;
   --color-accent: #ff5c9a;
+  --color-warning: #ffd27a;
+  --radius: 12px;
 
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   font-size: 16px;
@@ -16,9 +19,37 @@ body {
   margin: 0;
 }
 
-.app {
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.shell {
   box-sizing: border-box;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__banners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.shell__banners:not(:empty) {
+  padding-top: 12px;
+}
+
+.shell__screen {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -28,7 +59,7 @@ body {
   text-align: center;
 }
 
-.app__title {
+.shell__title {
   margin: 0;
   padding-bottom: 8px;
   border-bottom: 3px solid var(--color-accent);
@@ -37,12 +68,71 @@ body {
   letter-spacing: 0.04em;
 }
 
-.app__status {
+.shell__footer {
+  padding: 8px 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.screen__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.banner {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.banner--warning {
+  border-left: 4px solid var(--color-warning);
+}
+
+.banner--info {
+  border-left: 4px solid var(--color-muted);
+}
+
+.button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-ground);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shell__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.shell__content:focus {
+  outline: none;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banner__text {
   margin: 0;
 }
 
-.app__version {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.875rem;
+.banner__dismiss {
+  padding: 4px 12px;
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
 }

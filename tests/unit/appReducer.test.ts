@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  type AppState,
+  INITIAL_APP_STATE,
+  appReducer,
+  firstScreen,
+} from "../../src/app/appReducer";
+import { ACTIVE_MELVYN, MAMAN, snapshot } from "./support/fixtures";
+
+const UNLOCKED: AppState = {
+  ...INITIAL_APP_STATE,
+  activeProfile: ACTIVE_MELVYN,
+  screen: { name: "main", view: "chat" },
+};
+
+describe("firstScreen", () => {
+  it.each([
+    ["the chat", snapshot({ activeProfile: ACTIVE_MELVYN }), { name: "main", view: "chat" }],
+    [
+      "the API key form",
+      snapshot({ apiKey: { configured: false }, profiles: [] }),
+      { name: "apiKeySetup" },
+    ],
+    ["the profiles without key", snapshot({ apiKey: { configured: false } }), { name: "profiles" }],
+    ["the profiles without profile", snapshot({ profiles: [] }), { name: "profiles" }],
+  ])("should open %s when the snapshot calls for it", (_case, boot, expected) => {
+    // Act
+    const screen = firstScreen(boot);
+
+    // Assert
+    expect(screen).toEqual(expected);
+  });
+});
+
+describe("appReducer", () => {
+  it("should copy the snapshot when booted", () => {
+    // Arrange
+    const boot = snapshot({ shortcut: { registered: false, shortcut: "control+alt+Escape" } });
+
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "booted", snapshot: boot });
+
+    // Assert
+    expect(state).toMatchObject({
+      apiKeyConfigured: true,
+      shortcutRegistered: false,
+      profiles: boot.profiles,
+    });
+  });
+
+  it("should show the failure when booting fails", () => {
+    // Arrange
+    const error = { code: "STORAGE" };
+
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "bootFailed", error });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "bootFailed", error });
+  });
+
+  it("should go back to the boot screen when booting starts again", () => {
+    // Arrange
+    const failed = appReducer(INITIAL_APP_STATE, { type: "bootFailed", error: null });
+
+    // Act
+    const state = appReducer(failed, { type: "bootStarted" });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "boot" });
+  });
+
+  it("should mark the key configured and show the profiles when the key is saved", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "apiKeySaved" });
+
+    // Assert
+    expect(state).toMatchObject({ apiKeyConfigured: true, screen: { name: "profiles" } });
+  });
+
+  it("should show the profiles without a key when the key is skipped", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "apiKeySkipped" });
+
+    // Assert
+    expect(state).toMatchObject({ apiKeyConfigured: false, screen: { name: "profiles" } });
+  });
+
+  it("should replace the profiles when they are loaded", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "profilesLoaded", profiles: [MAMAN] });
+
+    // Assert
+    expect(state.profiles).toEqual([MAMAN]);
+  });
+
+  it("should open the chat when a profile is unlocked", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, {
+      type: "profileUnlocked",
+      profile: ACTIVE_MELVYN,
+    });
+
+    // Assert
+    expect(state).toMatchObject({
+      activeProfile: ACTIVE_MELVYN,
+      screen: { name: "main", view: "chat" },
+    });
+  });
+
+  it("should forget the profile and show the profiles when locked", () => {
+    // Act
+    const state = appReducer(UNLOCKED, { type: "profileLocked" });
+
+    // Assert
+    expect(state).toMatchObject({ activeProfile: null, screen: { name: "profiles" } });
+  });
+
+  it("should switch view when a profile is active", () => {
+    // Act
+    const state = appReducer(UNLOCKED, { type: "viewChanged", view: "settings" });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "main", view: "settings" });
+  });
+
+  it("should ignore a view change when no profile is active", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "viewChanged", view: "settings" });
+
+    // Assert
+    expect(state).toBe(INITIAL_APP_STATE);
+  });
+
+  it("should store the shortcut registration when checked", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, { type: "shortcutChecked", registered: false });
+
+    // Assert
+    expect(state.shortcutRegistered).toBe(false);
+  });
+});

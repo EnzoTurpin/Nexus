@@ -1,0 +1,91 @@
+import type {
+  Autonomy,
+  Capability,
+  ConfirmationAction,
+  ConfirmationClosedReason,
+  IpcErrorCode,
+  RestartReason,
+  RiskLevel,
+  TurnOutcome,
+} from "../types/Ipc.types";
+
+// Valeurs énumérées du contrat IPC, pour valider à l'exécution ce qui arrive du cœur Rust.
+// `satisfies` garde chaque liste alignée sur son type ; `tests/unit/ipcValues.test.ts` vérifie
+// qu'aucune valeur ne manque.
+
+export const AUTONOMIES = ["cautious", "free"] as const satisfies readonly Autonomy[];
+
+export const CAPABILITIES = [
+  "memory",
+  "organization",
+  "files",
+  "applications",
+  "web",
+  "screen",
+  "input",
+] as const satisfies readonly Capability[];
+
+export const RISK_LEVELS = [
+  "read",
+  "reversible",
+  "sensitive",
+  "critical",
+] as const satisfies readonly RiskLevel[];
+
+export const TURN_OUTCOMES = [
+  "completed",
+  "truncated",
+  "refused",
+  "cancelled",
+  "toolLimitReached",
+] as const satisfies readonly TurnOutcome[];
+
+export const CLOSED_REASONS = [
+  "answered",
+  "expired",
+  "cancelled",
+] as const satisfies readonly ConfirmationClosedReason[];
+
+export const RESTART_REASONS = [
+  "compactionFailed",
+  "historyUnreadable",
+] as const satisfies readonly RestartReason[];
+
+export const CONFIRMATION_ACTIONS = [
+  "tools.memory.remember",
+  "tools.memory.forget",
+  "tools.memory.search",
+  "tools.memory.update",
+] as const satisfies readonly ConfirmationAction[];
+
+export const IPC_ERROR_CODES = [
+  "NO_ACTIVE_PROFILE",
+  "TURN_IN_PROGRESS",
+  "EMPTY_MESSAGE",
+  "MESSAGE_TOO_LONG",
+  "PIN_REJECTED",
+  "PIN_LOCKED",
+  "INVALID_PIN_FORMAT",
+  "CANNOT_RESET_OWN_PIN",
+  "INVALID_PROFILE_ID",
+  "INVALID_DISPLAY_NAME",
+  "UNKNOWN_CAPABILITY",
+  "UNKNOWN_AUTONOMY",
+  "PROFILE_NOT_FOUND",
+  "PROFILE_ALREADY_EXISTS",
+  "DATA_TOO_NEW",
+  "API_KEY_MISSING",
+  "INVALID_API_KEY_FORMAT",
+  "CONFIRMATION_UNKNOWN",
+  "BUDGET_EXHAUSTED",
+  "INVALID_API_KEY",
+  "CREDIT_EXHAUSTED",
+  "RATE_LIMITED",
+  "OVERLOADED",
+  "NETWORK",
+  "TIMEOUT",
+  "API_ERROR",
+  "KEYRING_UNAVAILABLE",
+  "STORAGE",
+  "INTERNAL",
+] as const satisfies readonly IpcErrorCode[];
