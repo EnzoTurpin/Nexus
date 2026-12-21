@@ -1,4 +1,10 @@
-import type { HistoryEntry, HistoryRole, TurnEvent, TurnOutcome } from "../../types/Ipc.types";
+import type {
+  ConfirmationClosedReason,
+  HistoryEntry,
+  HistoryRole,
+  TurnEvent,
+  TurnOutcome,
+} from "../../types/Ipc.types";
 
 /** Message affiché : relu de l'historique, ou ajouté pendant la session. */
 export interface ChatEntry {
@@ -14,7 +20,12 @@ export interface ChatEntry {
 
 /** Ce que NEXUS fait pendant que la réponse se prépare. */
 export type Activity =
-  { readonly kind: "tool"; readonly tool: string } | { readonly kind: "compacting" };
+  | { readonly kind: "tool"; readonly tool: string }
+  | { readonly kind: "compacting" }
+  | { readonly kind: "confirmation" };
+
+/** Demande de confirmation en attente de la réponse de l'utilisateur. */
+export type ConfirmationRequest = Extract<TurnEvent, { readonly kind: "confirmationRequested" }>;
 
 /** Réponse en cours d'écriture. */
 export interface LiveReply {
@@ -26,6 +37,7 @@ export interface LiveReply {
 export type Notice =
   | "budgetAlert"
   | "incomplete"
+  | "confirmationExpired"
   | "restartedCompactionFailed"
   | "restartedHistoryUnreadable"
   | Exclude<TurnOutcome, "completed">;
@@ -39,6 +51,7 @@ export interface ConversationState {
   readonly load: HistoryLoad;
   readonly entries: readonly ChatEntry[];
   readonly live: LiveReply | null;
+  readonly confirmation: ConfirmationRequest | null;
   readonly notices: readonly Notice[];
   readonly turnError: unknown;
   /** Le dernier tour a mené sa réponse à son terme : la région annoncée le dit. */
@@ -62,6 +75,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   load: { status: "loading" },
   entries: [],
   live: null,
+  confirmation: null,
   notices: [],
   turnError: null,
   replied: false,
@@ -149,10 +163,26 @@ function applyEvent(state: ConversationState, event: TurnEvent): ConversationSta
           : "restartedHistoryUnreadable",
       );
     case "confirmationRequested":
+      return {
+        ...state,
+        confirmation: event,
+        live: { ...live, activity: { kind: "confirmation" } },
+      };
     case "confirmationClosed":
-      // Demandes de confirmation : traitées par leur boîte de dialogue (étape 5e).
-      return state;
+      return closeConfirmation(state, live, event.id, event.reason);
   }
+}
+
+/** Ferme la boîte de la demande `id` ; une demande plus ancienne ne ferme pas la nouvelle. */
+function closeConfirmation(
+  state: ConversationState,
+  live: LiveReply,
+  id: number,
+  reason: ConfirmationClosedReason,
+): ConversationState {
+  if (state.confirmation?.id !== id) return state;
+  const closed = { ...state, confirmation: null, live: { ...live, activity: null } };
+  return reason === "expired" ? withNotice(closed, "confirmationExpired") : closed;
 }
 
 function endTurn(state: ConversationState, outcome: TurnOutcome): ConversationState {
@@ -166,7 +196,7 @@ function endTurn(state: ConversationState, outcome: TurnOutcome): ConversationSt
 /** Range la réponse en cours parmi les messages, si elle a du texte. */
 function closeReply(state: ConversationState, interrupted: boolean): ConversationState {
   const text = state.live?.text ?? "";
-  if (text === "") return { ...state, live: null };
+  if (text === "") return { ...state, live: null, confirmation: null };
   const entry: ChatEntry = {
     key: `local-${String(state.added)}`,
     role: "assistant",
@@ -180,6 +210,7 @@ function closeReply(state: ConversationState, interrupted: boolean): Conversatio
     entries: [...state.entries, entry],
     added: state.added + 1,
     live: null,
+    confirmation: null,
   };
 }
 

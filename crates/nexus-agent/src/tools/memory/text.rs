@@ -1,47 +1,8 @@
 //! Validation des textes fournis par le modèle : ils sont montrés à l'utilisateur pour
 //! confirmation, et ne doivent rien pouvoir y cacher ni y inverser.
 
+use crate::confirmation::{is_hidden_character, is_variation_selector};
 use crate::tools::ToolError;
-
-/// Caractères de format (catégorie Unicode Cf) refusés : marques bidirectionnelles, espaces de
-/// largeur nulle, caractères de troncature et d'étiquette. L'assembleur de largeur nulle
-/// (U+200D), qui compose les emoji, reste permis : il ne déplace ni ne cache aucun texte.
-const FORBIDDEN_FORMAT: &[(char, char)] = &[
-    ('\u{00AD}', '\u{00AD}'),
-    ('\u{0600}', '\u{0605}'),
-    ('\u{061C}', '\u{061C}'),
-    ('\u{06DD}', '\u{06DD}'),
-    ('\u{070F}', '\u{070F}'),
-    ('\u{0890}', '\u{0891}'),
-    ('\u{08E2}', '\u{08E2}'),
-    ('\u{180E}', '\u{180E}'),
-    ('\u{200B}', '\u{200C}'),
-    ('\u{200E}', '\u{200F}'),
-    ('\u{2028}', '\u{202E}'),
-    ('\u{2060}', '\u{2064}'),
-    ('\u{2066}', '\u{206F}'),
-    ('\u{FEFF}', '\u{FEFF}'),
-    ('\u{FFF9}', '\u{FFFB}'),
-    ('\u{110BD}', '\u{110BD}'),
-    ('\u{110CD}', '\u{110CD}'),
-    ('\u{13430}', '\u{1343F}'),
-    ('\u{1BCA0}', '\u{1BCA3}'),
-    ('\u{1D173}', '\u{1D17A}'),
-    ('\u{E0001}', '\u{E0001}'),
-    ('\u{E0020}', '\u{E007F}'),
-];
-
-/// Autres caractères invisibles refusés : remplissages Hangul et braille vide, qui s'affichent
-/// en blanc, et sélecteurs de variante, sauf U+FE0E et U+FE0F qui choisissent l'aspect d'un
-/// emoji. Une suite de sélecteurs pourrait cacher des octets derrière un emoji.
-const FORBIDDEN_INVISIBLE: &[(char, char)] = &[
-    ('\u{115F}', '\u{1160}'),
-    ('\u{2800}', '\u{2800}'),
-    ('\u{3164}', '\u{3164}'),
-    ('\u{FE00}', '\u{FE0D}'),
-    ('\u{FFA0}', '\u{FFA0}'),
-    ('\u{E0100}', '\u{E01EF}'),
-];
 
 const FORBIDDEN_CHARACTER: &str = "le texte contient un saut de ligne ou un caractère invisible";
 
@@ -66,19 +27,14 @@ pub(super) fn checked_text(
 }
 
 fn is_forbidden(character: char) -> bool {
-    character.is_control()
-        || FORBIDDEN_FORMAT
-            .iter()
-            .chain(FORBIDDEN_INVISIBLE)
-            .any(|&(first, last)| (first..=last).contains(&character))
+    character.is_control() || is_hidden_character(character)
 }
 
 /// Un emoji ne prend qu'un sélecteur de variante : deux à la suite ne servent qu'à cacher.
 fn has_repeated_selector(text: &str) -> bool {
-    let is_selector = |character: char| matches!(character, '\u{FE0E}' | '\u{FE0F}');
     text.chars()
         .zip(text.chars().skip(1))
-        .any(|(first, second)| is_selector(first) && is_selector(second))
+        .any(|(first, second)| is_variation_selector(first) && is_variation_selector(second))
 }
 
 #[cfg(test)]

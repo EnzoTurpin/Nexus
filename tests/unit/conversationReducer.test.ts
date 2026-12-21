@@ -16,6 +16,24 @@ function after(...actions: ConversationAction[]): ConversationState {
 const LOADED: ConversationAction = { type: "historyLoaded", entries: [] };
 const STARTED: ConversationAction = { type: "turnStarted", text: "Bonjour", at: AT };
 
+const REQUESTED: ConversationAction = {
+  type: "turnEvent",
+  event: {
+    kind: "confirmationRequested",
+    id: 7,
+    tool: "forget_memory",
+    capability: "memory",
+    risk: "sensitive",
+    action: "tools.memory.forget",
+    detail: "Maman aime le thé",
+    expiresInSeconds: 120,
+  },
+};
+
+function closed(id: number, reason: "answered" | "expired" | "cancelled"): ConversationAction {
+  return { type: "turnEvent", event: { kind: "confirmationClosed", id, reason } };
+}
+
 function delta(text: string): ConversationAction {
   return { type: "turnEvent", event: { kind: "textDelta", text } };
 }
@@ -219,41 +237,49 @@ describe("conversationReducer", () => {
     expect(state).toEqual(after(LOADED));
   });
 
-  it("should leave the reply untouched when a confirmation is requested", () => {
-    // Arrange
-    const running = after(LOADED, STARTED, delta("Je vérifie"));
-
+  it("should hold the request and wait when a confirmation is requested", () => {
     // Act
-    const state = conversationReducer(running, {
-      type: "turnEvent",
-      event: {
-        kind: "confirmationRequested",
-        id: 1,
-        tool: "forget_memory",
-        capability: "memory",
-        risk: "sensitive",
-        action: "tools.memory.forget",
-        detail: "souvenir",
-        expiresInSeconds: 60,
-      },
-    });
+    const state = after(LOADED, STARTED, REQUESTED);
 
     // Assert
-    expect(state).toBe(running);
+    expect(state.confirmation?.id).toBe(7);
+    expect(state.live?.activity).toEqual({ kind: "confirmation" });
   });
 
-  it("should leave the reply untouched when a confirmation is closed", () => {
-    // Arrange
-    const running = after(LOADED, STARTED, delta("Je vérifie"));
-
+  it("should drop the request when its confirmation is closed", () => {
     // Act
-    const state = conversationReducer(running, {
-      type: "turnEvent",
-      event: { kind: "confirmationClosed", id: 1, reason: "answered" },
-    });
+    const state = after(LOADED, STARTED, REQUESTED, closed(7, "answered"));
 
     // Assert
-    expect(state).toBe(running);
+    expect(state.confirmation).toBeNull();
+    expect(state.live?.activity).toBeNull();
+  });
+
+  it("should keep the request when an older confirmation is closed", () => {
+    // Arrange
+    const waiting = after(LOADED, STARTED, REQUESTED);
+
+    // Act
+    const state = conversationReducer(waiting, closed(6, "cancelled"));
+
+    // Assert
+    expect(state).toBe(waiting);
+  });
+
+  it("should explain the refusal when the confirmation expires", () => {
+    // Act
+    const state = after(LOADED, STARTED, REQUESTED, closed(7, "expired"));
+
+    // Assert
+    expect(state.notices).toEqual(["confirmationExpired"]);
+  });
+
+  it("should drop the request when the turn ends", () => {
+    // Act
+    const state = after(LOADED, STARTED, REQUESTED, { type: "turnEnded", outcome: "cancelled" });
+
+    // Assert
+    expect(state.confirmation).toBeNull();
   });
 
   it("should give unique keys to messages added during the session", () => {

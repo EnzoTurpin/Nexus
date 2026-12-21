@@ -11,6 +11,7 @@ export const conversation = {
   "conversation.activity.thinking": "NEXUS réfléchit…",
   "conversation.activity.compacting": "NEXUS résume la conversation pour garder de la place…",
   "conversation.activity.tool": "NEXUS utilise un outil…",
+  "conversation.activity.confirmation": "NEXUS attend ton accord…",
   "conversation.activity.remember": "NEXUS retient un souvenir…",
   "conversation.activity.searchMemories": "NEXUS cherche dans ses souvenirs…",
   "conversation.activity.updateMemory": "NEXUS modifie un souvenir…",
@@ -31,6 +32,8 @@ export const conversation = {
   "conversation.notice.refused":
     "Claude a refusé de répondre. Cette conversation est archivée : la suivante repartira de zéro.",
   "conversation.notice.cancelled": "Réponse arrêtée.",
+  "conversation.notice.confirmationExpired":
+    "La demande de confirmation est restée sans réponse : l'action a été refusée.",
   "conversation.notice.toolLimitReached":
     "NEXUS a atteint la limite d'actions pour un message : demande-lui de continuer si besoin.",
 } as const;

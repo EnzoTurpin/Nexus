@@ -11,6 +11,7 @@ const NOTICE_TEXT: Readonly<Record<Notice, TranslationKey>> = {
   truncated: "conversation.notice.truncated",
   refused: "conversation.notice.refused",
   cancelled: "conversation.notice.cancelled",
+  confirmationExpired: "conversation.notice.confirmationExpired",
   toolLimitReached: "conversation.notice.toolLimitReached",
 };
 

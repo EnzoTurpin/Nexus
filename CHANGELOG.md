@@ -63,6 +63,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   réponse s'affiche au fil de l'écriture, avec ce que fait NEXUS (réflexion, souvenirs, résumé)
   et un bouton « Arrêter ». Avis sous la conversation : budget bientôt atteint, réponse coupée,
   limite d'actions, conversation recommencée, refus de Claude. Bouton « Nouvelle conversation ».
+- Boîte de confirmation quand NEXUS veut agir : action, niveau de risque, texte concerné (le
+  texte remplacé à part du nouveau) et délai avant refus automatique. Le focus est sur
+  « Refuser » ; Échap refuse et la boîte reste ouverte jusqu'à la fin de la demande.
 
 ### Fixed
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application
@@ -101,6 +104,11 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   l'apostrophe, et deux profils ne peuvent plus porter des noms qui se lisent pareil (casse,
   accents, espaces, I/l/1 et O/0 près) : un profil ne peut plus en imiter un autre sur l'écran de
   choix ni signer une réinitialisation de PIN du nom d'un autre.
+- Le texte cité dans une demande de confirmation est vérifié par le cœur avant l'affichage :
+  caractères invisibles, de contrôle ou d'inversion du sens d'écriture marqués ; au-delà de
+  2 000 caractères, la demande est refusée sans être posée. « Autoriser » n'accepte un clic
+  qu'après un court délai, pour qu'un clic lancé avant l'ouverture de la boîte ne l'approuve
+  pas.
 - Une demande de confirmation porte un identifiant à usage unique et vaut refus sans réponse
   au bout de 2 minutes. Aucune commande ne renvoie la clé d'API, et l'interface ne reçoit
   qu'un code d'erreur, jamais le texte d'une erreur interne.

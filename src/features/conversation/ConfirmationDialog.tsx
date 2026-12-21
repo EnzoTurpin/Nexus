@@ -1,0 +1,210 @@
+import {
+  type RefObject,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+import { FormError } from "../../components/FormError";
+import { useAsyncAction } from "../../hooks/useAsyncAction";
+import { useCountdown } from "../../hooks/useCountdown";
+import type { TranslationKey } from "../../i18n/fr";
+import { t } from "../../i18n/translate";
+import { answerConfirmation } from "../../services/turnService";
+import type { ConfirmationRequest } from "./conversationReducer";
+
+const MS_PER_SECOND = 1000;
+
+/**
+ * Délai avant qu'« Autoriser » réponde : la boîte s'ouvre quand le cœur le décide, et un clic
+ * lancé avant (double clic dans la conversation) ne doit pas tomber sur l'approbation.
+ */
+export const APPROVE_DELAY_MS = 800;
+
+/**
+ * Demande d'accord pour une action de NEXUS (décision D10) : boîte modale, focus sur
+ * « Refuser », Échap vaut refus. Elle ne se ferme que quand le cœur annonce la fin de la
+ * demande : le composant est alors démonté.
+ */
+export function ConfirmationDialog({ request }: { readonly request: ConfirmationRequest }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const reject = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const bodyId = useId();
+  const [deadline] = useState(() => Date.now() + request.expiresInSeconds * MS_PER_SECOND);
+  const remaining = useCountdown(deadline);
+  const answer = useAsyncAction(
+    useCallback((approved: boolean) => answerConfirmation(request.id, approved), [request.id]),
+  );
+  const refuse = answer.run;
+  const approveReady = useDelayPassed(APPROVE_DELAY_MS);
+  const { reopen } = useModal(dialog, reject, () => {
+    refuse(false);
+  });
+
+  // Toute autre demande de fermeture par le navigateur vaut refus, boîte maintenue ouverte.
+  const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
+    event.preventDefault();
+    refuse(false);
+  };
+
+  return (
+    <dialog
+      ref={dialog}
+      role="alertdialog"
+      className="confirmation"
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
+      onCancel={onCancel}
+      onClose={reopen}
+    >
+      <h2 id={titleId} className="confirmation__title">
+        {t("confirmation.dialog.title")}
+      </h2>
+      <div id={bodyId}>
+        <p className="confirmation__action">{t(request.action)}</p>
+        <p className={`confirmation__risk confirmation__risk--${request.risk}`}>
+          {t(`confirmation.risk.${request.risk}`)}
+        </p>
+        <RequestText request={request} />
+      </div>
+      <p className="confirmation__expiry">{expiryText(remaining)}</p>
+      <FormError error={answer.error} />
+      <Answers rejectRef={reject} onAnswer={answer.run} approveReady={approveReady} />
+    </dialog>
+  );
+}
+
+function expiryText(remaining: number): string {
+  // À 0, le refus vient du cœur, qui ferme la demande : la boîte attend son annonce.
+  if (remaining === 0) return t("confirmation.dialog.expiring");
+  return t("confirmation.dialog.expires", { seconds: String(remaining) });
+}
+
+/**
+ * Ouvre la boîte en modale au montage, focus sur `initial` ; la referme au démontage en rendant
+ * le focus à l'élément qui l'avait. Échap appelle `onEscape` au lieu de fermer la boîte, et
+ * `reopen` la rouvre si le navigateur la ferme quand même.
+ */
+function useModal(
+  dialog: RefObject<HTMLDialogElement | null>,
+  initial: RefObject<HTMLButtonElement | null>,
+  onEscape: () => void,
+) {
+  const closing = useRef(false);
+  const escape = useRef(onEscape);
+
+  useEffect(() => {
+    escape.current = onEscape;
+  });
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (element === null) return;
+    const previous = document.activeElement;
+    // Le navigateur ne laisse empêcher la fermeture par Échap qu'une fois sans geste entre deux
+    // appuis : la touche est arrêtée avant de lui parvenir.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      escape.current();
+    };
+    closing.current = false;
+    element.addEventListener("keydown", onKeyDown);
+    // Modale : le reste de la fenêtre devient inerte tant que la demande est ouverte.
+    if (!element.open) element.showModal();
+    initial.current?.focus();
+    return () => {
+      closing.current = true;
+      element.removeEventListener("keydown", onKeyDown);
+      if (element.open) element.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [dialog, initial]);
+
+  const reopen = () => {
+    const element = dialog.current;
+    if (closing.current || element === null || element.open) return;
+    element.showModal();
+    initial.current?.focus();
+  };
+
+  return { reopen };
+}
+
+/** Vrai une fois `delay` millisecondes écoulées depuis le montage. */
+function useDelayPassed(delay: number): boolean {
+  const [passed, setPassed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPassed(true);
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [delay]);
+  return passed;
+}
+
+interface AnswersProps {
+  readonly rejectRef: RefObject<HTMLButtonElement | null>;
+  readonly onAnswer: (approved: boolean) => void;
+  readonly approveReady: boolean;
+}
+
+function Answers({ rejectRef, onAnswer, approveReady }: AnswersProps) {
+  return (
+    <div className="confirmation__actions">
+      <button
+        ref={rejectRef}
+        type="button"
+        className="button button--quiet"
+        onClick={() => {
+          onAnswer(false);
+        }}
+      >
+        {t("confirmation.dialog.reject")}
+      </button>
+      <button
+        type="button"
+        className="button"
+        disabled={!approveReady}
+        onClick={() => {
+          onAnswer(true);
+        }}
+      >
+        {t("confirmation.dialog.approve")}
+      </button>
+    </div>
+  );
+}
+
+/** Texte concerné ; un texte remplacé s'affiche à part, pour que le nouveau ne s'y fasse pas passer. */
+function RequestText({ request }: { readonly request: ConfirmationRequest }) {
+  if (request.replaced === undefined) {
+    return <Quote label="confirmation.dialog.detail" text={request.detail} />;
+  }
+  return (
+    <>
+      <Quote label="confirmation.dialog.replaced" text={request.replaced} />
+      <Quote label="confirmation.dialog.newText" text={request.detail} />
+    </>
+  );
+}
+
+interface QuoteProps {
+  readonly label: TranslationKey;
+  readonly text: string;
+}
+
+function Quote({ label, text }: QuoteProps) {
+  return (
+    <div className="confirmation__quote">
+      <p className="confirmation__label">{t(label)}</p>
+      <p className="confirmation__text">{text}</p>
+    </div>
+  );
+}

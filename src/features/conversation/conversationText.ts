@@ -29,5 +29,6 @@ export function entryTime(at: string | null): string | null {
 export function activityText(activity: Activity | null): string {
   if (activity === null) return t("conversation.activity.thinking");
   if (activity.kind === "compacting") return t("conversation.activity.compacting");
+  if (activity.kind === "confirmation") return t("conversation.activity.confirmation");
   return t(TOOL_LABELS[activity.tool] ?? "conversation.activity.tool");
 }
