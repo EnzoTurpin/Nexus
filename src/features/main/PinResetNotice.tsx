@@ -1,14 +1,14 @@
 import { useState } from "react";
 
 import { Banner } from "../../components/Banner";
+import { LOCALE, TIME_ZONE } from "../../i18n/locale";
 import { t } from "../../i18n/translate";
 import type { PinReset, ProfileSummary } from "../../types/Ipc.types";
 
-// Heure de Paris, comme les messages de l'agent : le cœur date tout dans ce fuseau.
-const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: "long",
   timeStyle: "short",
-  timeZone: "Europe/Paris",
+  timeZone: TIME_ZONE,
 });
 
 /** Phrase d'une réinitialisation, avec le nom du profil qui l'a faite et sa date. */

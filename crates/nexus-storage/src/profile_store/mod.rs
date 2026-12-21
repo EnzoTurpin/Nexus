@@ -6,6 +6,7 @@ mod audited;
 mod configuration;
 mod context;
 mod conversation;
+mod history;
 mod memory;
 mod memory_guarded;
 mod memory_search;
@@ -20,6 +21,7 @@ use rusqlite::Connection;
 pub use audit::{ActionOutcome, AuditEntry, UserResponse};
 pub use audit_log::AuditRecord;
 pub use context::{RequestContext, StoredMessage};
+pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
 pub use usage::UsageRecord;
 
@@ -64,8 +66,16 @@ impl ProfileStore {
 pub struct ConversationId(i64);
 
 /// Rang d'un message dans sa conversation, à partir de 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Seq(i64);
+
+impl Seq {
+    /// Rang, à partir de 0.
+    #[must_use]
+    pub const fn get(self) -> i64 {
+        self.0
+    }
+}
 
 /// Auteur d'un message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

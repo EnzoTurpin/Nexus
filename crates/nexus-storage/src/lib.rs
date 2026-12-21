@@ -15,8 +15,8 @@ mod registry;
 
 pub use error::StorageError;
 pub use profile_store::{
-    ActionOutcome, AuditEntry, AuditRecord, Configuration, ConversationId, Memory, MemoryId,
-    MessageKind, NewCompaction, NewMessage, ProfileStore, RequestContext, Role, Seq, StoredMessage,
-    UsageRecord, UserResponse,
+    ActionOutcome, AuditEntry, AuditRecord, Configuration, ConversationId, HistoryEntry, Memory,
+    MemoryId, MessageKind, NewCompaction, NewMessage, ProfileStore, RequestContext, Role, Seq,
+    StoredMessage, UsageRecord, UserResponse,
 };
 pub use registry::{PinCheck, PinReset, ProfileRegistry, UnlockedProfile};

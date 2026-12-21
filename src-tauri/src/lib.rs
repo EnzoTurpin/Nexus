@@ -54,6 +54,7 @@ pub fn run() -> tauri::Result<()> {
             commands::turn::cancel_turn,
             commands::turn::answer_confirmation,
             commands::turn::new_conversation,
+            commands::turn::conversation_history,
             commands::api_key::api_key_status,
             commands::api_key::set_api_key,
             commands::api_key::delete_api_key,

@@ -1,8 +1,9 @@
-import { AUTONOMIES, CAPABILITIES, TURN_OUTCOMES } from "../../constants/IPC_VALUES";
+import { AUTONOMIES, CAPABILITIES, HISTORY_ROLES, TURN_OUTCOMES } from "../../constants/IPC_VALUES";
 import type {
   ActiveProfile,
   ApiKeyStatus,
   EmergencyShortcutStatus,
+  HistoryEntry,
   PinReset,
   ProfileSettings,
   ProfileSummary,
@@ -16,6 +17,16 @@ const PROFILE_SUMMARY_FIELDS = { id: isString, displayName: isString, hasPin: is
 
 export function isProfileSummary(value: unknown): value is ProfileSummary {
   return hasFields(value, PROFILE_SUMMARY_FIELDS);
+}
+
+export function isHistoryEntry(value: unknown): value is HistoryEntry {
+  return hasFields(value, {
+    seq: isCount,
+    role: isOneOf(HISTORY_ROLES),
+    at: isString,
+    text: isString,
+    truncated: isBoolean,
+  });
 }
 
 export function isPinReset(value: unknown): value is PinReset {

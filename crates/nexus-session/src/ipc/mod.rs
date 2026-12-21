@@ -5,10 +5,12 @@
 
 mod error;
 mod events;
+mod history;
 mod profile;
 
 pub use error::{IpcError, IpcErrorCode};
 pub use events::{ClosedReason, RestartReasonDto, TurnEventDto};
+pub use history::HistoryEntryDto;
 pub use profile::{
     ActiveProfile, ApiKeyStatus, PinResetDto, ProfileSettings, ProfileSettingsInput,
     ProfileSummary, TurnOutcomeDto,
