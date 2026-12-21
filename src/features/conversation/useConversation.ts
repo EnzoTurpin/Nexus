@@ -83,10 +83,10 @@ async function runTurn(dispatch: Dispatch<ConversationAction>, text: string): Pr
         dispatch({ type: "invalidEvent" });
       },
     });
-    dispatch({ type: "turnEnded", outcome });
+    dispatch({ type: "turnEnded", outcome, at: new Date().toISOString() });
     return true;
   } catch (error: unknown) {
-    dispatch({ type: "turnFailed", error });
+    dispatch({ type: "turnFailed", error, at: new Date().toISOString() });
     return false;
   }
 }

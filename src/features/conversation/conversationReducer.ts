@@ -67,8 +67,8 @@ export type ConversationAction =
   | { readonly type: "turnStarted"; readonly text: string; readonly at: string }
   | { readonly type: "turnEvent"; readonly event: TurnEvent }
   | { readonly type: "invalidEvent" }
-  | { readonly type: "turnEnded"; readonly outcome: TurnOutcome }
-  | { readonly type: "turnFailed"; readonly error: unknown }
+  | { readonly type: "turnEnded"; readonly outcome: TurnOutcome; readonly at: string }
+  | { readonly type: "turnFailed"; readonly error: unknown; readonly at: string }
   | { readonly type: "conversationCleared" };
 
 export const INITIAL_CONVERSATION: ConversationState = {
@@ -100,9 +100,9 @@ export function conversationReducer(
     case "invalidEvent":
       return withNotice(state, "incomplete");
     case "turnEnded":
-      return endTurn(state, action.outcome);
+      return endTurn(state, action.outcome, action.at);
     case "turnFailed":
-      return { ...closeReply(state, true), turnError: action.error };
+      return { ...closeReply(state, true, action.at), turnError: action.error };
     case "conversationCleared":
       // Un tour parti entre-temps garde son message : le cœur l'a reçu dans la nouvelle.
       if (state.live !== null) return state;
@@ -185,23 +185,23 @@ function closeConfirmation(
   return reason === "expired" ? withNotice(closed, "confirmationExpired") : closed;
 }
 
-function endTurn(state: ConversationState, outcome: TurnOutcome): ConversationState {
+function endTurn(state: ConversationState, outcome: TurnOutcome, at: string): ConversationState {
   // Une réponse coupée par sa longueur ou par la limite d'actions est complète pour le cœur :
   // l'avis du tour dit pourquoi elle s'arrête, seule une annulation la marque interrompue.
-  const closed = closeReply(state, outcome === "cancelled");
+  const closed = closeReply(state, outcome === "cancelled", at);
   if (outcome !== "completed") return withNotice(closed, outcome);
   return { ...closed, replied: true };
 }
 
-/** Range la réponse en cours parmi les messages, si elle a du texte. */
-function closeReply(state: ConversationState, interrupted: boolean): ConversationState {
+/** Range la réponse en cours parmi les messages, si elle a du texte, datée de sa fin `at`. */
+function closeReply(state: ConversationState, interrupted: boolean, at: string): ConversationState {
   const text = state.live?.text ?? "";
   if (text === "") return { ...state, live: null, confirmation: null };
   const entry: ChatEntry = {
     key: `local-${String(state.added)}`,
     role: "assistant",
     text,
-    at: null,
+    at,
     truncated: false,
     interrupted,
   };
