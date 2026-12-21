@@ -82,6 +82,12 @@ export interface ApiKeyStatus {
   readonly configured: boolean;
 }
 
+export interface AutostartStatus {
+  /** Faux quand NEXUS n'est pas installé : le réglage n'a alors pas d'effet. */
+  readonly available: boolean;
+  readonly enabled: boolean;
+}
+
 export type TurnOutcome = "completed" | "truncated" | "refused" | "cancelled" | "toolLimitReached";
 
 export type ConfirmationClosedReason = "answered" | "expired" | "cancelled";
@@ -165,6 +171,7 @@ export type IpcErrorCode =
   | "TIMEOUT"
   | "API_ERROR"
   | "KEYRING_UNAVAILABLE"
+  | "AUTOSTART_UNAVAILABLE"
   | "STORAGE"
   | "INTERNAL";
 

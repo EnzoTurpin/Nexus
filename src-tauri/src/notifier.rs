@@ -7,12 +7,13 @@ use nexus_core::{ProfileId, paris_time};
 use nexus_session::{AppCore, Notice, NoticeTag, Notifier, NotifyError};
 use tauri::{AppHandle, Manager as _, Runtime};
 
+use crate::install;
 use crate::labels::{REMINDER_DATE_FORMAT, REMINDER_FOR, REMINDER_SCHEDULED_FOR, REMINDER_TITLE};
 use crate::toast::Toaster;
 
 /// Lance l'ordonnanceur des rappels pour toute la vie de l'application.
 pub fn start<R: Runtime>(app: &AppHandle<R>) {
-    let toaster = Toaster::new(&app.config().identifier, is_installed());
+    let toaster = Toaster::new(&app.config().identifier, install::is_installed());
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let Some(core) = app.try_state::<AppCore>() else {
@@ -22,18 +23,6 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) {
         core.run_scheduler(Arc::new(WindowsNotifier { toaster }))
             .await;
     });
-}
-
-/// Vrai pour l'application installée : Windows ne connaît son identifiant que par le raccourci
-/// créé à l'installation. Même règle que le plugin de notification de Tauri.
-fn is_installed() -> bool {
-    let Ok(exe) = tauri::utils::platform::current_exe() else {
-        return false;
-    };
-    let in_build_dir = exe
-        .parent()
-        .is_some_and(|dir| dir.ends_with("target/debug") || dir.ends_with("target/release"));
-    !in_build_dir
 }
 
 /// Notificateur branché sur les notifications de Windows.

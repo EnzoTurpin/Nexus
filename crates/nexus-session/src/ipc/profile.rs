@@ -144,6 +144,15 @@ pub struct ApiKeyStatus {
     pub configured: bool,
 }
 
+/// Démarrage avec Windows, tel que Windows le rapporte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutostartStatus {
+    /// Faux quand NEXUS n'est pas installé : le réglage n'a alors pas d'effet.
+    pub available: bool,
+    pub enabled: bool,
+}
+
 /// Issue d'un tour terminé sans erreur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,6 +1,7 @@
 //! Registre des profils (ADR-0013) : la base commune lue avant d'ouvrir un profil.
 
 mod alarms;
+mod app_state;
 mod pin;
 mod pin_failures;
 mod pin_reset;
@@ -26,6 +27,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/registry_v1.sql"),
     include_str!("../schema/registry_v2.sql"),
     include_str!("../schema/registry_v3.sql"),
+    include_str!("../schema/registry_v4.sql"),
 ];
 
 const SELECT_PROFILE: &str =

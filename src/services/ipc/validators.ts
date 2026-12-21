@@ -8,6 +8,7 @@ import {
 import type {
   ActiveProfile,
   ApiKeyStatus,
+  AutostartStatus,
   EmergencyShortcutStatus,
   HistoryEntry,
   MonthlyUsage,
@@ -70,6 +71,10 @@ export function isMonthlyUsage(value: unknown): value is MonthlyUsage {
 
 export function isApiKeyStatus(value: unknown): value is ApiKeyStatus {
   return hasFields(value, { configured: isBoolean });
+}
+
+export function isAutostartStatus(value: unknown): value is AutostartStatus {
+  return hasFields(value, { available: isBoolean, enabled: isBoolean });
 }
 
 export function isEmergencyShortcutStatus(value: unknown): value is EmergencyShortcutStatus {

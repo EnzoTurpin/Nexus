@@ -5,6 +5,8 @@ use nexus_agent::AgentError;
 use nexus_core::{DisplayNameError, ProfileIdError};
 use nexus_storage::StorageError;
 
+use crate::autostart::AutostartError;
+
 /// Erreur d'une opération de la session.
 #[derive(Debug, thiserror::Error)]
 pub enum SessionError {
@@ -48,6 +50,8 @@ pub enum SessionError {
     /// le secret.
     #[error("Gestionnaire d'identifiants indisponible")]
     KeyringUnavailable,
+    #[error("démarrage avec Windows indisponible")]
+    Autostart(#[from] AutostartError),
     #[error("erreur du stockage")]
     Storage(#[from] StorageError),
     #[error("erreur de l'agent")]

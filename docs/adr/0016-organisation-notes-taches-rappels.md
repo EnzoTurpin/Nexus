@@ -84,10 +84,21 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
 - **D7. Interface.** Aucun nouvel événement global ([ADR-0014](0014-session-et-contrat-ipc.md)) :
   l'interface demande les rappels manqués par une commande, à l'ouverture du profil.
 - **D8. Dépendances.** La crate `windows` (notifications WinRT, que le plugin de Tauri ne sait
-  pas effacer par groupe) et `tauri-plugin-autostart`, appelés seulement depuis Rust : aucune
-  permission n'est ouverte à la fenêtre.
+  pas effacer par groupe) et la crate `auto-launch` (démarrage avec Windows), appelées seulement
+  depuis Rust : aucune permission n'est ouverte à la fenêtre. `tauri-plugin-autostart` est
+  écarté : il inscrit NEXUS pour tous les comptes du PC quand l'application tourne en
+  administrateur, sans réglage pour l'éviter.
 - **D9. Livraisons.** 6a notes ; 6b tâches ; 6c rappels et notifications ; 6d démarrage avec
   Windows et rappels manqués.
+- **D10. Démarrage avec Windows.** NEXUS installé s'inscrit pour l'utilisateur courant avec
+  `--hidden` : il démarre sans fenêtre, dans la zone de notification. L'inscription est faite
+  d'office une seule fois, notée dans le registre (v4) avant d'agir ; ensuite Windows fait foi, et
+  une désactivation dans le Gestionnaire des tâches est respectée. Le réglage est commun aux
+  profils et sans PIN, comme la clé d'API. Le désinstalleur retire l'inscription ; après une
+  réinstallation qui garde les données, elle n'est pas refaite d'office. En développement, rien
+  n'est inscrit. Limites acceptées : une fenêtre compromise pourrait changer ce
+  réglage, mais ni le programme lancé ni ses arguments ; une entrée « NEXUS » posée par un tiers
+  pour tous les comptes est lue comme la nôtre, et retirée si NEXUS tourne en administrateur.
 
 ## Conséquences
 

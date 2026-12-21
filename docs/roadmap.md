@@ -68,7 +68,8 @@ Ordre choisi le 2026-12-21 : organisation, puis applications, puis fichiers, pui
    - 6c : rappels, en deux livraisons : 6c-1 programmer, lister et annuler un rappel, migration
      v4 du profil et v2 du registre (index des échéances, sans texte) ; 6c-2 ordonnanceur et
      notifications Windows, effacées au verrouillage, registre v3 ;
-   - 6d : démarrage avec Windows et rappels manqués.
+   - 6d, en deux livraisons : 6d-1 démarrage avec Windows, registre v4 ; 6d-2 rappels manqués,
+     signalés par une notification groupée et une bannière.
 
 Points reportés par la revue de 6a :
 
