@@ -3,6 +3,8 @@
   flex-direction: column;
   gap: 16px;
   width: min(760px, 100%);
+  /* Le choix du profil est centré ; un profil ouvert se lit aligné à gauche, comme ses champs. */
+  text-align: left;
 }
 
 .main-screen__header {

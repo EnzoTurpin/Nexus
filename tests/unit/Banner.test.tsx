@@ -13,7 +13,7 @@ describe("Banner", () => {
     render(<Banner tone="warning">Raccourci pris.</Banner>);
 
     // Assert
-    expect(screen.getByRole("alert").textContent).toBe("Attention : Raccourci pris.");
+    expect(screen.getByRole("alert").textContent).toBe("Attention. Raccourci pris.");
   });
 
   it("should offer no close button when it cannot be dismissed", () => {

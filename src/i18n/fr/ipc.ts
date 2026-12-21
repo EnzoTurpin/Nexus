@@ -20,7 +20,8 @@ export const ipc = {
   "ipc.error.DISPLAY_NAME_TAKEN":
     "Un autre profil porte déjà ce nom, ou un nom qui s'écrit presque pareil. Choisis-en un autre.",
   "ipc.error.DATA_TOO_NEW": "Ces données viennent d'une version plus récente de NEXUS.",
-  "ipc.error.API_KEY_MISSING": "Aucune clé d'API n'est enregistrée.",
+  "ipc.error.API_KEY_MISSING":
+    "Aucune clé d'API n'est enregistrée : ajoute-la dans « Paramètres », sur l'écran des profils.",
   "ipc.error.INVALID_API_KEY_FORMAT": "Cette clé ne ressemble pas à une clé d'API Anthropic.",
   "ipc.error.CONFIRMATION_UNKNOWN": "Cette demande a expiré ou a déjà reçu une réponse.",
   "ipc.error.BUDGET_EXHAUSTED": "Le budget du mois est épuisé.",

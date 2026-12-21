@@ -14,7 +14,7 @@ interface ResetPinSectionProps {
 /** Réinitialisation du PIN d'un autre profil, ou ce qui l'empêche. */
 export function ResetPinSection({ targets, ...form }: ResetPinSectionProps) {
   return (
-    <>
+    <div className="pin-settings__form">
       <h4 className="pin-settings__subheading">{t("pinSettings.reset.title")}</h4>
       <p className="profile-settings__note">{t("pinSettings.reset.hint")}</p>
       {isNonEmpty(targets) ? (
@@ -22,7 +22,7 @@ export function ResetPinSection({ targets, ...form }: ResetPinSectionProps) {
       ) : (
         <p className="profile-settings__note">{t("pinSettings.reset.none")}</p>
       )}
-    </>
+    </div>
   );
 }
 

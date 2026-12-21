@@ -48,7 +48,7 @@ export function ResetPinForm({ targets, hasPin, busy, exclusive, onReset }: Rese
   };
 
   return (
-    <form ref={form} className="pin-settings__form" onSubmit={submit} noValidate>
+    <form ref={form} className="pin-settings__fields" onSubmit={submit} noValidate>
       <ResetTargets
         targets={targets}
         chosen={target}

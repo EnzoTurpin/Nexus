@@ -60,6 +60,14 @@ textarea {
   text-align: center;
 }
 
+/* Pleine largeur : un écran règle la sienne (`min(760px, 100%)`) sans dépendre de son contenu. */
+.shell__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
 .shell__title {
   margin: 0;
   font-family: var(--font-display);

@@ -128,6 +128,13 @@ Points reportés par l'étape 5c :
   CLAUDE.md) : notée dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
 
+Points reportés par le premier essai de l'application (2026-12-21) :
+
+- à essayer avec une clé d'API : chat en streaming, arrêt d'urgence (Ctrl+Alt+Échap), boîte de
+  confirmation et son focus gardé par WebView2 ;
+- les profils créés avant le 2026-12-21 gardent la capacité « Notes, tâches et rappels », cochée
+  et grisée « bientôt » dans leurs réglages.
+
 Points reportés par l'étape 5f-3 :
 
 - après un succès, `hasPin` est mis à jour dans l'état de l'interface sans relire le cœur ;

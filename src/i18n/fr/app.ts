@@ -9,8 +9,8 @@ export const app = {
   "app.boot.retry": "Réessayer",
   "app.shortcut.unavailable":
     "Le raccourci Ctrl+Alt+Échap est pris par une autre application. L'arrêt d'urgence reste disponible dans le menu de l'icône NEXUS.",
-  "app.banner.info": "Information :",
-  "app.banner.warning": "Attention :",
+  "app.banner.info": "Information.",
+  "app.banner.warning": "Attention.",
   "app.banner.dismiss": "Fermer",
   "app.shortcut.unknown":
     "NEXUS n'a pas pu vérifier Ctrl+Alt+Échap : s'il ne répond pas, l'arrêt d'urgence reste dans le menu de l'icône NEXUS.",
