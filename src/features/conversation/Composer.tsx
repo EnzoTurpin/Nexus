@@ -1,0 +1,89 @@
+import { type KeyboardEvent, type Ref, type SubmitEvent, useId, useState } from "react";
+
+import { MAX_MESSAGE_CHARS } from "../../constants/MESSAGE";
+import { t } from "../../i18n/translate";
+
+interface ComposerProps {
+  /** Une réponse s'écrit : le bouton devient « Arrêter ». */
+  readonly busy: boolean;
+  /** Historique pas encore lu, ou nouvelle conversation en cours d'ouverture : rien ne part. */
+  readonly disabled: boolean;
+  /** Envoie le message ; faux si le tour a échoué, et le texte revient alors dans le champ. */
+  readonly onSend: (text: string) => Promise<boolean>;
+  readonly onStop: () => void;
+  readonly inputRef?: Ref<HTMLTextAreaElement>;
+}
+
+/** Trop long pour le cœur, qui compte en caractères Unicode, pas en unités UTF-16. */
+function isTooLong(text: string): boolean {
+  // `text.length` majore le nombre de caractères : le décompte exact ne sert qu'au-delà.
+  return text.length > MAX_MESSAGE_CHARS && Array.from(text).length > MAX_MESSAGE_CHARS;
+}
+
+/** Saisie d'un message : Entrée envoie, Maj+Entrée va à la ligne. */
+export function Composer({ busy, disabled, onSend, onStop, inputRef }: ComposerProps) {
+  const [text, setText] = useState("");
+  const id = useId();
+  const tooLong = isTooLong(text);
+  const canSend = !busy && !disabled && !tooLong && text.trim() !== "";
+  const buttonDisabled = !busy && !canSend;
+
+  const send = () => {
+    if (!canSend) return;
+    setText("");
+    void onSend(text).then((sent) => {
+      // Rendu seulement si rien n'a été tapé depuis : on n'écrase pas un nouveau brouillon.
+      if (!sent) setText((draft) => (draft === "" ? text : draft));
+    });
+  };
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) onStop();
+    else send();
+  };
+
+  return (
+    <form className="composer" onSubmit={onSubmit}>
+      <label className="composer__label" htmlFor={id}>
+        {t("conversation.composer.label")}
+      </label>
+      <textarea
+        ref={inputRef}
+        id={id}
+        className="composer__input"
+        value={text}
+        rows={3}
+        disabled={disabled}
+        aria-invalid={tooLong ? true : undefined}
+        aria-describedby={tooLong ? `${id}-error` : undefined}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          if (sendsOnEnter(event)) send();
+        }}
+      />
+      {tooLong ? <TooLong id={`${id}-error`} /> : null}
+      <button type="submit" className="button" disabled={buttonDisabled}>
+        {t(busy ? "conversation.composer.stop" : "conversation.composer.send")}
+      </button>
+    </form>
+  );
+}
+
+/** Entrée seule envoie ; elle n'insère alors pas de saut de ligne. */
+function sendsOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
+  // Pendant une saisie composée (accents, IME), Entrée valide le caractère, pas le message.
+  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return false;
+  event.preventDefault();
+  return true;
+}
+
+function TooLong({ id }: { readonly id: string }) {
+  return (
+    <p id={id} className="form-error" role="alert">
+      {t("ipc.error.MESSAGE_TOO_LONG")}
+    </p>
+  );
+}

@@ -1,4 +1,3 @@
-import type { Channel } from "@tauri-apps/api/core";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -11,28 +10,12 @@ import {
   type TurnListener,
 } from "../../src/services/turnService";
 import type { TurnEvent } from "../../src/types/Ipc.types";
-import { answer, type Handler, mockBackend } from "./support/mockBackend";
+import { answer, mockBackend } from "./support/mockBackend";
+import { streaming } from "./support/turnStream";
 
 afterEach(() => {
   clearMocks();
 });
-
-interface TauriInternals {
-  runCallback: (id: number, data: unknown) => void;
-}
-
-/** Fait émettre `messages` par le canal du tour, dans l'ordre, puis rend `outcome`. */
-function streaming(messages: readonly unknown[], outcome: string): Handler {
-  return (args) => {
-    const channel = (args as { onEvent: Channel }).onEvent;
-    const internals = (window as unknown as { __TAURI_INTERNALS__: TauriInternals })
-      .__TAURI_INTERNALS__;
-    messages.forEach((message, index) => {
-      internals.runCallback(channel.id, { index, message });
-    });
-    return outcome;
-  };
-}
 
 const IGNORE: TurnListener = { onEvent: () => undefined, onInvalidEvent: () => undefined };
 

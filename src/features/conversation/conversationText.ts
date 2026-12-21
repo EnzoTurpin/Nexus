@@ -1,0 +1,33 @@
+import type { TranslationKey } from "../../i18n/fr";
+import { LOCALE, TIME_ZONE } from "../../i18n/locale";
+import { t } from "../../i18n/translate";
+import type { Activity } from "./conversationReducer";
+
+const TIME_FORMAT = new Intl.DateTimeFormat(LOCALE, {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: TIME_ZONE,
+});
+
+const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
+  remember: "conversation.activity.remember",
+  search_memories: "conversation.activity.searchMemories",
+  update_memory: "conversation.activity.updateMemory",
+  forget_memory: "conversation.activity.forgetMemory",
+};
+
+/** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */
+export function entryTime(at: string | null): string | null {
+  if (at === null) return null;
+  const instant = new Date(at);
+  return Number.isNaN(instant.getTime()) ? null : TIME_FORMAT.format(instant);
+}
+
+/** Ce que fait NEXUS avant que le texte de sa réponse arrive. */
+export function activityText(activity: Activity | null): string {
+  if (activity === null) return t("conversation.activity.thinking");
+  if (activity.kind === "compacting") return t("conversation.activity.compacting");
+  return t(TOOL_LABELS[activity.tool] ?? "conversation.activity.tool");
+}

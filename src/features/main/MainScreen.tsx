@@ -6,11 +6,11 @@ import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
 import { lockProfile } from "../../services/profileService";
 import type { ActiveProfile } from "../../types/Ipc.types";
-import { ConversationHistory } from "../conversation/ConversationHistory";
+import { ConversationView } from "../conversation/ConversationView";
 import { PinResetNotice } from "./PinResetNotice";
 import "./main.css";
 
-/** Écran d'un profil ouvert : sa conversation, que l'envoi de messages complète en 5d. */
+/** Écran d'un profil ouvert : sa conversation avec NEXUS. */
 export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
   const { state, dispatch } = useAppContext();
 
@@ -39,7 +39,7 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
       </header>
       <FormError error={action.error} />
       <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
-      <ConversationHistory />
+      <ConversationView />
     </section>
   );
 }

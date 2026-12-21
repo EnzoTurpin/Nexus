@@ -1,0 +1,86 @@
+import { useEffect, useRef } from "react";
+
+import { t } from "../../i18n/translate";
+import type { ChatEntry, LiveReply } from "./conversationReducer";
+import { activityText, entryTime } from "./conversationText";
+
+/** Distance au bas de la liste, en pixels, en deçà de laquelle on la considère en bas. */
+const BOTTOM_SLACK_PX = 24;
+
+interface ConversationLogProps {
+  readonly entries: readonly ChatEntry[];
+  readonly live: LiveReply | null;
+}
+
+/** Messages de la conversation, en texte brut (décision D6), le plus récent en bas. */
+export function ConversationLog({ entries, live }: ConversationLogProps) {
+  const log = useRef<HTMLOListElement>(null);
+  const atBottom = useRef(true);
+
+  // Un message que l'on vient d'envoyer ramène la liste en bas.
+  useEffect(() => {
+    if (entries.at(-1)?.role === "user") atBottom.current = true;
+  }, [entries]);
+
+  // La liste suit la réponse qui s'écrit, sauf si l'on est remonté la relire. WebView2
+  // (Chromium 130 et plus) rend une zone qui défile atteignable au clavier, sans tabIndex.
+  useEffect(() => {
+    const element = log.current;
+    if (element !== null && atBottom.current) element.scrollTop = element.scrollHeight;
+  }, [entries, live]);
+
+  const onScroll = () => {
+    const element = log.current;
+    if (element === null) return;
+    const gap = element.scrollHeight - element.scrollTop - element.clientHeight;
+    atBottom.current = gap <= BOTTOM_SLACK_PX;
+  };
+
+  return (
+    <ol
+      ref={log}
+      className="conversation"
+      aria-label={t("conversation.history.label")}
+      onScroll={onScroll}
+    >
+      {entries.map((entry) => (
+        <Message key={entry.key} entry={entry} />
+      ))}
+      {live === null ? null : <LiveMessage live={live} />}
+    </ol>
+  );
+}
+
+function Message({ entry }: { readonly entry: ChatEntry }) {
+  const time = entryTime(entry.at);
+  return (
+    <li className={`message message--${entry.role}`}>
+      <p className="message__meta">
+        <span className="message__author">{t(`conversation.author.${entry.role}`)}</span>
+        {time === null || entry.at === null ? null : <time dateTime={entry.at}>{time}</time>}
+      </p>
+      <p className="message__text">{entry.text}</p>
+      {entry.truncated ? (
+        <p className="message__note">{t("conversation.history.truncated")}</p>
+      ) : null}
+      {entry.interrupted ? (
+        <p className="message__note">{t("conversation.message.interrupted")}</p>
+      ) : null}
+    </li>
+  );
+}
+
+/** Réponse en cours ; l'activité est annoncée par la vue, la réponse une fois terminée. */
+function LiveMessage({ live }: { readonly live: LiveReply }) {
+  return (
+    <li className="message message--assistant message--live">
+      <p className="message__meta">
+        <span className="message__author">{t("conversation.author.assistant")}</span>
+      </p>
+      {live.text === "" ? null : <p className="message__text">{live.text}</p>}
+      {live.text === "" || live.activity !== null ? (
+        <p className="message__note">{activityText(live.activity)}</p>
+      ) : null}
+    </li>
+  );
+}

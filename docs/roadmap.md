@@ -112,19 +112,29 @@ Points reportés par l'étape 5a :
 
 Points reportés par l'étape 5c :
 
-- 5d : le hook de l'historique gagne l'ajout d'une entrée et la mise à jour de la dernière,
-  pour ne pas relire 200 messages après chaque tour ; la liste ne descend en bas que si
-  l'utilisateur y était ; une région `aria-live` dédiée annonce la réponse terminée, pas la liste
-  entière ;
-- 5d : un refus archive la conversation, que `conversation_history` rend alors vide : garder à
-  l'écran les messages déjà affichés et montrer le refus ;
-- 5d : après un repli de modèle, le texte du modèle qui a refusé reste dans l'historique ; le
+- fait en 5d : les tours s'ajoutent à l'écran sans relire l'historique ; la liste ne suit la
+  réponse que si l'utilisateur était en bas ; une région annonce l'activité puis « NEXUS a
+  répondu. », pas la réponse entière ;
+- fait en 5d : après un refus, les messages restent à l'écran avec un avis ;
+- après un repli de modèle, le texte du modèle qui a refusé reste dans l'historique ; le
   flux en direct doit montrer le même texte, ou les deux l'écarter (à trancher) ;
 - la réparation d'une réponse interrompue enregistre « (réponse interrompue) » en français dans
   la base, hors de `src/i18n` : c'est le texte renvoyé à l'API ;
 - 200 messages sans pagination (décision D7, dérogation à la règle des 50 éléments de
   CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
+
+Points reportés par l'étape 5d :
+
+- un message que le cœur refuse avant de l'enregistrer (`TURN_IN_PROGRESS`, budget épuisé…)
+  reste affiché sans marque jusqu'au prochain déverrouillage ; son texte revient dans le champ ;
+  relire l'historique après un échec, ou marquer le message « non envoyé » ;
+- après `conversationRestarted`, l'écran garde les messages de l'ancienne conversation sous
+  l'avis ;
+- coller plusieurs mégaoctets dans le champ recompte les caractères à chaque frappe (aucune
+  limite `maxLength`, le cœur comptant en caractères Unicode) ;
+- 5e : texte du modèle et vraies confirmations restent séparés (boîte de dialogue dédiée) ;
+  `unicode-bidi: plaintext` aussi sur le détail d'une confirmation.
 
 Points reportés par l'étape 5b :
 

@@ -59,6 +59,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Au déverrouillage, l'écran principal reprend la conversation ouverte : ses 200 derniers
   messages, en texte brut, avec l'heure de Paris, le plus récent en bas. Un message de plus de
   8 000 caractères est coupé, et l'écran le signale.
+- Conversation avec NEXUS dans l'écran principal : Entrée envoie, Maj+Entrée va à la ligne ; la
+  réponse s'affiche au fil de l'écriture, avec ce que fait NEXUS (réflexion, souvenirs, résumé)
+  et un bouton « Arrêter ». Avis sous la conversation : budget bientôt atteint, réponse coupée,
+  limite d'actions, conversation recommencée, refus de Claude. Bouton « Nouvelle conversation ».
 
 ### Fixed
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application
