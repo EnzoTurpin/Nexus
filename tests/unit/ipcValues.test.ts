@@ -19,6 +19,7 @@ import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
 import { profiles } from "../../src/i18n/fr/profiles";
+import { settings } from "../../src/i18n/fr/settings";
 import { tools } from "../../src/i18n/fr/tools";
 import type {
   HistoryRole,
@@ -64,7 +65,17 @@ describe("IPC_VALUES", () => {
 
   it("should keep every key when the translation modules are merged", () => {
     // Arrange
-    const modules = [app, onboarding, profiles, main, conversation, confirmation, tools, ipc];
+    const modules = [
+      app,
+      onboarding,
+      profiles,
+      settings,
+      main,
+      conversation,
+      confirmation,
+      tools,
+      ipc,
+    ];
 
     // Act
     const declared = modules.reduce((count, module) => count + Object.keys(module).length, 0);

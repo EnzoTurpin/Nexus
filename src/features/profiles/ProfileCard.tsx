@@ -8,7 +8,7 @@ import { t } from "../../i18n/translate";
 import { toIpcFailure } from "../../services/ipc/IpcFailure";
 import type { ProfileSummary } from "../../types/Ipc.types";
 import { profileInitials } from "./profileId";
-import { useUnlock } from "./useUnlock";
+import type { Unlock } from "./useUnlock";
 
 const MS_PER_SECOND = 1000;
 
@@ -18,8 +18,13 @@ interface Lock {
 }
 
 /** Carte d'un profil : un bouton s'il n'a pas de PIN, sinon le champ du PIN. */
-export function ProfileCard({ profile }: { readonly profile: ProfileSummary }) {
-  const unlock = useUnlock();
+export function ProfileCard({
+  profile,
+  unlock,
+}: {
+  readonly profile: ProfileSummary;
+  readonly unlock: Unlock;
+}) {
   const [pin, setPin] = useState("");
   const [lock, setLock] = useState<Lock | null>(null);
   const remaining = useCountdown(lock?.until ?? null);

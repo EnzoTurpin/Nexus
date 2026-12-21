@@ -1,6 +1,7 @@
 import { MainScreen } from "../features/main/MainScreen";
 import { ApiKeySetup } from "../features/onboarding/ApiKeySetup";
 import { ProfilesScreen } from "../features/profiles/ProfilesScreen";
+import { GeneralSettings } from "../features/settings/GeneralSettings";
 import { useAppVersion } from "../hooks/useAppVersion";
 import { useFocusOnChange } from "../hooks/useFocusOnChange";
 import { errorMessage } from "../i18n/errorMessage";
@@ -29,6 +30,8 @@ function ScreenContent({ state, retry }: { state: AppState; retry: () => void })
       return <ApiKeySetup />;
     case "profiles":
       return <ProfilesScreen />;
+    case "generalSettings":
+      return <GeneralSettings />;
     case "main":
       // Le réducteur n'ouvre `main` qu'avec un profil ; sinon, retour au choix du profil. La clé
       // remonte l'écran à chaque profil : rien de la conversation d'un autre ne peut y rester.

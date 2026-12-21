@@ -66,14 +66,17 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Boîte de confirmation quand NEXUS veut agir : action, niveau de risque, texte concerné (le
   texte remplacé à part du nouveau) et délai avant refus automatique. Le focus est sur
   « Refuser » ; Échap refuse et la boîte reste ouverte jusqu'à la fin de la demande.
+- Menu « Paramètres » en bas de l'écran des profils, ouvert sans profil ni PIN : il dit si une
+  clé d'API est enregistrée, sans jamais l'afficher, et permet de l'enregistrer, de la remplacer
+  ou de la supprimer après confirmation.
 
 ### Fixed
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application
   le tenait au démarrage, et met alors à jour le menu de l'icône.
 
 ### Changed
-- La clé d'API se pose, se change et se supprime sans profil ni PIN : elle se règlera dans les
-  paramètres généraux, à l'écran des profils (amendement de l'ADR-0014).
+- La clé d'API se pose, se change et se supprime sans profil ni PIN, dans les paramètres
+  généraux de l'écran des profils (amendement de l'ADR-0014).
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
   d'outil suivant, même au milieu d'une réponse, et non plus au message suivant. Une capacité
   retirée pendant une demande de confirmation l'emporte sur l'approbation.

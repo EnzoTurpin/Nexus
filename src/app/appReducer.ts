@@ -13,6 +13,8 @@ export type Screen =
   | { readonly name: "bootFailed"; readonly error: unknown }
   | { readonly name: "apiKeySetup" }
   | { readonly name: "profiles" }
+  /** Paramètres généraux, ouverts depuis le choix du profil sans profil ni PIN (ADR-0014). */
+  | { readonly name: "generalSettings" }
   | { readonly name: "main"; readonly view: MainView };
 
 export interface AppState {
@@ -41,6 +43,9 @@ export type AppAction =
   | { readonly type: "bootFailed"; readonly error: unknown }
   | { readonly type: "apiKeySaved" }
   | { readonly type: "apiKeySkipped" }
+  | { readonly type: "apiKeyDeleted" }
+  | { readonly type: "generalSettingsOpened" }
+  | { readonly type: "generalSettingsClosed" }
   | { readonly type: "profilesLoaded"; readonly profiles: readonly ProfileSummary[] }
   | { readonly type: "profileCreated"; readonly profile: ProfileSummary }
   | { readonly type: "profileUnlocked"; readonly profile: ActiveProfile }
@@ -87,6 +92,17 @@ function apiKeySaved(state: AppState): AppState {
   return { ...state, apiKeyConfigured: true, screen };
 }
 
+/** Les paramètres généraux ne s'ouvrent que du choix du profil, jamais par-dessus un profil ouvert. */
+function openGeneralSettings(state: AppState): AppState {
+  return state.screen.name === "profiles"
+    ? { ...state, screen: { name: "generalSettings" } }
+    : state;
+}
+
+function closeGeneralSettings(state: AppState): AppState {
+  return state.screen.name === "generalSettings" ? { ...state, screen: PROFILES } : state;
+}
+
 function withProfile(
   profiles: readonly ProfileSummary[],
   profile: ProfileSummary,
@@ -110,6 +126,12 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return apiKeySaved(state);
     case "apiKeySkipped":
       return { ...state, screen: PROFILES };
+    case "apiKeyDeleted":
+      return { ...state, apiKeyConfigured: false };
+    case "generalSettingsOpened":
+      return openGeneralSettings(state);
+    case "generalSettingsClosed":
+      return closeGeneralSettings(state);
     case "profilesLoaded":
       return { ...state, profiles: action.profiles };
     case "profileCreated":

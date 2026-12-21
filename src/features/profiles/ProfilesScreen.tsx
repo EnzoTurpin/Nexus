@@ -1,18 +1,34 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useAppContext } from "../../app/AppContext";
 import { t } from "../../i18n/translate";
 import { CreateProfileForm } from "./CreateProfileForm";
 import { ProfileCard } from "./ProfileCard";
+import { useUnlock } from "./useUnlock";
 import "./profiles.css";
 
 /** Choix du profil ; sans profil, directement la création du premier. */
 export function ProfilesScreen() {
-  const { state } = useAppContext();
+  const { state, dispatch } = useAppContext();
   const [creating, setCreating] = useState(false);
   // Figé au montage : le premier profil créé ne doit pas démonter son formulaire avant
   // l'ouverture qui suit.
   const [first] = useState(() => state.profiles.length === 0);
+  const unlock = useUnlock();
+  // Paramètres fermés pendant un déverrouillage : la clé ne doit pas changer pendant que la
+  // session s'ouvre, ni l'écran des paramètres disparaître sous la conversation.
+  const [unlocking, setUnlocking] = useState(0);
+  const trackedUnlock = useCallback(
+    async (id: string, pin: string | null) => {
+      setUnlocking((count) => count + 1);
+      try {
+        await unlock(id, pin);
+      } finally {
+        setUnlocking((count) => count - 1);
+      }
+    },
+    [unlock],
+  );
 
   if (first || creating) {
     return (
@@ -33,7 +49,7 @@ export function ProfilesScreen() {
       <p className="profiles__subtitle">{t("profiles.screen.subtitle")}</p>
       <ul className="profiles__list">
         {state.profiles.map((profile) => (
-          <ProfileCard key={profile.id} profile={profile} />
+          <ProfileCard key={profile.id} profile={profile} unlock={trackedUnlock} />
         ))}
       </ul>
       <button
@@ -46,6 +62,16 @@ export function ProfilesScreen() {
         {t("profiles.create.open")}
       </button>
       <p className="profiles__note">{t("profiles.screen.sharedFiles")}</p>
+      <button
+        type="button"
+        className="button button--quiet profiles__settings"
+        disabled={unlocking > 0}
+        onClick={() => {
+          dispatch({ type: "generalSettingsOpened" });
+        }}
+      >
+        {t("profiles.screen.settings")}
+      </button>
     </section>
   );
 }

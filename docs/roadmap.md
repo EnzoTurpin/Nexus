@@ -125,6 +125,17 @@ Points reportés par l'étape 5c :
   CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
 
+Points reportés par l'étape 5f-1 :
+
+- le cœur accepte `set_api_key` et `delete_api_key` même quand un profil est ouvert : seule
+  l'interface réserve les paramètres généraux à l'écran des profils ; refuser ces commandes
+  côté Rust quand une session est ouverte (défense en profondeur contre un script injecté dans
+  la WebView) ;
+- « Retour aux profils » reste actif pendant un enregistrement : l'utilisateur ne voit alors ni
+  la confirmation ni l'échec ;
+- sans aucun profil, l'écran des profils montre la création et pas le bouton « Paramètres » :
+  une clé remise à plus tard se saisit après la création du premier profil.
+
 Points reportés par l'étape 5e :
 
 - les caractères cachés sont listés à la main (format Cf, invisibles connus) : filtrer plutôt
@@ -156,8 +167,8 @@ Points reportés par l'étape 5b :
 - fait : noms de profil en alphabet latin seulement, et refus d'un nom qui se lit comme celui
   d'un autre profil, à la création comme au renommage (amendement de l'ADR-0014) ; des profils
   créés avant la règle peuvent encore porter des noms semblables ;
-- fait : la clé d'API se règle sans profil ni PIN (amendement de l'ADR-0014) ; 5f : menu
-  « Paramètres » en bas de l'écran des profils, avec la clé d'API ;
+- fait : la clé d'API se règle sans profil ni PIN (amendement de l'ADR-0014) ; fait en 5f :
+  menu « Paramètres » en bas de l'écran des profils, avec la clé d'API ;
 - le cœur garde tout l'historique des réinitialisations de PIN sans acquittement : l'interface
   montre la dernière et le total à chaque déverrouillage ;
 - deux cartes de profil peuvent lancer un déverrouillage en même temps ; le cœur sérialise la
