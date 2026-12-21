@@ -72,11 +72,33 @@ describe("appReducer", () => {
   });
 
   it("should mark the key configured and show the profiles when the key is saved", () => {
+    // Arrange
+    const waiting: AppState = { ...INITIAL_APP_STATE, screen: { name: "apiKeySetup" } };
+
     // Act
-    const state = appReducer(INITIAL_APP_STATE, { type: "apiKeySaved" });
+    const state = appReducer(waiting, { type: "apiKeySaved" });
 
     // Assert
     expect(state).toMatchObject({ apiKeyConfigured: true, screen: { name: "profiles" } });
+  });
+
+  it("should keep the current screen when the key is saved after leaving its form", () => {
+    // Act
+    const state = appReducer(UNLOCKED, { type: "apiKeySaved" });
+
+    // Assert
+    expect(state).toMatchObject({ apiKeyConfigured: true, screen: UNLOCKED.screen });
+  });
+
+  it("should add a created profile once when it is reported twice", () => {
+    // Arrange
+    const once = appReducer(INITIAL_APP_STATE, { type: "profileCreated", profile: MAMAN });
+
+    // Act
+    const state = appReducer(once, { type: "profileCreated", profile: MAMAN });
+
+    // Assert
+    expect(state.profiles).toEqual([MAMAN]);
   });
 
   it("should show the profiles without a key when the key is skipped", () => {

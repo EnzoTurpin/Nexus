@@ -21,7 +21,15 @@ export function Banner({ tone, children, onDismiss }: BannerProps) {
         <strong>{t(`app.banner.${tone}`)}</strong> {children}
       </p>
       {onDismiss === undefined ? null : (
-        <button type="button" className="banner__dismiss" onClick={onDismiss}>
+        <button
+          type="button"
+          className="banner__dismiss"
+          onClick={() => {
+            // Le bouton disparaît avec le bandeau : le focus revient à l'écran plutôt qu'à body.
+            document.querySelector<HTMLElement>("[data-focus-return]")?.focus();
+            onDismiss();
+          }}
+        >
           {t("app.banner.dismiss")}
         </button>
       )}

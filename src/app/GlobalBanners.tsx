@@ -20,9 +20,12 @@ export function GlobalBanners() {
 
   return (
     <header className="shell__banners">
-      {state.shortcutRegistered ? null : (
+      {state.shortcutRegistered === false ? (
         <Banner tone="warning">{t("app.shortcut.unavailable")}</Banner>
-      )}
+      ) : null}
+      {state.shortcutRegistered === null ? (
+        <Banner tone="warning">{t("app.shortcut.unknown")}</Banner>
+      ) : null}
       {listening === "failed" ? (
         <Banner tone="warning">{t("app.emergency.unavailable")}</Banner>
       ) : null}

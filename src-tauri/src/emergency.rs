@@ -19,7 +19,11 @@ pub const EVENT: &str = "emergency-stop";
 /// Le raccourci est-il enregistré ? Une autre application a pu le prendre avant NEXUS.
 #[derive(Default)]
 pub struct EmergencyShortcut {
+    /// Le plugin de raccourcis est installé : sans lui, aucun essai n'est possible.
+    plugin: AtomicBool,
     registered: AtomicBool,
+    /// Un essai d'enregistrement est en cours : deux déverrouillages proches n'en lancent qu'un.
+    attempting: AtomicBool,
 }
 
 /// État du raccourci, pour que l'interface prévienne s'il ne répond pas.
@@ -45,15 +49,73 @@ pub fn install<R: Runtime>(app: &AppHandle<R>) -> bool {
         tracing::error!(%error, "plugin de raccourcis indisponible");
         return false;
     }
+    app.state::<EmergencyShortcut>()
+        .plugin
+        .store(true, Ordering::Release);
+    register(app)
+}
+
+/// Enregistre Ctrl+Alt+Échap auprès de Windows ; le plugin doit être installé.
+fn register<R: Runtime>(app: &AppHandle<R>) -> bool {
     if let Err(error) = app.global_shortcut().on_shortcut(shortcut(), on_shortcut) {
         tracing::warn!(%error, "raccourci d'arrêt d'urgence déjà pris");
         return false;
     }
     app.state::<EmergencyShortcut>()
         .registered
-        .store(true, Ordering::Relaxed);
+        .store(true, Ordering::Release);
     tracing::info!("raccourci d'arrêt d'urgence enregistré");
     true
+}
+
+/// Ce qu'un nouvel essai doit faire, d'après l'état du raccourci.
+#[derive(Debug, PartialEq, Eq)]
+enum Retry {
+    /// Déjà enregistré : rien à faire.
+    Done,
+    /// Plugin absent : aucun essai possible.
+    Impossible,
+    Attempt,
+}
+
+const fn retry_decision(plugin: bool, registered: bool) -> Retry {
+    match (plugin, registered) {
+        (_, true) => Retry::Done,
+        (false, false) => Retry::Impossible,
+        (true, false) => Retry::Attempt,
+    }
+}
+
+/// Retente l'enregistrement du raccourci s'il avait échoué (l'application qui le tenait a pu
+/// le libérer depuis), et met alors à jour le libellé du menu de l'icône.
+///
+/// Bloquant : l'enregistrement et le libellé attendent le fil principal. À appeler hors du
+/// runtime async (`spawn_blocking`).
+pub fn retry<R: Runtime>(app: &AppHandle<R>) {
+    let Some(state) = app.try_state::<EmergencyShortcut>() else {
+        return;
+    };
+    let decision = retry_decision(
+        state.plugin.load(Ordering::Acquire),
+        state.registered.load(Ordering::Acquire),
+    );
+    match decision {
+        Retry::Done => {}
+        Retry::Impossible => tracing::debug!("plugin de raccourcis absent : pas de nouvel essai"),
+        Retry::Attempt => {
+            if state
+                .attempting
+                .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                .is_err()
+            {
+                return;
+            }
+            if register(app) {
+                crate::tray::refresh_stop_label(app, true);
+            }
+            state.attempting.store(false, Ordering::Release);
+        }
+    }
 }
 
 fn on_shortcut<R: Runtime>(app: &AppHandle<R>, _shortcut: &Shortcut, event: ShortcutEvent) {
@@ -86,7 +148,7 @@ pub fn trigger<R: Runtime>(app: &AppHandle<R>, source: &'static str) {
 #[tauri::command]
 pub fn emergency_shortcut_status(state: State<'_, EmergencyShortcut>) -> EmergencyShortcutStatus {
     EmergencyShortcutStatus {
-        registered: state.registered.load(Ordering::Relaxed),
+        registered: state.registered.load(Ordering::Acquire),
         shortcut: shortcut().into_string(),
     }
 }
@@ -123,6 +185,33 @@ mod tests {
 
         // Assert
         assert!(declared, "{EVENT} absent de IPC_EVENTS.ts");
+    }
+
+    #[test]
+    fn should_skip_retry_when_shortcut_already_registered() {
+        // Act
+        let decision = retry_decision(true, true);
+
+        // Assert
+        assert_eq!(decision, Retry::Done);
+    }
+
+    #[test]
+    fn should_not_attempt_when_plugin_missing() {
+        // Act
+        let decision = retry_decision(false, false);
+
+        // Assert
+        assert_eq!(decision, Retry::Impossible);
+    }
+
+    #[test]
+    fn should_attempt_when_plugin_present_and_shortcut_missing() {
+        // Act
+        let decision = retry_decision(true, false);
+
+        // Assert
+        assert_eq!(decision, Retry::Attempt);
     }
 
     #[test]

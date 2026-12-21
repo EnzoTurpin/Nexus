@@ -182,3 +182,59 @@ fn should_emit_only_payloadless_emergency_stop_when_sources_scanned() {
         "{emits:?}"
     );
 }
+
+/// Couples (fichier, empreinte) du tableau de `src/assets/fonts/SOURCES.md`.
+fn recorded_fonts(sources: &str) -> Vec<(String, String)> {
+    sources
+        .lines()
+        .filter(|line| line.contains(".woff2"))
+        .filter_map(|line| {
+            let cells: Vec<&str> = line
+                .split('|')
+                .map(|cell| cell.trim().trim_matches('`'))
+                .collect();
+            Some(((*cells.get(1)?).to_owned(), (*cells.get(3)?).to_owned()))
+        })
+        .collect()
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::Digest as _;
+    sha2::Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+#[test]
+fn should_match_recorded_digest_when_fonts_read() {
+    // Arrange
+    let fonts = manifest_dir().join("../src/assets/fonts");
+    let sources = std::fs::read_to_string(fonts.join("SOURCES.md")).expect("SOURCES.md lisible");
+    let recorded = recorded_fonts(&sources);
+    let embedded = std::fs::read_dir(&fonts)
+        .expect("dossier des polices lisible")
+        .filter(|entry| {
+            entry
+                .as_ref()
+                .is_ok_and(|entry| entry.path().extension().is_some_and(|e| e == "woff2"))
+        })
+        .count();
+
+    // Act
+    let mismatched: Vec<&String> = recorded
+        .iter()
+        .filter(|(file, digest)| {
+            let bytes = std::fs::read(fonts.join(file)).expect("police lisible");
+            sha256_hex(&bytes) != *digest
+        })
+        .map(|(file, _)| file)
+        .collect();
+
+    // Assert
+    assert_eq!(recorded.len(), embedded, "police sans provenance consignée");
+    assert!(
+        mismatched.is_empty(),
+        "empreinte différente : {mismatched:?}"
+    );
+}

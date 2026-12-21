@@ -110,8 +110,22 @@ Points reportés par l'étape 5a :
   donc sans contenu, règle tenue par un test de `src-tauri` ;
 - `listen` en échec n'est pas retenté : l'interface le signale et demande de redémarrer.
 
+Points reportés par l'étape 5b :
+
+- à trancher : deux profils peuvent porter le même nom affiché (« Maman » et « maman »), ce qui
+  permet d'imiter un profil sur l'écran de choix et de signer une réinitialisation de PIN du nom
+  d'un autre ; refuser côté cœur un nom déjà pris après normalisation (NFKC, casse, espaces) ;
+- à trancher : sans clé enregistrée (après « Plus tard » ou une suppression), la clé se pose sans
+  PIN même quand des profils ont un PIN ; l'ADR-0014 n'accepte ce risque qu'au premier lancement ;
+- le cœur garde tout l'historique des réinitialisations de PIN sans acquittement : l'interface
+  montre la dernière et le total à chaque déverrouillage ;
+- deux cartes de profil peuvent lancer un déverrouillage en même temps ; le cœur sérialise la
+  session, mais l'interface pourrait désactiver les autres cartes pendant un envoi.
+
 Points reportés par l'étape 4c :
 
+- fait en 5b : l'écran principal prévient quand le raccourci est indisponible, et NEXUS retente
+  son enregistrement à chaque déverrouillage ;
 - étape 5 : l'interface écoute l'événement `emergency-stop`, ce qui demande la permission
   `core:event:allow-listen` dans `capabilities/default.json` ; elle prévient si le raccourci est
   indisponible (`emergency_shortcut_status`) ;

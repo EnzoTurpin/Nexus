@@ -1,0 +1,18 @@
+/* Polices embarquées (décision D3), sous licence SIL OFL 1.1 : src/assets/fonts/OFL-*.txt.
+   Sous-ensemble latin, qui couvre le français. */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/Inter-latin-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../assets/fonts/SpaceGrotesk-latin-variable.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}

@@ -20,8 +20,11 @@ export interface AppState {
   readonly profiles: readonly ProfileSummary[];
   readonly activeProfile: ActiveProfile | null;
   readonly apiKeyConfigured: boolean;
-  /** Faux quand une autre application a pris Ctrl+Alt+Échap. */
-  readonly shortcutRegistered: boolean;
+  /**
+   * Faux quand une autre application a pris Ctrl+Alt+Échap ; `null` quand son état n'a pas pu
+   * être relu, ce que l'interface dit aussi.
+   */
+  readonly shortcutRegistered: boolean | null;
 }
 
 /** Ce que le cœur Rust dit de lui au démarrage de l'interface. */
@@ -39,10 +42,11 @@ export type AppAction =
   | { readonly type: "apiKeySaved" }
   | { readonly type: "apiKeySkipped" }
   | { readonly type: "profilesLoaded"; readonly profiles: readonly ProfileSummary[] }
+  | { readonly type: "profileCreated"; readonly profile: ProfileSummary }
   | { readonly type: "profileUnlocked"; readonly profile: ActiveProfile }
   | { readonly type: "profileLocked" }
   | { readonly type: "viewChanged"; readonly view: MainView }
-  | { readonly type: "shortcutChecked"; readonly registered: boolean };
+  | { readonly type: "shortcutChecked"; readonly registered: boolean | null };
 
 export const INITIAL_APP_STATE: AppState = {
   screen: { name: "boot" },
@@ -77,6 +81,19 @@ function booted(snapshot: BootSnapshot): AppState {
   };
 }
 
+/** La clé s'enregistre ; l'écran ne change que si l'on attendait encore sur sa saisie. */
+function apiKeySaved(state: AppState): AppState {
+  const screen = state.screen.name === "apiKeySetup" ? PROFILES : state.screen;
+  return { ...state, apiKeyConfigured: true, screen };
+}
+
+function withProfile(
+  profiles: readonly ProfileSummary[],
+  profile: ProfileSummary,
+): readonly ProfileSummary[] {
+  return [...profiles.filter((known) => known.id !== profile.id), profile];
+}
+
 function changeView(state: AppState, view: MainView): AppState {
   return state.activeProfile === null ? state : { ...state, screen: { name: "main", view } };
 }
@@ -90,11 +107,13 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "bootFailed":
       return { ...state, screen: { name: "bootFailed", error: action.error } };
     case "apiKeySaved":
-      return { ...state, apiKeyConfigured: true, screen: PROFILES };
+      return apiKeySaved(state);
     case "apiKeySkipped":
       return { ...state, screen: PROFILES };
     case "profilesLoaded":
       return { ...state, profiles: action.profiles };
+    case "profileCreated":
+      return { ...state, profiles: withProfile(state.profiles, action.profile) };
     case "profileUnlocked":
       return { ...state, activeProfile: action.profile, screen: MAIN_CHAT };
     case "profileLocked":

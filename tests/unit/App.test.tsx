@@ -105,7 +105,7 @@ describe("App", () => {
     render(<App />);
 
     // Assert
-    expect(await screen.findByRole("heading", { name: "Clé d'API" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Clé d'API Anthropic" })).toBeTruthy();
   });
 
   it("should greet the active profile when a session is already open", async () => {
