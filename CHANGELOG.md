@@ -81,6 +81,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   le nomme ; l'autre profil en est prévenu à sa prochaine ouverture.
 
 ### Fixed
+- Les réponses de NEXUS affichent leur heure dès la fin du tour, comme les messages envoyés.
+- NEXUS tutoie toujours la personne qui lui parle, au lieu de passer parfois au vouvoiement.
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application
   le tenait au démarrage, et met alors à jour le menu de l'icône.
 

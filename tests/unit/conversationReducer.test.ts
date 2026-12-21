@@ -89,10 +89,26 @@ describe("conversationReducer", () => {
     const state = after(LOADED, STARTED, delta("Salut"), {
       type: "turnEnded",
       outcome: "completed",
+      at: AT,
     });
 
     // Assert
     expect(state.entries.map((entry) => entry.text)).toEqual(["Bonjour", "Salut"]);
+  });
+
+  it("should date the reply when the turn ends", () => {
+    // Arrange
+    const ended = "2026-12-21T09:00:12Z";
+
+    // Act
+    const state = after(LOADED, STARTED, delta("Salut"), {
+      type: "turnEnded",
+      outcome: "completed",
+      at: ended,
+    });
+
+    // Assert
+    expect(state.entries.at(-1)?.at).toBe(ended);
   });
 
   it("should mark the turn replied when it completes", () => {
@@ -100,6 +116,7 @@ describe("conversationReducer", () => {
     const state = after(LOADED, STARTED, delta("Salut"), {
       type: "turnEnded",
       outcome: "completed",
+      at: AT,
     });
 
     // Assert
@@ -108,7 +125,12 @@ describe("conversationReducer", () => {
 
   it("should reset the reply mark when a new turn starts", () => {
     // Act
-    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "completed" }, STARTED);
+    const state = after(
+      LOADED,
+      STARTED,
+      { type: "turnEnded", outcome: "completed", at: AT },
+      STARTED,
+    );
 
     // Assert
     expect(state.replied).toBe(false);
@@ -116,7 +138,11 @@ describe("conversationReducer", () => {
 
   it("should not mark the turn replied when it is cancelled", () => {
     // Act
-    const state = after(LOADED, STARTED, delta("Sal"), { type: "turnEnded", outcome: "cancelled" });
+    const state = after(LOADED, STARTED, delta("Sal"), {
+      type: "turnEnded",
+      outcome: "cancelled",
+      at: AT,
+    });
 
     // Assert
     expect(state.replied).toBe(false);
@@ -127,6 +153,7 @@ describe("conversationReducer", () => {
     const state = after(LOADED, STARTED, delta("Long"), {
       type: "turnEnded",
       outcome: "truncated",
+      at: AT,
     });
 
     // Assert
@@ -136,7 +163,11 @@ describe("conversationReducer", () => {
 
   it("should explain when the tool limit stops the turn", () => {
     // Act
-    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "toolLimitReached" });
+    const state = after(LOADED, STARTED, {
+      type: "turnEnded",
+      outcome: "toolLimitReached",
+      at: AT,
+    });
 
     // Assert
     expect(state.notices).toEqual(["toolLimitReached"]);
@@ -144,7 +175,11 @@ describe("conversationReducer", () => {
 
   it("should add no reply when the turn fails before any text", () => {
     // Act
-    const state = after(LOADED, STARTED, { type: "turnFailed", error: { code: "NETWORK" } });
+    const state = after(LOADED, STARTED, {
+      type: "turnFailed",
+      error: { code: "NETWORK" },
+      at: AT,
+    });
 
     // Assert
     expect(state.entries.map((entry) => entry.role)).toEqual(["user"]);
@@ -166,6 +201,7 @@ describe("conversationReducer", () => {
     const state = after(LOADED, STARTED, delta("Sal"), {
       type: "turnEnded",
       outcome: "cancelled",
+      at: AT,
     });
 
     // Assert
@@ -175,7 +211,7 @@ describe("conversationReducer", () => {
 
   it("should keep the messages on screen when Claude refuses", () => {
     // Act
-    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "refused" });
+    const state = after(LOADED, STARTED, { type: "turnEnded", outcome: "refused", at: AT });
 
     // Assert
     expect(state.entries.map((entry) => entry.text)).toEqual(["Bonjour"]);
@@ -187,6 +223,7 @@ describe("conversationReducer", () => {
     const state = after(LOADED, STARTED, delta("Sal"), {
       type: "turnFailed",
       error: { code: "NETWORK" },
+      at: AT,
     });
 
     // Assert
@@ -276,7 +313,11 @@ describe("conversationReducer", () => {
 
   it("should drop the request when the turn ends", () => {
     // Act
-    const state = after(LOADED, STARTED, REQUESTED, { type: "turnEnded", outcome: "cancelled" });
+    const state = after(LOADED, STARTED, REQUESTED, {
+      type: "turnEnded",
+      outcome: "cancelled",
+      at: AT,
+    });
 
     // Assert
     expect(state.confirmation).toBeNull();
@@ -288,7 +329,7 @@ describe("conversationReducer", () => {
       LOADED,
       STARTED,
       delta("Un"),
-      { type: "turnEnded", outcome: "completed" },
+      { type: "turnEnded", outcome: "completed", at: AT },
       STARTED,
     );
 
@@ -301,7 +342,7 @@ describe("conversationReducer", () => {
     const state = after(
       LOADED,
       STARTED,
-      { type: "turnEnded", outcome: "refused" },
+      { type: "turnEnded", outcome: "refused", at: AT },
       {
         type: "conversationCleared",
       },
