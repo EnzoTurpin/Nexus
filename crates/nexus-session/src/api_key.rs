@@ -1,7 +1,10 @@
 //! Clé d'API, commune aux profils (ADR-0008, ADR-0014).
 //!
-//! Tant qu'aucune clé n'est enregistrée, elle se saisit sans profil. Ensuite, la changer ou la
-//! supprimer demande un profil déverrouillé et son PIN. Aucune opération ne renvoie la clé.
+//! Elle se règle dans les paramètres généraux, à l'écran des profils, sans profil ni PIN : dans
+//! un foyer, quiconque est devant le PC peut la poser, la changer ou la supprimer. Ce risque est
+//! accepté (amendement de l'ADR-0014, étape 5) ; tout programme de la session Windows peut de
+//! toute façon réécrire l'entrée du Gestionnaire d'identifiants. Aucune opération ne renvoie
+//! la clé.
 
 use std::sync::Arc;
 
@@ -28,23 +31,15 @@ impl AppCore {
         Ok(ApiKeyStatus { configured })
     }
 
-    /// Enregistre ou remplace la clé. Remplacer une clé exige le profil actif et son PIN ; le
-    /// tour en cours est alors annulé, et le suivant utilise la nouvelle clé.
+    /// Enregistre ou remplace la clé. Le tour en cours est annulé, et le suivant utilise la
+    /// nouvelle clé.
     ///
     /// # Errors
     ///
-    /// Clé mal formée, PIN refusé, pas de profil actif alors qu'une clé existe, ou
-    /// Gestionnaire d'identifiants indisponible.
-    pub async fn set_api_key(
-        &self,
-        key: SecretString,
-        pin: Option<SecretString>,
-    ) -> Result<(), SessionError> {
+    /// Clé mal formée, ou Gestionnaire d'identifiants indisponible.
+    pub async fn set_api_key(&self, key: SecretString) -> Result<(), SessionError> {
         let key = checked_key(&key)?;
         let _change = self.key_change.lock().await;
-        if self.api_key_status().await?.configured {
-            self.authorize_key_change(pin).await?;
-        }
         let vault = Arc::clone(&self.vault);
         blocking(move || vault.store(&key)).await?;
         self.forget_agent().await?;
@@ -52,24 +47,17 @@ impl AppCore {
         Ok(())
     }
 
-    /// Supprime la clé, profil actif et PIN exigés ; le tour en cours est annulé.
+    /// Supprime la clé ; le tour en cours est annulé.
     ///
     /// # Errors
     ///
-    /// Pas de profil actif, PIN refusé, ou Gestionnaire d'identifiants indisponible.
-    pub async fn delete_api_key(&self, pin: Option<SecretString>) -> Result<(), SessionError> {
+    /// Gestionnaire d'identifiants indisponible.
+    pub async fn delete_api_key(&self) -> Result<(), SessionError> {
         let _change = self.key_change.lock().await;
-        self.authorize_key_change(pin).await?;
         let vault = Arc::clone(&self.vault);
         blocking(move || vault.delete()).await?;
         self.forget_agent().await?;
         tracing::info!("clé d'API supprimée");
-        Ok(())
-    }
-
-    async fn authorize_key_change(&self, pin: Option<SecretString>) -> Result<(), SessionError> {
-        let session = self.active().await?;
-        self.unlock_again(&session.profile, pin).await?;
         Ok(())
     }
 

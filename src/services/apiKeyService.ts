@@ -10,11 +10,11 @@ export function fetchApiKeyStatus(): Promise<ApiKeyStatus> {
   return call(IPC_COMMANDS.apiKeyStatus, isApiKeyStatus);
 }
 
-/** Enregistre la clé ; le PIN du profil actif n'est exigé que pour remplacer une clé existante. */
-export async function setApiKey(key: string, pin: string | null): Promise<void> {
-  await call(IPC_COMMANDS.setApiKey, isNull, { key, pin });
+/** Enregistre ou remplace la clé ; ni profil ni PIN ne sont demandés (amendement de l'ADR-0014). */
+export async function setApiKey(key: string): Promise<void> {
+  await call(IPC_COMMANDS.setApiKey, isNull, { key });
 }
 
-export async function deleteApiKey(pin: string | null): Promise<void> {
-  await call(IPC_COMMANDS.deleteApiKey, isNull, { pin });
+export async function deleteApiKey(): Promise<void> {
+  await call(IPC_COMMANDS.deleteApiKey, isNull);
 }

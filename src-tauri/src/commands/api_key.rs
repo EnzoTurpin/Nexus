@@ -11,18 +11,11 @@ pub async fn api_key_status(core: State<'_, AppCore>) -> Result<ApiKeyStatus, Ip
 }
 
 #[tauri::command]
-pub async fn set_api_key(
-    core: State<'_, AppCore>,
-    key: SecretString,
-    pin: Option<SecretString>,
-) -> Result<(), IpcError> {
-    Ok(core.set_api_key(key, pin).await?)
+pub async fn set_api_key(core: State<'_, AppCore>, key: SecretString) -> Result<(), IpcError> {
+    Ok(core.set_api_key(key).await?)
 }
 
 #[tauri::command]
-pub async fn delete_api_key(
-    core: State<'_, AppCore>,
-    pin: Option<SecretString>,
-) -> Result<(), IpcError> {
-    Ok(core.delete_api_key(pin).await?)
+pub async fn delete_api_key(core: State<'_, AppCore>) -> Result<(), IpcError> {
+    Ok(core.delete_api_key().await?)
 }

@@ -10,11 +10,14 @@ export const ipc = {
   "ipc.error.INVALID_PIN_FORMAT": "Le code PIN compte de 4 à 8 chiffres.",
   "ipc.error.CANNOT_RESET_OWN_PIN": "Ton propre code PIN se change dans tes réglages.",
   "ipc.error.INVALID_PROFILE_ID": "Identifiant de profil invalide.",
-  "ipc.error.INVALID_DISPLAY_NAME": "Nom invalide.",
+  "ipc.error.INVALID_DISPLAY_NAME":
+    "Nom invalide : 1 à 40 caractères, lettres latines (accents compris), chiffres, espace, tiret ou apostrophe.",
   "ipc.error.UNKNOWN_CAPABILITY": "Capacité inconnue.",
   "ipc.error.UNKNOWN_AUTONOMY": "Niveau d'autonomie inconnu.",
   "ipc.error.PROFILE_NOT_FOUND": "Ce profil n'existe pas.",
   "ipc.error.PROFILE_ALREADY_EXISTS": "Ce profil existe déjà.",
+  "ipc.error.DISPLAY_NAME_TAKEN":
+    "Un autre profil porte déjà ce nom, ou un nom qui s'écrit presque pareil. Choisis-en un autre.",
   "ipc.error.DATA_TOO_NEW": "Ces données viennent d'une version plus récente de NEXUS.",
   "ipc.error.API_KEY_MISSING": "Aucune clé d'API n'est enregistrée.",
   "ipc.error.INVALID_API_KEY_FORMAT": "Cette clé ne ressemble pas à une clé d'API Anthropic.",

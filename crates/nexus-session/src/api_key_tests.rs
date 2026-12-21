@@ -1,4 +1,4 @@
-//! Tests de la clé d'API : saisie au premier lancement, PIN ensuite, et jamais renvoyée.
+//! Tests de la clé d'API : réglée sans profil ni PIN, et jamais renvoyée.
 
 use secrecy::SecretString;
 use serde::Serialize;
@@ -21,7 +21,7 @@ async fn should_save_key_without_profile_when_none_saved_yet() {
     // Act
     harness
         .core
-        .set_api_key(key(KEY), None)
+        .set_api_key(key(KEY))
         .await
         .expect("clé enregistrée");
 
@@ -31,48 +31,34 @@ async fn should_save_key_without_profile_when_none_saved_yet() {
 }
 
 #[tokio::test]
-async fn should_refuse_replacing_key_when_no_profile_unlocked() {
+async fn should_replace_key_without_profile_when_a_profile_has_a_pin() {
     // Arrange
     let harness = harness();
     harness
         .core
-        .set_api_key(key(KEY), None)
+        .create_profile("maman", "Maman", pin())
+        .await
+        .expect("profil créé");
+    harness
+        .core
+        .set_api_key(key(KEY))
         .await
         .expect("clé enregistrée");
 
     // Act
-    let replaced = harness.core.set_api_key(key(OTHER_KEY), None).await;
+    let replaced = harness.core.set_api_key(key(OTHER_KEY)).await;
 
     // Assert
-    assert!(matches!(replaced, Err(SessionError::NoActiveProfile)));
+    assert!(replaced.is_ok());
 }
 
 #[tokio::test]
-async fn should_refuse_replacing_key_when_pin_wrong() {
+async fn should_forget_key_when_deleted() {
     // Arrange
     let harness = unlocked_harness().await;
 
     // Act
-    let replaced = harness
-        .core
-        .set_api_key(key(OTHER_KEY), Some(key("0000")))
-        .await;
-
-    // Assert
-    assert!(matches!(replaced, Err(SessionError::PinRejected)));
-}
-
-#[tokio::test]
-async fn should_forget_key_when_deleted_with_pin() {
-    // Arrange
-    let harness = unlocked_harness().await;
-
-    // Act
-    harness
-        .core
-        .delete_api_key(pin())
-        .await
-        .expect("clé supprimée");
+    harness.core.delete_api_key().await.expect("clé supprimée");
 
     // Assert
     let status = harness.core.api_key_status().await.expect("état lu");
@@ -85,7 +71,7 @@ async fn should_refuse_key_when_malformed() {
     let harness = harness();
 
     // Act
-    let saved = harness.core.set_api_key(key("mot-de-passe"), None).await;
+    let saved = harness.core.set_api_key(key("mot-de-passe")).await;
 
     // Assert
     assert!(matches!(saved, Err(SessionError::InvalidApiKeyFormat)));
@@ -108,7 +94,7 @@ async fn should_recreate_agent_when_key_replaced() {
     // Act
     harness
         .core
-        .set_api_key(key(OTHER_KEY), pin())
+        .set_api_key(key(OTHER_KEY))
         .await
         .expect("clé remplacée");
 
@@ -136,11 +122,9 @@ async fn should_never_return_key_when_any_key_operation_answers() {
     // Act
     let answers = [
         shown(core.api_key_status().await),
-        shown(core.set_api_key(key(OTHER_KEY), pin()).await),
-        shown(core.set_api_key(key(KEY), Some(key("0000"))).await),
-        shown(core.set_api_key(key("sk-ant-TEMOIN court"), pin()).await),
-        shown(core.delete_api_key(Some(key("0000"))).await),
-        shown(core.delete_api_key(pin()).await),
+        shown(core.set_api_key(key(OTHER_KEY)).await),
+        shown(core.set_api_key(key("sk-ant-TEMOIN court")).await),
+        shown(core.delete_api_key().await),
         shown(core.api_key_status().await),
     ];
 
