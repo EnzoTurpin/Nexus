@@ -52,11 +52,20 @@ fn current_entry() -> Option<AutoLaunch> {
         tracing::warn!("démarrage avec Windows indisponible : chemin inconnu");
         return None;
     };
-    let Ok(entry) = entry(&exe.display().to_string()) else {
+    let Ok(entry) = entry(&plain_path(&exe.display().to_string())) else {
         tracing::warn!("démarrage avec Windows indisponible : chemin refusé");
         return None;
     };
     Some(entry)
+}
+
+/// Chemin sans le préfixe `\\?\` que Tauri ajoute en le résolvant : Windows n'accepte pas partout
+/// cette forme dans une commande de démarrage. Un chemin réseau garde la sienne.
+fn plain_path(exe: &str) -> String {
+    match exe.strip_prefix(r"\\?\") {
+        Some(plain) if !plain.starts_with("UNC") => plain.to_owned(),
+        _ => exe.to_owned(),
+    }
 }
 
 fn entry(exe: &str) -> auto_launch::Result<AutoLaunch> {
@@ -130,6 +139,24 @@ mod tests {
 
         // Assert
         assert!(!hidden);
+    }
+
+    #[test]
+    fn should_remove_verbatim_prefix_when_path_is_local() {
+        // Act
+        let path = plain_path(r"\\?\C:\NEXUS\nexus.exe");
+
+        // Assert
+        assert_eq!(path, r"C:\NEXUS\nexus.exe");
+    }
+
+    #[test]
+    fn should_keep_path_when_verbatim_network_share() {
+        // Act
+        let path = plain_path(r"\\?\UNC\serveur\NEXUS\nexus.exe");
+
+        // Assert
+        assert_eq!(path, r"\\?\UNC\serveur\NEXUS\nexus.exe");
     }
 
     #[test]
