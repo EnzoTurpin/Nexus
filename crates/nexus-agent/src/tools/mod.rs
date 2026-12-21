@@ -11,6 +11,7 @@ use std::pin::Pin;
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
 use nexus_storage::ProfileStore;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::confirmation::ConfirmationText;
@@ -18,7 +19,9 @@ use crate::error::AgentError;
 use crate::store::SharedStore;
 
 mod memory;
+mod notes;
 pub(crate) mod registry;
+mod text;
 
 /// Futur renvoyé par un outil : mis en boîte pour que le trait reste utilisable en `dyn`.
 pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -92,6 +95,12 @@ pub(crate) trait PreparedCall: Send + Sync {
         store: &mut ProfileStore,
         now: Timestamp,
     ) -> Result<String, ToolError>;
+}
+
+/// Entrée typée d'un outil ; tout champ inconnu la rend invalide.
+fn parse<T: DeserializeOwned>(input: &Value) -> Result<T, ToolError> {
+    T::deserialize(input)
+        .map_err(|_| ToolError::InvalidInput("l'entrée ne respecte pas le schéma de l'outil"))
 }
 
 #[cfg(test)]

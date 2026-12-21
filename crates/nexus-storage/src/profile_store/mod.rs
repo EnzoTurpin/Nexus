@@ -1,4 +1,4 @@
-//! Base d'un profil (ADR-0006) : conversations, mémoire, audit et consommation.
+//! Base d'un profil (ADR-0006) : conversations, mémoire, notes, audit et consommation.
 
 mod audit;
 mod audit_log;
@@ -11,6 +11,8 @@ mod memory;
 mod memory_guarded;
 mod memory_search;
 mod messages;
+mod notes;
+mod notes_search;
 mod usage;
 
 use std::fmt;
@@ -23,6 +25,7 @@ pub use audit_log::AuditRecord;
 pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
+pub use notes::{Note, NoteId};
 pub use usage::UsageRecord;
 
 use crate::connection;
@@ -30,7 +33,10 @@ use crate::error::StorageError;
 use crate::paths::profile_path;
 use crate::registry::UnlockedProfile;
 
-const MIGRATIONS: &[&str] = &[include_str!("../schema/profile_v1.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../schema/profile_v1.sql"),
+    include_str!("../schema/profile_v2.sql"),
+];
 
 /// Base SQLite d'un profil.
 pub struct ProfileStore {
@@ -218,7 +224,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_reach_schema_version_one_when_opened() {
+    fn should_reach_latest_schema_version_when_opened() {
         // Arrange
         let store = ProfileStore::open_in_memory().expect("base ouverte");
 
@@ -229,7 +235,33 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 1);
+        assert_eq!(version, 2);
+    }
+
+    #[test]
+    fn should_keep_memories_when_version_one_base_migrated() {
+        // Arrange
+        let dir = tempfile::tempdir().expect("dossier temporaire");
+        let path = dir.path().join("profil.sqlite");
+        let old = crate::connection::open_file(&path, &MIGRATIONS[..1]).expect("base v1");
+        old.execute(
+            "INSERT INTO memories (content, created_at_ms, updated_at_ms) VALUES ('thé', 0, 0)",
+            [],
+        )
+        .expect("souvenir écrit");
+        drop(old);
+
+        // Act
+        let migrated = crate::connection::open_file(&path, MIGRATIONS).expect("base migrée");
+
+        // Assert
+        let kept: i64 = migrated
+            .query_row("SELECT count(*) FROM memories", [], |row| row.get(0))
+            .expect("souvenirs comptés");
+        let notes: i64 = migrated
+            .query_row("SELECT count(*) FROM notes", [], |row| row.get(0))
+            .expect("notes comptées");
+        assert_eq!((kept, notes), (1, 0));
     }
 
     #[test]

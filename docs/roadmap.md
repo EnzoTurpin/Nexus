@@ -7,7 +7,7 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 |---|---|---|
 | 0 | Fondations | terminée |
 | 1 | Cerveau, chat, profils, mémoire | terminée (v0.1.0) |
-| 2 | Notes, tâches et rappels ; fichiers ; lancement d'applications | à venir |
+| 2 | Notes, tâches et rappels ; fichiers ; lancement d'applications | en cours |
 | 3 | Voix locale | à venir |
 | 4 | Vision de l'écran et contrôle du PC | à venir |
 | 5 | Tâches complexes, routines, installateur | à venir |
@@ -53,6 +53,33 @@ produit l'installateur NSIS.
 
 Phase 1 terminée le 2026-12-21 (v0.1.0), après un essai complet avec une clé d'API : chat,
 mémoire, boîte de confirmation, bouton « Arrêter » et Ctrl+Alt+Échap.
+
+## Phase 2 : organisation, applications, fichiers, recherche web
+
+Ordre choisi le 2026-12-21 : organisation, puis applications, puis fichiers, puis recherche web
+(outils serveur d'Anthropic).
+
+6. Organisation : notes, tâches et rappels ([ADR-0016](adr/0016-organisation-notes-taches-rappels.md),
+   proposé), en quatre livraisons :
+   - 6a : notes (écrire, lire ou chercher, modifier, supprimer), migration v2 de la base du
+     profil ; capacité « Notes, tâches et rappels » accordée aux nouveaux profils ;
+   - 6b : tâches ;
+   - 6c : rappels, ordonnanceur et notifications Windows ;
+   - 6d : démarrage avec Windows et rappels manqués.
+
+Points reportés par la revue de 6a :
+
+- la boîte de confirmation d'une modification montre l'ancien et le nouveau texte en entier :
+  mettre en évidence ce qui change, et garder les boutons visibles quand les deux textes sont
+  longs ;
+- avant les outils web et fichiers : une note écrite après la lecture d'un contenu extérieur
+  demande confirmation, comme un souvenir ;
+- l'index de la mémoire passe aussi en `secure-delete` à la prochaine migration ;
+- l'audit pourrait consigner l'identifiant de l'élément visé, sans son texte ;
+- factoriser la traduction des erreurs du stockage entre les outils, à l'arrivée des tâches.
+7. Lancement d'applications.
+8. Fichiers : dossiers autorisés choisis dans les réglages de chaque profil, aucun par défaut.
+9. Recherche web.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 

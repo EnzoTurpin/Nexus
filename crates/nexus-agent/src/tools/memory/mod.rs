@@ -3,18 +3,14 @@
 //! Les textes viennent du modèle : ils sont validés ici, et le contenu d'un souvenir n'est
 //! jamais journalisé.
 
-use nexus_storage::StorageError;
-use serde::de::DeserializeOwned;
-use serde_json::Value;
-
-use self::text::checked_text;
-use super::{Tool, ToolError};
+use super::text::checked_text;
+use super::{Tool, ToolError, parse};
 use crate::error::AgentError;
+use nexus_storage::StorageError;
 
 mod forget;
 mod remember;
 mod search;
-mod text;
 mod update;
 
 /// Longueur maximale d'un souvenir, en caractères.
@@ -35,12 +31,6 @@ pub(crate) fn memory_tools() -> Vec<Box<dyn Tool>> {
         Box::new(update::UpdateMemory),
         Box::new(forget::ForgetMemory),
     ]
-}
-
-/// Entrée typée de l'outil ; tout champ inconnu la rend invalide.
-fn parse<T: DeserializeOwned>(input: &Value) -> Result<T, ToolError> {
-    T::deserialize(input)
-        .map_err(|_| ToolError::InvalidInput("l'entrée ne respecte pas le schéma de l'outil"))
 }
 
 /// Erreur d'outil pour une erreur du stockage : un souvenir absent ou modifié est une erreur

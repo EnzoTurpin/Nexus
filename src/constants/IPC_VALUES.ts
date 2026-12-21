@@ -66,6 +66,10 @@ export const CONFIRMATION_ACTIONS = [
   "tools.memory.forget",
   "tools.memory.search",
   "tools.memory.update",
+  "tools.notes.create",
+  "tools.notes.search",
+  "tools.notes.update",
+  "tools.notes.delete",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [

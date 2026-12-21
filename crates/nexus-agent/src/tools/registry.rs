@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::Tool;
 use super::memory::memory_tools;
+use super::notes::note_tools;
 use crate::error::AgentError;
 
 /// Outils disponibles, triés par nom : leur liste sérialisée ne dépend pas de l'ordre
@@ -29,7 +30,7 @@ impl ToolRegistry {
 
     /// Registre des outils de NEXUS.
     pub(crate) fn standard() -> Result<Self, AgentError> {
-        Self::new(memory_tools())
+        Self::new(memory_tools().into_iter().chain(note_tools()).collect())
     }
 
     /// Registre sans outil.
@@ -186,7 +187,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_list_memory_tools_when_standard_registry_built() {
+    fn should_list_memory_and_note_tools_when_standard_registry_built() {
         // Arrange
         let registry = ToolRegistry::standard().expect("registre standard");
 
@@ -197,10 +198,14 @@ pub(crate) mod tests {
         assert_eq!(
             names,
             [
+                "create_note",
+                "delete_note",
                 "forget_memory",
                 "remember",
                 "search_memories",
-                "update_memory"
+                "search_notes",
+                "update_memory",
+                "update_note"
             ]
         );
     }
@@ -247,9 +252,11 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_list_memory_only_when_standard_tools_registered() {
+    fn should_list_memory_and_organization_when_standard_tools_registered() {
         // Arrange
-        let expected = CapabilitySet::empty().with(Capability::Memory);
+        let expected = CapabilitySet::empty()
+            .with(Capability::Memory)
+            .with(Capability::Organization);
 
         // Act
         let capabilities = tooled_capabilities().expect("registre valide");

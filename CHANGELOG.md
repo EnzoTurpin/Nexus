@@ -6,6 +6,16 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 
 ## [Unreleased]
 
+### Added
+- Notes : NEXUS écrit, lit, cherche (accents ignorés), modifie et supprime les notes du profil, sous
+  la capacité « Notes, tâches et rappels ». Modifier demande toujours une confirmation, supprimer
+  aussi ; écrire une note est autorisé en mode Libre.
+- Les nouveaux profils reçoivent la capacité « Notes, tâches et rappels » avec la mémoire ; un profil
+  existant la coche dans ses réglages.
+
+### Changed
+- La base d'un profil passe en version 2 : elle ne s'ouvre plus avec NEXUS 0.1.0.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
