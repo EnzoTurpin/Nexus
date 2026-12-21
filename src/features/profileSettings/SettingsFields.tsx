@@ -1,0 +1,101 @@
+import { useId } from "react";
+
+import { AUTONOMIES, CAPABILITIES } from "../../constants/IPC_VALUES";
+import { t } from "../../i18n/translate";
+import type { Autonomy, Capability } from "../../types/Ipc.types";
+
+/** Capacités qui ont déjà un outil ; les autres sont grisées « bientôt » (décision D2). */
+export const AVAILABLE_CAPABILITIES: readonly Capability[] = ["memory"];
+
+const AUTONOMY_KEYS = {
+  cautious: ["profileSettings.autonomy.cautious", "profileSettings.autonomy.cautiousHint"],
+  free: ["profileSettings.autonomy.free", "profileSettings.autonomy.freeHint"],
+} as const;
+
+const CAPABILITY_KEYS = {
+  memory: "profileSettings.capabilities.memory",
+  organization: "profileSettings.capabilities.organization",
+  files: "profileSettings.capabilities.files",
+  applications: "profileSettings.capabilities.applications",
+  web: "profileSettings.capabilities.web",
+  screen: "profileSettings.capabilities.screen",
+  input: "profileSettings.capabilities.input",
+} as const;
+
+interface AutonomyFieldsetProps {
+  readonly value: Autonomy;
+  readonly onChange: (value: Autonomy) => void;
+}
+
+/** Deux niveaux d'autonomie (ADR-0009, décision D1), chacun avec ce qu'il permet. */
+export function AutonomyFieldset({ value, onChange }: AutonomyFieldsetProps) {
+  const name = useId();
+  return (
+    <fieldset className="choices">
+      <legend className="field__label">{t("profileSettings.autonomy.legend")}</legend>
+      {AUTONOMIES.map((autonomy) => {
+        const [label, hint] = AUTONOMY_KEYS[autonomy];
+        const hintId = `${name}-${autonomy}-hint`;
+        return (
+          <div key={autonomy} className="choice">
+            <label className="choice__label">
+              <input
+                type="radio"
+                name={name}
+                value={autonomy}
+                checked={value === autonomy}
+                onChange={() => {
+                  onChange(autonomy);
+                }}
+                aria-describedby={hintId}
+              />
+              {t(label)}
+            </label>
+            <p id={hintId} className="field__hint choice__hint">
+              {t(hint)}
+            </p>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+interface CapabilitiesFieldsetProps {
+  readonly value: readonly Capability[];
+  readonly onChange: (value: readonly Capability[]) => void;
+}
+
+function capabilityLabel(capability: Capability): string {
+  const label = t(CAPABILITY_KEYS[capability]);
+  return AVAILABLE_CAPABILITIES.includes(capability)
+    ? label
+    : t("profileSettings.capabilities.soon", { label });
+}
+
+/** Capacités consenties ; une capacité sans outil garde sa valeur et ne se coche pas encore. */
+export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetProps) {
+  const toggle = (capability: Capability, checked: boolean) => {
+    const others = value.filter((known) => known !== capability);
+    onChange(checked ? [...others, capability] : others);
+  };
+
+  return (
+    <fieldset className="choices">
+      <legend className="field__label">{t("profileSettings.capabilities.legend")}</legend>
+      {CAPABILITIES.map((capability) => (
+        <label key={capability} className="choice__label">
+          <input
+            type="checkbox"
+            checked={value.includes(capability)}
+            disabled={!AVAILABLE_CAPABILITIES.includes(capability)}
+            onChange={(event) => {
+              toggle(capability, event.target.checked);
+            }}
+          />
+          {capabilityLabel(capability)}
+        </label>
+      ))}
+    </fieldset>
+  );
+}

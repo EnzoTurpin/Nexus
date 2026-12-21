@@ -51,6 +51,7 @@ export type AppAction =
   | { readonly type: "profileUnlocked"; readonly profile: ActiveProfile }
   | { readonly type: "profileLocked" }
   | { readonly type: "viewChanged"; readonly view: MainView }
+  | { readonly type: "activeProfileRenamed"; readonly displayName: string }
   | { readonly type: "shortcutChecked"; readonly registered: boolean | null };
 
 export const INITIAL_APP_STATE: AppState = {
@@ -110,6 +111,19 @@ function withProfile(
   return [...profiles.filter((known) => known.id !== profile.id), profile];
 }
 
+/** Le nouveau nom s'affiche partout : en-tête de l'écran principal et carte du profil. */
+function renameActive(state: AppState, displayName: string): AppState {
+  const active = state.activeProfile;
+  if (active === null) return state;
+  return {
+    ...state,
+    activeProfile: { ...active, displayName },
+    profiles: state.profiles.map((profile) =>
+      profile.id === active.id ? { ...profile, displayName } : profile,
+    ),
+  };
+}
+
 function changeView(state: AppState, view: MainView): AppState {
   return state.activeProfile === null ? state : { ...state, screen: { name: "main", view } };
 }
@@ -142,6 +156,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeProfile: null, screen: PROFILES };
     case "viewChanged":
       return changeView(state, action.view);
+    case "activeProfileRenamed":
+      return renameActive(state, action.displayName);
     case "shortcutChecked":
       return { ...state, shortcutRegistered: action.registered };
   }

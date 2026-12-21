@@ -125,6 +125,23 @@ Points reportés par l'étape 5c :
   CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
 
+Points reportés par l'étape 5f-2 :
+
+- 5f-3 : gestion du PIN dans les réglages du profil (poser, changer, retirer, réinitialiser
+  celui de l'autre profil) ;
+- une demande de confirmation qui arrive pendant les réglages ramène à la conversation : les
+  changements non enregistrés du formulaire sont alors perdus ;
+- le cœur accepte les sept capacités, même celles qui n'ont pas encore d'outil : seule
+  l'interface les grise ; refuser en Rust une capacité sans outil qui n'était pas déjà
+  accordée, ou l'effacer à la sortie de son outil pour redemander l'accord ;
+- le cœur accepte un budget de 0 et jusqu'à `i64::MAX` micro-dollars, alors que l'interface
+  refuse 0 et ne relit rien au-delà de 2^53 : borner le budget dans `into_profile` ;
+- `Session::close` pose `closed` sans prendre le verrou du stockage : une lecture
+  (`monthly_usage`, `conversation_history`) peut encore aboutir juste après le verrouillage ;
+  `update_profile_settings` peut aussi réécrire les réglages d'une session fermée, sans effet ;
+- la consommation affichée n'est relue qu'à l'ouverture des réglages et après un
+  enregistrement : un tour qui se termine pendant ce temps ne la met pas à jour.
+
 Points reportés par l'étape 5f-1 :
 
 - le cœur accepte `set_api_key` et `delete_api_key` même quand un profil est ouvert : seule

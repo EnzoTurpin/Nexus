@@ -63,6 +63,19 @@ export interface EmergencyShortcutStatus {
   readonly shortcut: string;
 }
 
+/** Dépense du mois face au budget ; `under` quand aucun budget n'est réglé. */
+export type BudgetStatus = "under" | "alert" | "exhausted";
+
+/** Dépense du profil actif pour le mois de facturation en cours, à l'heure de Paris. */
+export interface MonthlyUsage {
+  readonly year: number;
+  /** De 1 à 12. */
+  readonly month: number;
+  readonly spentMicros: number;
+  readonly budgetMicros: number | null;
+  readonly status: BudgetStatus;
+}
+
 export interface ApiKeyStatus {
   readonly configured: boolean;
 }

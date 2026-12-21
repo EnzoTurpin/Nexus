@@ -11,3 +11,8 @@
   justify-content: space-between;
   gap: 16px;
 }
+
+.main-screen__actions {
+  display: flex;
+  gap: 8px;
+}

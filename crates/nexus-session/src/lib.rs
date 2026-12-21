@@ -12,6 +12,7 @@ mod history;
 pub mod ipc;
 mod profiles;
 mod turn;
+mod usage;
 mod vault;
 
 #[cfg(test)]
@@ -24,6 +25,8 @@ mod profiles_tests;
 mod test_support;
 #[cfg(test)]
 mod turn_tests;
+#[cfg(test)]
+mod usage_tests;
 
 pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};

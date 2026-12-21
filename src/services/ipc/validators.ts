@@ -1,9 +1,16 @@
-import { AUTONOMIES, CAPABILITIES, HISTORY_ROLES, TURN_OUTCOMES } from "../../constants/IPC_VALUES";
+import {
+  AUTONOMIES,
+  BUDGET_STATUSES,
+  CAPABILITIES,
+  HISTORY_ROLES,
+  TURN_OUTCOMES,
+} from "../../constants/IPC_VALUES";
 import type {
   ActiveProfile,
   ApiKeyStatus,
   EmergencyShortcutStatus,
   HistoryEntry,
+  MonthlyUsage,
   PinReset,
   ProfileSettings,
   ProfileSummary,
@@ -46,6 +53,18 @@ export function isProfileSettings(value: unknown): value is ProfileSettings {
     monthlyBudgetMicros: isNullable(isCount),
     hasPin: isBoolean,
     pinResets: isArrayOf(isPinReset),
+  });
+}
+
+const isMonth = (value: unknown): value is number => isCount(value) && value >= 1 && value <= 12;
+
+export function isMonthlyUsage(value: unknown): value is MonthlyUsage {
+  return hasFields(value, {
+    year: isCount,
+    month: isMonth,
+    spentMicros: isCount,
+    budgetMicros: isNullable(isCount),
+    status: isOneOf(BUDGET_STATUSES),
   });
 }
 

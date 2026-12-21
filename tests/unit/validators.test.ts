@@ -4,11 +4,12 @@ import { isArrayOf, isCount, isOptional, isRecord, isString } from "../../src/se
 import { isTurnEvent } from "../../src/services/ipc/turnEvent";
 import {
   isActiveProfile,
+  isMonthlyUsage,
   isProfileSettings,
   isProfileSummary,
   isTurnOutcome,
 } from "../../src/services/ipc/validators";
-import { ACTIVE_MELVYN, MELVYN, SETTINGS } from "./support/fixtures";
+import { ACTIVE_MELVYN, MELVYN, SETTINGS, USAGE } from "./support/fixtures";
 
 const CONFIRMATION = {
   kind: "confirmationRequested",
@@ -58,6 +59,7 @@ describe("profile validators", () => {
     ["an active profile", isActiveProfile, ACTIVE_MELVYN],
     ["settings without budget", isProfileSettings, { ...SETTINGS, monthlyBudgetMicros: null }],
     ["a known outcome", isTurnOutcome, "toolLimitReached"],
+    ["a usage without budget", isMonthlyUsage, { ...USAGE, budgetMicros: null }],
   ])("should accept %s when it follows the contract", (_case, guard, value) => {
     // Arrange
     const validate = guard as (candidate: unknown) => boolean;
@@ -83,6 +85,9 @@ describe("profile validators", () => {
     ],
     ["settings with an unknown autonomy", isProfileSettings, { ...SETTINGS, autonomy: "balanced" }],
     ["an unknown outcome", isTurnOutcome, "exploded"],
+    ["a usage in month 13", isMonthlyUsage, { ...USAGE, month: 13 }],
+    ["a usage in month 0", isMonthlyUsage, { ...USAGE, month: 0 }],
+    ["a usage with an unknown status", isMonthlyUsage, { ...USAGE, status: "over" }],
   ])("should reject %s when validated", (_case, guard, value) => {
     // Arrange
     const validate = guard as (candidate: unknown) => boolean;

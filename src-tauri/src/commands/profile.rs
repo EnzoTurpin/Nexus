@@ -2,7 +2,7 @@
 
 use nexus_session::AppCore;
 use nexus_session::ipc::{
-    ActiveProfile, IpcError, ProfileSettings, ProfileSettingsInput, ProfileSummary,
+    ActiveProfile, IpcError, MonthlyUsageDto, ProfileSettings, ProfileSettingsInput, ProfileSummary,
 };
 use secrecy::SecretString;
 use tauri::{AppHandle, State};
@@ -49,6 +49,11 @@ pub async fn lock_profile(core: State<'_, AppCore>) -> Result<(), IpcError> {
 #[tauri::command]
 pub async fn active_profile(core: State<'_, AppCore>) -> Result<Option<ActiveProfile>, IpcError> {
     Ok(core.active_profile().await?)
+}
+
+#[tauri::command]
+pub async fn monthly_usage(core: State<'_, AppCore>) -> Result<MonthlyUsageDto, IpcError> {
+    Ok(core.monthly_usage().await?)
 }
 
 #[tauri::command]

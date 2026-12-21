@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
+import { useAppContext } from "../../app/AppContext";
 import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
@@ -13,9 +14,24 @@ import { TurnNotices } from "./TurnNotices";
 import { useConversation } from "./useConversation";
 import "./conversation.css";
 
+/**
+ * Une demande de confirmation ramène à la conversation : sous les réglages, la boîte resterait
+ * cachée et la demande expirerait en refus. Vrai quand la conversation est affichée ; la boîte
+ * ne s'ouvre qu'alors, pour que son focus initial ne se perde pas dans une vue cachée.
+ */
+function useShowOnConfirmation(asking: boolean): boolean {
+  const { state, dispatch } = useAppContext();
+  const shown = state.screen.name !== "main" || state.screen.view === "chat";
+  useEffect(() => {
+    if (asking && !shown) dispatch({ type: "viewChanged", view: "chat" });
+  }, [asking, shown, dispatch]);
+  return shown;
+}
+
 /** Conversation du profil ouvert : messages, réponse en cours, avis et saisie. */
 export function ConversationView() {
   const { state, reload, send, clear } = useConversation();
+  const shown = useShowOnConfirmation(state.confirmation !== null);
   const area = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const { stop, fresh } = useTurnControls(clear, input);
@@ -33,7 +49,7 @@ export function ConversationView() {
     <div ref={area} className="conversation-area" tabIndex={-1}>
       <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
       <HistoryContent state={state} onRetry={retry} />
-      {state.confirmation === null ? null : (
+      {state.confirmation === null || !shown ? null : (
         <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
       )}
       <TurnNotices notices={state.notices} error={state.turnError ?? stop.error} />

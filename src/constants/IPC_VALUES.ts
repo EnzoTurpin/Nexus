@@ -1,5 +1,6 @@
 import type {
   Autonomy,
+  BudgetStatus,
   Capability,
   ConfirmationAction,
   ConfirmationClosedReason,
@@ -15,6 +16,12 @@ import type {
 // qu'aucune valeur ne manque.
 
 export const AUTONOMIES = ["cautious", "free"] as const satisfies readonly Autonomy[];
+
+export const BUDGET_STATUSES = [
+  "under",
+  "alert",
+  "exhausted",
+] as const satisfies readonly BudgetStatus[];
 
 export const HISTORY_ROLES = ["user", "assistant"] as const satisfies readonly HistoryRole[];
 

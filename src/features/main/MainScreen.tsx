@@ -7,12 +7,17 @@ import { t } from "../../i18n/translate";
 import { lockProfile } from "../../services/profileService";
 import type { ActiveProfile } from "../../types/Ipc.types";
 import { ConversationView } from "../conversation/ConversationView";
+import { ProfileSettingsView } from "../profileSettings/ProfileSettingsView";
 import { PinResetNotice } from "./PinResetNotice";
 import "./main.css";
 
-/** Écran d'un profil ouvert : sa conversation avec NEXUS. */
+/**
+ * Écran d'un profil ouvert : sa conversation avec NEXUS, ou ses réglages. La conversation reste
+ * montée sous les réglages : une réponse en cours continue de s'écrire.
+ */
 export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
   const { state, dispatch } = useAppContext();
+  const view = state.screen.name === "main" ? state.screen.view : "chat";
 
   const lock = useCallback(async () => {
     await lockProfile();
@@ -26,20 +31,34 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
         <h2 id="main-title" className="screen__title">
           {t("main.header.greeting", { name: profile.displayName })}
         </h2>
-        <button
-          type="button"
-          className="button button--quiet"
-          onClick={() => {
-            action.run();
-          }}
-          disabled={action.pending}
-        >
-          {t(action.pending ? "main.header.switching" : "main.header.switchProfile")}
-        </button>
+        <div className="main-screen__actions">
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => {
+              dispatch({ type: "viewChanged", view: view === "chat" ? "settings" : "chat" });
+            }}
+          >
+            {t(view === "chat" ? "profileSettings.view.open" : "profileSettings.view.back")}
+          </button>
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => {
+              action.run();
+            }}
+            disabled={action.pending}
+          >
+            {t(action.pending ? "main.header.switching" : "main.header.switchProfile")}
+          </button>
+        </div>
       </header>
       <FormError error={action.error} />
       <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
-      <ConversationView />
+      <div hidden={view !== "chat"}>
+        <ConversationView />
+      </div>
+      {view === "settings" ? <ProfileSettingsView name={profile.displayName} /> : null}
     </section>
   );
 }

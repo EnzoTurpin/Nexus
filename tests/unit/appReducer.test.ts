@@ -223,4 +223,29 @@ describe("appReducer", () => {
     // Assert
     expect(state.apiKeyConfigured).toBe(false);
   });
+
+  it("should rename the active profile and its card when it is renamed", () => {
+    // Arrange
+    const open: AppState = { ...UNLOCKED, profiles: [ACTIVE_MELVYN, MAMAN] };
+
+    // Act
+    const state = appReducer(open, { type: "activeProfileRenamed", displayName: "Mel" });
+
+    // Assert
+    expect([state.activeProfile?.displayName, state.profiles.map((p) => p.displayName)]).toEqual([
+      "Mel",
+      ["Mel", "Maman"],
+    ]);
+  });
+
+  it("should ignore a rename when no profile is active", () => {
+    // Act
+    const state = appReducer(INITIAL_APP_STATE, {
+      type: "activeProfileRenamed",
+      displayName: "Mel",
+    });
+
+    // Assert
+    expect(state).toBe(INITIAL_APP_STATE);
+  });
 });
