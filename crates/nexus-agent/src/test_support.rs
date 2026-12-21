@@ -65,10 +65,19 @@ pub(crate) fn agent_with_tools(
     tools: ToolRegistry,
     confirmer: Arc<dyn Confirmer>,
 ) -> (Agent, Arc<Mutex<ProfileStore>>) {
+    agent_with_clock(client, tools, confirmer, Arc::new(FixedClock::new(now())))
+}
+
+/// Comme [`agent_with_tools`], avec l'horloge donnée.
+pub(crate) fn agent_with_clock(
+    client: ModelClient,
+    tools: ToolRegistry,
+    confirmer: Arc<dyn Confirmer>,
+    clock: Arc<dyn nexus_core::Clock>,
+) -> (Agent, Arc<Mutex<ProfileStore>>) {
     let store = Arc::new(Mutex::new(
         ProfileStore::open_in_memory().expect("stockage en mémoire"),
     ));
-    let clock = Arc::new(FixedClock::new(now()));
     let (_closed, receiver) = tokio::sync::watch::channel(TurnSettings::closed());
     let mut agent = Agent::with_client(
         client,
