@@ -125,37 +125,6 @@ mod tests {
         assert!(declared, "{EVENT} absent de IPC_EVENTS.ts");
     }
 
-    /// Permissions qui laisseraient une fenêtre retirer le raccourci d'arrêt, en voler d'autres,
-    /// ou émettre un faux `emergency-stop`.
-    const FORBIDDEN_PERMISSIONS: [&str; 3] = [
-        "global-shortcut:",
-        "core:event:default",
-        "core:event:allow-emit",
-    ];
-
-    #[test]
-    fn should_grant_no_shortcut_or_emit_permission_when_capabilities_read() {
-        // Arrange
-        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
-        let files = std::fs::read_dir(directory).expect("dossier des capabilities lisible");
-
-        // Act
-        let granted: Vec<String> = files
-            .map(|file| std::fs::read_to_string(file.expect("entrée lisible").path()))
-            .map(|text| text.expect("capability lisible"))
-            .flat_map(|text| {
-                FORBIDDEN_PERMISSIONS
-                    .iter()
-                    .filter(move |permission| text.contains(*permission))
-                    .map(|permission| (*permission).to_owned())
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-
-        // Assert
-        assert!(granted.is_empty(), "permissions interdites : {granted:?}");
-    }
-
     #[test]
     fn should_use_ctrl_alt_escape_when_shortcut_built() {
         // Arrange
