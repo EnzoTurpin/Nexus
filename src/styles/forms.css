@@ -6,6 +6,12 @@
   text-align: left;
 }
 
+/* WebView2 ajouterait un bouton qui montre en clair la clé ou le PIN saisis. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 .field__label {
   font-weight: 600;
 }

@@ -113,8 +113,15 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   action confirmée sans réponse de l'utilisateur.
 - L'avertissement d'un PIN réinitialisé nomme la réinitialisation la plus récente, et non plus
   la plus ancienne.
+- L'écran d'un profil ouvert garde la même largeur quel que soit son contenu, ses textes sont
+  alignés à gauche comme ses champs, et le champ de message ne déborde plus.
+- Un message envoyé sans clé d'API dit où l'enregistrer.
 
 ### Security
+- Les champs de la clé d'API et du PIN n'ont plus le bouton de WebView2 qui montrait la saisie en
+  clair.
+- Un nouveau profil ne reçoit plus que la capacité « Retenir des souvenirs », la seule qui ait un
+  outil ; les autres se demanderont avec leur outil.
 - Le cœur refuse de réinitialiser le PIN d'un profil qui n'en a pas : de fausses traces ne
   peuvent plus noyer la vraie dans l'avertissement montré à ce profil.
 - Les noms de profil n'acceptent plus que l'alphabet latin, les chiffres, l'espace, le tiret et
