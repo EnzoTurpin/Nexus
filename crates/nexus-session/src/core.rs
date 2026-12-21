@@ -157,7 +157,7 @@ impl AppCore {
     pub(crate) async fn close_session(&self) -> Result<(), SessionError> {
         let mut slot = self.session.lock().await;
         if let Some(session) = slot.take() {
-            session.close().await?;
+            self.close_and_sync(&session).await?;
         }
         Ok(())
     }

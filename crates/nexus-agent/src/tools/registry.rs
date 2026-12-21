@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::Tool;
 use super::memory::memory_tools;
 use super::notes::note_tools;
+use super::reminders::reminder_tools;
 use super::tasks::task_tools;
 use crate::error::AgentError;
 
@@ -36,6 +37,7 @@ impl ToolRegistry {
                 .into_iter()
                 .chain(note_tools())
                 .chain(task_tools())
+                .chain(reminder_tools())
                 .collect(),
         )
     }
@@ -194,7 +196,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_list_memory_note_and_task_tools_when_standard_registry_built() {
+    fn should_list_organization_and_memory_tools_when_standard_registry_built() {
         // Arrange
         let registry = ToolRegistry::standard().expect("registre standard");
 
@@ -206,14 +208,17 @@ pub(crate) mod tests {
             names,
             [
                 "add_task",
+                "cancel_reminder",
                 "create_note",
                 "delete_note",
                 "delete_task",
                 "forget_memory",
+                "list_reminders",
                 "list_tasks",
                 "remember",
                 "search_memories",
                 "search_notes",
+                "set_reminder",
                 "set_task_done",
                 "update_memory",
                 "update_note",

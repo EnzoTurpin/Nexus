@@ -21,6 +21,7 @@ use crate::store::SharedStore;
 mod memory;
 mod notes;
 pub(crate) mod registry;
+mod reminders;
 mod tasks;
 mod text;
 
@@ -30,6 +31,8 @@ pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 /// Ce dont un appel a besoin pour préparer sa confirmation.
 pub(crate) struct ToolContext {
     pub(crate) store: SharedStore,
+    /// Instant où la confirmation se prépare ; l'exécution relit l'horloge.
+    pub(crate) now: jiff::Timestamp,
 }
 
 /// Échec d'un outil. Le texte renvoyé à Claude est une constante : jamais le détail d'une erreur.
@@ -103,9 +106,14 @@ pub(crate) trait PreparedCall: Send + Sync {
 fn storage_error(error: nexus_storage::StorageError) -> ToolError {
     use nexus_storage::StorageError as E;
     match error {
-        E::MemoryNotFound | E::NoteNotFound | E::TaskNotFound => ToolError::NotFound,
-        E::MemoryChanged | E::NoteChanged | E::TaskChanged => ToolError::Changed,
-        E::EmptyMemory | E::EmptyNote | E::EmptyTask => {
+        E::MemoryNotFound | E::NoteNotFound | E::TaskNotFound | E::ReminderNotFound => {
+            ToolError::NotFound
+        }
+        E::MemoryChanged | E::NoteChanged | E::TaskChanged | E::ReminderChanged => {
+            ToolError::Changed
+        }
+        E::TooManyReminders => ToolError::InvalidInput("100 rappels sont déjà en attente"),
+        E::EmptyMemory | E::EmptyNote | E::EmptyTask | E::EmptyReminder => {
             ToolError::InvalidInput("le texte est vide")
         }
         other => ToolError::Failed(AgentError::Storage(other)),

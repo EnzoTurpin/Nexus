@@ -14,4 +14,7 @@ export const tools = {
   "tools.tasks.reopen": "Remettre une tâche à faire",
   "tools.tasks.update": "Modifier une tâche",
   "tools.tasks.delete": "Supprimer une tâche",
+  "tools.reminders.set": "Programmer un rappel",
+  "tools.reminders.list": "Lire les rappels",
+  "tools.reminders.cancel": "Annuler un rappel",
 } as const;

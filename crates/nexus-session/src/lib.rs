@@ -4,6 +4,7 @@
 //! Ce crate ne dépend pas de Tauri : `src-tauri` n'en garde que la liaison, et toute la logique
 //! sensible reste testée ici.
 
+mod alarms;
 mod api_key;
 mod broker;
 mod core;

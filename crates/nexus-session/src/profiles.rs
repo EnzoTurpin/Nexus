@@ -86,10 +86,11 @@ impl AppCore {
         let store = blocking(move || Ok(ProfileStore::open(&data_dir, &unlocked)?)).await?;
         let (profile, active) = self.describe(&id).await?;
         if let Some(previous) = slot.take() {
-            previous.close().await?;
+            self.close_and_sync(&previous).await?;
         }
-        let session = self.new_session(id, store, TurnSettings::from(&profile));
-        *slot = Some(Arc::new(session));
+        let session = Arc::new(self.new_session(id, store, TurnSettings::from(&profile)));
+        self.sync_alarms(&session).await;
+        *slot = Some(session);
         drop(slot);
         tracing::info!("profil déverrouillé");
         Ok(active)

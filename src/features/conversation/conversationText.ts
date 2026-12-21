@@ -25,6 +25,9 @@ const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
   set_task_done: "conversation.activity.setTaskDone",
   update_task: "conversation.activity.updateTask",
   delete_task: "conversation.activity.deleteTask",
+  set_reminder: "conversation.activity.setReminder",
+  list_reminders: "conversation.activity.listReminders",
+  cancel_reminder: "conversation.activity.cancelReminder",
 };
 
 /** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */
