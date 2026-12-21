@@ -46,6 +46,13 @@ pub enum StorageError {
     /// La note a changé depuis qu'elle a été montrée à l'utilisateur.
     #[error("note modifiée entre-temps")]
     NoteChanged,
+    #[error("tâche introuvable")]
+    TaskNotFound,
+    #[error("tâche vide")]
+    EmptyTask,
+    /// La tâche a changé depuis qu'elle a été montrée à l'utilisateur.
+    #[error("tâche modifiée entre-temps")]
+    TaskChanged,
     #[error("base créée par une version plus récente de NEXUS")]
     SchemaTooNew,
     // Erreurs système : inattendues.

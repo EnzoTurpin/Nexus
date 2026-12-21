@@ -20,6 +20,11 @@ const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
   search_notes: "conversation.activity.searchNotes",
   update_note: "conversation.activity.updateNote",
   delete_note: "conversation.activity.deleteNote",
+  add_task: "conversation.activity.addTask",
+  list_tasks: "conversation.activity.listTasks",
+  set_task_done: "conversation.activity.setTaskDone",
+  update_task: "conversation.activity.updateTask",
+  delete_task: "conversation.activity.deleteTask",
 };
 
 /** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */

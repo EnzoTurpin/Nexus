@@ -8,4 +8,10 @@ export const tools = {
   "tools.notes.search": "Lire les notes",
   "tools.notes.update": "Modifier une note",
   "tools.notes.delete": "Supprimer une note",
+  "tools.tasks.add": "Ajouter une tâche",
+  "tools.tasks.list": "Lire les tâches",
+  "tools.tasks.complete": "Marquer une tâche faite",
+  "tools.tasks.reopen": "Remettre une tâche à faire",
+  "tools.tasks.update": "Modifier une tâche",
+  "tools.tasks.delete": "Supprimer une tâche",
 } as const;

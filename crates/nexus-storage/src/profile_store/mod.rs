@@ -1,4 +1,4 @@
-//! Base d'un profil (ADR-0006) : conversations, mémoire, notes, audit et consommation.
+//! Base d'un profil (ADR-0006) : conversations, mémoire, notes, tâches, audit et consommation.
 
 mod audit;
 mod audit_log;
@@ -13,6 +13,8 @@ mod memory_search;
 mod messages;
 mod notes;
 mod notes_search;
+mod tasks;
+mod tasks_list;
 mod usage;
 
 use std::fmt;
@@ -26,6 +28,8 @@ pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
 pub use notes::{Note, NoteId};
+pub use tasks::{Task, TaskDraft, TaskId};
+pub use tasks_list::TaskFilter;
 pub use usage::UsageRecord;
 
 use crate::connection;
@@ -36,6 +40,7 @@ use crate::registry::UnlockedProfile;
 const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v1.sql"),
     include_str!("../schema/profile_v2.sql"),
+    include_str!("../schema/profile_v3.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -235,7 +240,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
     }
 
     #[test]
@@ -262,6 +267,51 @@ pub(crate) mod tests {
             .query_row("SELECT count(*) FROM notes", [], |row| row.get(0))
             .expect("notes comptées");
         assert_eq!((kept, notes), (1, 0));
+    }
+
+    #[test]
+    fn should_keep_notes_when_version_two_base_migrated() {
+        // Arrange
+        let dir = tempfile::tempdir().expect("dossier temporaire");
+        let path = dir.path().join("profil.sqlite");
+        let old = crate::connection::open_file(&path, &MIGRATIONS[..2]).expect("base v2");
+        old.execute(
+            "INSERT INTO notes (body, created_at_ms, updated_at_ms) VALUES ('pain', 0, 0)",
+            [],
+        )
+        .expect("note écrite");
+        drop(old);
+
+        // Act
+        let migrated = crate::connection::open_file(&path, MIGRATIONS).expect("base migrée");
+
+        // Assert
+        let kept: i64 = migrated
+            .query_row("SELECT count(*) FROM notes", [], |row| row.get(0))
+            .expect("notes comptées");
+        let tasks: i64 = migrated
+            .query_row("SELECT count(*) FROM tasks", [], |row| row.get(0))
+            .expect("tâches comptées");
+        assert_eq!((kept, tasks), (1, 0));
+    }
+
+    #[test]
+    fn should_securely_delete_from_memory_index_when_opened() {
+        // Arrange
+        let store = ProfileStore::open_in_memory().expect("base ouverte");
+
+        // Act
+        let option: i64 = store
+            .connection
+            .query_row(
+                "SELECT v FROM memories_fts_config WHERE k = 'secure-delete'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("option lue");
+
+        // Assert
+        assert_eq!(option, 1);
     }
 
     #[test]

@@ -70,6 +70,12 @@ export const CONFIRMATION_ACTIONS = [
   "tools.notes.search",
   "tools.notes.update",
   "tools.notes.delete",
+  "tools.tasks.add",
+  "tools.tasks.list",
+  "tools.tasks.complete",
+  "tools.tasks.reopen",
+  "tools.tasks.update",
+  "tools.tasks.delete",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [

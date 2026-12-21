@@ -17,6 +17,6 @@ pub use error::StorageError;
 pub use profile_store::{
     ActionOutcome, AuditEntry, AuditRecord, Configuration, ConversationId, HistoryEntry, Memory,
     MemoryId, MessageKind, NewCompaction, NewMessage, Note, NoteId, ProfileStore, RequestContext,
-    Role, Seq, StoredMessage, UsageRecord, UserResponse,
+    Role, Seq, StoredMessage, Task, TaskDraft, TaskFilter, TaskId, UsageRecord, UserResponse,
 };
 pub use registry::{PinCheck, PinReset, ProfileRegistry, UnlockedProfile};

@@ -4,9 +4,7 @@
 //! jamais journalisé.
 
 use super::text::checked_text;
-use super::{Tool, ToolError, parse};
-use crate::error::AgentError;
-use nexus_storage::StorageError;
+use super::{Tool, agent_error, parse, storage_error};
 
 mod forget;
 mod remember;
@@ -33,26 +31,12 @@ pub(crate) fn memory_tools() -> Vec<Box<dyn Tool>> {
     ]
 }
 
-/// Erreur d'outil pour une erreur du stockage : un souvenir absent ou modifié est une erreur
-/// métier.
-fn storage_error(error: StorageError) -> ToolError {
-    match error {
-        StorageError::MemoryNotFound => ToolError::NotFound,
-        StorageError::MemoryChanged => ToolError::Changed,
-        other => ToolError::Failed(AgentError::Storage(other)),
-    }
-}
-
-/// Erreur d'outil pour une lecture faite par l'agent, hors transaction.
-fn agent_error(error: AgentError) -> ToolError {
-    match error {
-        AgentError::Storage(error) => storage_error(error),
-        other => ToolError::Failed(other),
-    }
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
+    use nexus_storage::StorageError;
+
+    use crate::error::AgentError;
+    use crate::tools::ToolError;
     use std::sync::{Arc, Mutex};
 
     use nexus_storage::{MemoryId, ProfileStore};
