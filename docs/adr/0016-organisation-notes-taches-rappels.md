@@ -1,0 +1,86 @@
+# ADR-0016 : Organisation : notes, tâches et rappels
+
+**Date** : 2026-12-21  
+**Statut** : Proposé
+
+## Contexte
+
+La phase 2 donne ses premiers outils à la capacité « Organisation » (notes, tâches et rappels),
+prévue depuis l'[ADR-0009](0009-politique-de-securite.md) et grisée dans l'interface jusqu'ici
+([ADR-0015](0015-interface.md), D2). Les choix suivants ont été faits le 2026-12-21 :
+
+- l'organisation est la première livraison de la phase 2, avant les applications, les fichiers et
+  la recherche web ;
+- un rappel prévient par une notification Windows, et NEXUS démarre avec Windows, masqué dans la
+  zone de notification ; un interrupteur des paramètres généraux le désactive ;
+- un rappel manqué, PC éteint, est signalé au lancement suivant ;
+- pas de rappel récurrent dans cette version ;
+- un nouveau profil reçoit l'organisation avec la mémoire ; un profil existant la coche lui-même.
+
+Un rappel appartient à un profil, mais il doit sonner même quand ce profil n'est pas ouvert, alors
+que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013-registre-des-profils.md)).
+
+## Décision
+
+- **D1. Données.** Notes, tâches et rappels vivent dans la base du profil
+  ([ADR-0006](0006-stockage-sqlite-par-profil.md)), migration v2 et suivantes :
+  - une note est un texte de 2 000 caractères au plus, cherchable sans accents (FTS5) ;
+  - une tâche a un titre de 200 caractères au plus, une date d'échéance civile facultative, sans
+    notification, et une date de fin quand elle est faite ;
+  - un rappel a un texte de 200 caractères au plus, un instant d'échéance et un état (en attente,
+    notifié, manqué, annulé).
+  Les textes suivent les règles des souvenirs : une seule ligne, sans caractère invisible ni
+  contrôle de direction, car ils sont montrés dans la boîte de confirmation.
+- **D2. Outils et risques**, comme ceux de la mémoire :
+
+  | Outil | Risque | Plafond par message |
+  |---|---|---|
+  | `create_note`, `add_task`, `set_reminder` | réversible | 3 notes, 5 tâches, 3 rappels |
+  | `search_notes`, `list_tasks`, `list_reminders` | lecture | — |
+  | `complete_task`, `reopen_task` | réversible | — |
+  | `update_note`, `update_task`, `cancel_reminder` | sensible | — |
+  | `delete_note`, `delete_task` | critique | — |
+
+  Modifier, annuler ou supprimer relit l'élément pour le montrer, et n'agit que s'il n'a pas
+  changé depuis ; sans élément montré, l'action est refusée, plus strictement que pour la
+  mémoire, qui modifie alors sans comparer. Une lecture rend au plus 10 éléments ; une recherche
+  de notes vide rend les plus récentes ; une recherche suit les mêmes règles de texte. Une note tenant sur une ligne, une liste s'y écrit avec
+  des virgules ou des points-virgules.
+- **D3. Dates.** Le modèle donne l'heure locale de Paris (`AAAA-MM-JJTHH:MM`), comme le message de
+  date qu'il reçoit. Une heure qui n'existe pas (passage à l'heure d'été) est refusée ; une heure
+  ambiguë (passage à l'heure d'hiver) prend sa première occurrence. Un rappel dans le passé ou à
+  plus de deux ans est refusé.
+- **D4. Index des échéances.** Le registre commun garde, pour chaque rappel en attente, le profil,
+  l'identifiant du rappel et l'instant ; jamais son texte. La base du profil fait foi : l'index est
+  reconstruit à chaque ouverture du profil. Dans le doute, un rappel sonne une fois de trop plutôt
+  que pas du tout.
+- **D5. Notification.** Si le rappel appartient au profil ouvert, la notification montre son
+  texte ; sinon « Rappel pour <nom> ». Le texte apparaît quand le profil est ouvert. Un ordonnanceur
+  du cœur Rust se réveille à la prochaine échéance, et au moins chaque minute pour suivre un saut
+  d'horloge ou une sortie de veille. Une échéance dépassée de plus de cinq minutes est manquée ;
+  les rappels manqués partent dans une seule notification.
+- **D6. Audit des notifications**, qui précise l'amendement du 2026-12-18 de l'ADR-0009 : l'index
+  note l'intention avant d'appeler Windows, puis l'issue ; l'entrée d'audit du profil est écrite
+  tout de suite s'il est ouvert, sinon à son ouverture.
+- **D7. Interface.** Aucun nouvel événement global ([ADR-0014](0014-session-et-contrat-ipc.md)) :
+  l'interface demande les rappels manqués par une commande, à l'ouverture du profil.
+- **D8. Dépendances.** `tauri-plugin-notification` et `tauri-plugin-autostart`, appelés seulement
+  depuis Rust : aucune permission n'est ouverte à la fenêtre.
+- **D9. Livraisons.** 6a notes ; 6b tâches ; 6c rappels et notifications ; 6d démarrage avec
+  Windows et rappels manqués.
+
+## Conséquences
+
+- Les notes et les tâches restent dans la base du profil, séparées de l'autre profil comme la
+  mémoire. Supprimer une note l'efface de sa table et de l'index de recherche, mais pas des
+  conversations qui l'ont citée, en ajout seul ([ADR-0004](0004-historique-append-only.md)).
+- Une base passée en v2 ne s'ouvre plus avec NEXUS 0.1.0 (`DATA_TOO_NEW`).
+- Le registre commun apprend qu'un profil a un rappel et quand, mais rien de son contenu.
+- En développement, la notification Windows est attribuée à PowerShell ; elle ne porte le nom de
+  NEXUS qu'une fois l'application installée.
+- Les définitions des nouveaux outils s'ajoutent au début de chaque requête : leur coût est couvert
+  par le cache de l'API. Elles changent la configuration figée : une conversation existante est
+  résumée à sa reprise, puis passe à la nouvelle configuration
+  ([ADR-0011](0011-conversation-continue-et-compaction.md)), ce qui coûte une requête.
+- Un rappel ne sonne que si NEXUS tourne ; le démarrage avec Windows et le rattrapage en limitent
+  les manques.

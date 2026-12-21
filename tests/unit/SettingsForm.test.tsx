@@ -62,6 +62,19 @@ describe("SettingsForm", () => {
     expect(field("Retenir des souvenirs").disabled).toBe(false);
   });
 
+  it("should offer notes, tasks and reminders when their tools exist", async () => {
+    // Arrange
+    const opened = openSettings();
+    render(<App />);
+
+    // Act
+    await showSettings(opened.user);
+    await screen.findByRole("button", SAVE);
+
+    // Assert
+    expect(field("Notes, tâches et rappels").disabled).toBe(false);
+  });
+
   it("should send the edited settings without PIN when the profile has none", async () => {
     // Arrange
     const { calls, user } = await settingsShown();

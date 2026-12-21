@@ -39,6 +39,13 @@ pub enum StorageError {
     /// Le souvenir a changé depuis qu'il a été montré à l'utilisateur.
     #[error("souvenir modifié entre-temps")]
     MemoryChanged,
+    #[error("note introuvable")]
+    NoteNotFound,
+    #[error("note vide")]
+    EmptyNote,
+    /// La note a changé depuis qu'elle a été montrée à l'utilisateur.
+    #[error("note modifiée entre-temps")]
+    NoteChanged,
     #[error("base créée par une version plus récente de NEXUS")]
     SchemaTooNew,
     // Erreurs système : inattendues.

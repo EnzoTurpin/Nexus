@@ -5,7 +5,7 @@ import { t } from "../../i18n/translate";
 import type { Autonomy, Capability } from "../../types/Ipc.types";
 
 /** Capacités qui ont déjà un outil ; les autres sont grisées « bientôt » (décision D2). */
-export const AVAILABLE_CAPABILITIES: readonly Capability[] = ["memory"];
+export const AVAILABLE_CAPABILITIES: readonly Capability[] = ["memory", "organization"];
 
 const AUTONOMY_KEYS = {
   cautious: ["profileSettings.autonomy.cautious", "profileSettings.autonomy.cautiousHint"],

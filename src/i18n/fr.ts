@@ -13,7 +13,7 @@ import { tools } from "./fr/tools";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
- * Version 10 du 2026-12-21 : code PIN dans les réglages du profil.
+ * Version 11 du 2026-12-21 : outils des notes.
  */
 export const fr = {
   ...app,

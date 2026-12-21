@@ -90,7 +90,14 @@ export type RestartReason = "compactionFailed" | "historyUnreadable";
 
 /** Clé i18n de l'action à confirmer. */
 export type ConfirmationAction =
-  "tools.memory.remember" | "tools.memory.forget" | "tools.memory.search" | "tools.memory.update";
+  | "tools.memory.remember"
+  | "tools.memory.forget"
+  | "tools.memory.search"
+  | "tools.memory.update"
+  | "tools.notes.create"
+  | "tools.notes.search"
+  | "tools.notes.update"
+  | "tools.notes.delete";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }

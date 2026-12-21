@@ -8,7 +8,7 @@ const FORBIDDEN_CHARACTER: &str = "le texte contient un saut de ligne ou un cara
 
 /// Texte débarrassé de ses blancs aux extrémités, non vide, sur une ligne, sans caractère
 /// invisible, et d'au plus `max` caractères.
-pub(super) fn checked_text(
+pub(crate) fn checked_text(
     text: &str,
     max: usize,
     too_long: &'static str,
