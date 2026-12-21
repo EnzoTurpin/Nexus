@@ -6,6 +6,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
 ### Added
 - Fenêtre principale qui affiche la version de NEXUS, lue auprès du cœur Rust.
 - Icône dans la zone de notification, avec les actions « Ouvrir NEXUS » et « Quitter ». Fermer la
@@ -167,3 +169,6 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Politique de sécurité du contenu complétée (`object-src`, `frame-src`, `base-uri`,
   `form-action`).
 - L'installateur ne contient plus les chemins de la machine qui l'a compilé.
+
+[Unreleased]: https://github.com/EnzoTurpin/Nexus/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/EnzoTurpin/Nexus/releases/tag/v0.1.0

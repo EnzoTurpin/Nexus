@@ -6,7 +6,7 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 | Phase | Contenu | Statut |
 |---|---|---|
 | 0 | Fondations | terminée |
-| 1 | Cerveau, chat, profils, mémoire | en cours |
+| 1 | Cerveau, chat, profils, mémoire | terminée (v0.1.0) |
 | 2 | Notes, tâches et rappels ; fichiers ; lancement d'applications | à venir |
 | 3 | Voix locale | à venir |
 | 4 | Vision de l'écran et contrôle du PC | à venir |
@@ -48,8 +48,11 @@ produit l'installateur NSIS.
    - 4c : arrêt d'urgence sur un raccourci global et dans le menu de l'icône ; étape 4
      livrée le 2026-12-20.
 5. Interface : choix du profil, chat en streaming, boîte de confirmation, réglages
-   ([ADR-0015](adr/0015-interface.md), proposé), en six livraisons de 5a à 5f ; étape 5 livrée
+   ([ADR-0015](adr/0015-interface.md), accepté), en six livraisons de 5a à 5f ; étape 5 livrée
    le 2026-12-21.
+
+Phase 1 terminée le 2026-12-21 (v0.1.0), après un essai complet avec une clé d'API : chat,
+mémoire, boîte de confirmation, bouton « Arrêter » et Ctrl+Alt+Échap.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 

@@ -1,7 +1,7 @@
 # ADR-0015 : Interface de la phase 1
 
 **Date** : 2026-12-21  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
