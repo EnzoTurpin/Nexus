@@ -15,7 +15,7 @@ use nexus_agent::confirmation::{
 use tokio::sync::oneshot;
 
 use crate::error::SessionError;
-use crate::ipc::{ClosedReason, TurnEventDto, capability_name};
+use crate::ipc::{ClosedReason, TurnEventDto, capability_name, display_text, fits_confirmation};
 
 /// Délai après lequel une demande sans réponse vaut refus.
 pub const CONFIRMATION_TTL: Duration = Duration::from_secs(120);
@@ -115,8 +115,8 @@ impl ConfirmationBroker {
             capability: capability_name(request.capability),
             risk: request.risk.as_str(),
             action: request.text.action,
-            detail: request.text.detail.clone(),
-            replaced: request.text.replaced.clone(),
+            detail: display_text(&request.text.detail),
+            replaced: request.text.replaced.as_deref().map(display_text),
             expires_in_seconds: self.ttl.as_secs(),
         });
         Some((id, sink, receiver))
@@ -146,6 +146,16 @@ impl ConfirmationBroker {
     }
 }
 
+/// Le texte de la demande tient dans la boîte : sinon l'utilisateur approuverait sans tout voir.
+fn fits(request: &ConfirmationRequest) -> bool {
+    fits_confirmation(&request.text.detail)
+        && request
+            .text
+            .replaced
+            .as_deref()
+            .is_none_or(fits_confirmation)
+}
+
 /// Ferme la demande si l'attente est abandonnée : arrêt d'urgence ou fin du tour.
 struct Pending<'a> {
     broker: &'a ConfirmationBroker,
@@ -162,6 +172,13 @@ impl Drop for Pending<'_> {
 
 impl Confirmer for ConfirmationBroker {
     fn confirm<'a>(&'a self, request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
+        if !fits(request) {
+            tracing::warn!(
+                tool = request.tool,
+                "texte de confirmation trop long : refusée"
+            );
+            return Box::pin(async { ConfirmationAnswer::Rejected });
+        }
         let Some((id, sink, receiver)) = self.register(request) else {
             tracing::warn!("demande de confirmation sans interface : refusée");
             return Box::pin(async { ConfirmationAnswer::Rejected });
@@ -182,5 +199,88 @@ impl Confirmer for ConfirmationBroker {
                 }
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::AtomicUsize;
+
+    use nexus_agent::confirmation::ConfirmationText;
+    use nexus_core::{Capability, RiskLevel};
+
+    use super::*;
+    use crate::ipc::MAX_CONFIRMATION_TEXT_CHARS;
+
+    fn request(detail: String, replaced: Option<String>) -> ConfirmationRequest {
+        ConfirmationRequest {
+            tool: "update_memory",
+            capability: Capability::Memory,
+            risk: RiskLevel::Sensitive,
+            text: ConfirmationText {
+                action: "tools.memory.update",
+                detail,
+                replaced,
+            },
+        }
+    }
+
+    /// Courtier branché sur une interface qui compte les demandes reçues sans y répondre.
+    fn counting_broker() -> (ConfirmationBroker, Arc<AtomicUsize>) {
+        let broker = ConfirmationBroker::new(Duration::from_millis(10), Arc::default());
+        let shown = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&shown);
+        broker
+            .attach(Arc::new(move |event| {
+                if matches!(event, TurnEventDto::ConfirmationRequested { .. }) {
+                    counter.fetch_add(1, Ordering::Relaxed);
+                }
+            }))
+            .expect("interface branchée");
+        (broker, shown)
+    }
+
+    #[tokio::test]
+    async fn should_reject_without_asking_when_detail_is_too_long() {
+        // Arrange
+        let (broker, shown) = counting_broker();
+        let long = request("a".repeat(MAX_CONFIRMATION_TEXT_CHARS + 1), None);
+
+        // Act
+        let answer = broker.confirm(&long).await;
+
+        // Assert
+        assert_eq!(answer, ConfirmationAnswer::Rejected);
+        assert_eq!(shown.load(Ordering::Relaxed), 0);
+    }
+
+    #[tokio::test]
+    async fn should_reject_without_asking_when_replaced_text_is_too_long() {
+        // Arrange
+        let (broker, shown) = counting_broker();
+        let long = request(
+            "court".to_owned(),
+            Some("a".repeat(MAX_CONFIRMATION_TEXT_CHARS + 1)),
+        );
+
+        // Act
+        let answer = broker.confirm(&long).await;
+
+        // Assert
+        assert_eq!(answer, ConfirmationAnswer::Rejected);
+        assert_eq!(shown.load(Ordering::Relaxed), 0);
+    }
+
+    #[tokio::test]
+    async fn should_ask_the_interface_when_text_fits() {
+        // Arrange
+        let (broker, shown) = counting_broker();
+        let short = request("a".repeat(MAX_CONFIRMATION_TEXT_CHARS), None);
+
+        // Act
+        broker.confirm(&short).await;
+
+        // Assert
+        assert_eq!(shown.load(Ordering::Relaxed), 1);
     }
 }

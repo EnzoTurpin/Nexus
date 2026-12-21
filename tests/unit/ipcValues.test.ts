@@ -14,6 +14,7 @@ import {
 import { fr } from "../../src/i18n/fr";
 import { app } from "../../src/i18n/fr/app";
 import { ipc } from "../../src/i18n/fr/ipc";
+import { confirmation } from "../../src/i18n/fr/confirmation";
 import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
@@ -63,7 +64,7 @@ describe("IPC_VALUES", () => {
 
   it("should keep every key when the translation modules are merged", () => {
     // Arrange
-    const modules = [app, onboarding, profiles, main, conversation, tools, ipc];
+    const modules = [app, onboarding, profiles, main, conversation, confirmation, tools, ipc];
 
     // Act
     const declared = modules.reduce((count, module) => count + Object.keys(module).length, 0);

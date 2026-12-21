@@ -100,9 +100,10 @@ Points reportés par l'étape 5a :
 - 5d : un événement de tour écarté (forme hors contrat) est signalé à l'écran du chat, qui
   prévient que la réponse peut être incomplète ; vérifier que chaque `Channel` est libéré en fin
   de tour ;
-- 5e : le cœur borne et nettoie le `detail` et le `replaced` d'une demande de confirmation
-  (longueur, caractères de contrôle et bidirectionnels) ; l'interface les affiche en texte
-  brut, à part du libellé de risque, qui vient de `risk` et `action` ;
+- fait en 5e : le cœur refuse une demande de confirmation dont le `detail` ou le `replaced`
+  dépasse 2 000 caractères, et marque leurs caractères cachés avec la liste des outils ;
+  l'interface les affiche en texte brut, à part du libellé d'action et de risque, qui viennent
+  de clés i18n ;
 - à proposer : directive CSP `require-trusted-types-for 'script'`, qui bloquerait toute
   insertion de HTML à l'exécution ;
 - clôture de l'étape 5 : l'ADR-0014 note que `core:event:allow-listen` n'a pas de portée
@@ -124,6 +125,20 @@ Points reportés par l'étape 5c :
   CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
   compaction a résumés.
 
+Points reportés par l'étape 5e :
+
+- les caractères cachés sont listés à la main (format Cf, invisibles connus) : filtrer plutôt
+  sur les propriétés Unicode `Default_Ignorable_Code_Point`, au prix d'une dépendance ;
+- clôture de l'étape 5 : l'ADR-0014 parle d'un compteur d'identifiants « de la session »,
+  le code le partage entre toutes les sessions (un identifiant d'un profil ne vise jamais une
+  demande d'un autre) ;
+- le courtier annonce `confirmationClosed` (`answered`) avant de transmettre la réponse : si
+  le tour s'est arrêté entre-temps, l'action n'a pas lieu (issue sûre) ;
+- une demande que l'interface juge hors contrat n'ouvre aucune boîte : elle expire en refus au
+  bout de 2 minutes, l'écran ne montre que l'avis « réponse incomplète » ;
+- le fond inerte et le focus gardé dans la boîte viennent de WebView2 (`showModal`) : jsdom
+  ne les simule pas, à vérifier au lancement de l'application.
+
 Points reportés par l'étape 5d :
 
 - un message que le cœur refuse avant de l'enregistrer (`TURN_IN_PROGRESS`, budget épuisé…)
@@ -133,8 +148,8 @@ Points reportés par l'étape 5d :
   l'avis ;
 - coller plusieurs mégaoctets dans le champ recompte les caractères à chaque frappe (aucune
   limite `maxLength`, le cœur comptant en caractères Unicode) ;
-- 5e : texte du modèle et vraies confirmations restent séparés (boîte de dialogue dédiée) ;
-  `unicode-bidi: plaintext` aussi sur le détail d'une confirmation.
+- fait en 5e : texte du modèle et vraies confirmations restent séparés (boîte modale
+  dédiée) ; `unicode-bidi: plaintext` aussi sur le détail d'une confirmation.
 
 Points reportés par l'étape 5b :
 

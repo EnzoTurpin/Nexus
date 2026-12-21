@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useRef } from "react";
 
 import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
 import { cancelTurn, newConversation } from "../../services/turnService";
 import { Composer } from "./Composer";
+import { ConfirmationDialog } from "./ConfirmationDialog";
 import { ConversationLog } from "./ConversationLog";
 import type { ConversationState } from "./conversationReducer";
 import { activityText } from "./conversationText";
@@ -17,6 +18,44 @@ export function ConversationView() {
   const { state, reload, send, clear } = useConversation();
   const area = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const { stop, fresh } = useTurnControls(clear, input);
+  const clearStopError = stop.clearError;
+  const busy = state.live !== null;
+  const ready = state.load.status === "ready";
+
+  // « Réessayer » disparaît avec l'erreur : le focus reste sur la zone, pas sur body.
+  const retry = () => {
+    area.current?.focus();
+    reload();
+  };
+
+  return (
+    <div ref={area} className="conversation-area" tabIndex={-1}>
+      <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
+      <HistoryContent state={state} onRetry={retry} />
+      {state.confirmation === null ? null : (
+        <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
+      )}
+      <TurnNotices notices={state.notices} error={state.turnError ?? stop.error} />
+      <p className="visually-hidden" aria-live="polite" data-testid="conversation-announcement">
+        {announcement(state)}
+      </p>
+      <Composer
+        inputRef={input}
+        busy={busy}
+        disabled={!ready || fresh.pending}
+        onSend={(text) => {
+          clearStopError();
+          return send(text);
+        }}
+        onStop={stop.run}
+      />
+    </div>
+  );
+}
+
+/** « Arrêter » et « Nouvelle conversation », avec leurs erreurs. */
+function useTurnControls(clear: () => void, input: RefObject<HTMLTextAreaElement | null>) {
   const focusInput = useRef(false);
   const stop = useAsyncAction(useCallback(() => cancelTurn().then(() => undefined), []));
   const clearStopError = stop.clearError;
@@ -35,36 +74,9 @@ export function ConversationView() {
     if (fresh.pending || !focusInput.current) return;
     focusInput.current = false;
     input.current?.focus();
-  }, [fresh.pending]);
-  const busy = state.live !== null;
-  const ready = state.load.status === "ready";
+  }, [fresh.pending, input]);
 
-  // « Réessayer » disparaît avec l'erreur : le focus reste sur la zone, pas sur body.
-  const retry = () => {
-    area.current?.focus();
-    reload();
-  };
-
-  return (
-    <div ref={area} className="conversation-area" tabIndex={-1}>
-      <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
-      <HistoryContent state={state} onRetry={retry} />
-      <TurnNotices notices={state.notices} error={state.turnError ?? stop.error} />
-      <p className="visually-hidden" aria-live="polite" data-testid="conversation-announcement">
-        {announcement(state)}
-      </p>
-      <Composer
-        inputRef={input}
-        busy={busy}
-        disabled={!ready || fresh.pending}
-        onSend={(text) => {
-          clearStopError();
-          return send(text);
-        }}
-        onStop={stop.run}
-      />
-    </div>
-  );
+  return { stop, fresh };
 }
 
 /** Ce que la région annoncée dit : l'activité pendant le tour, la réponse une fois terminée. */

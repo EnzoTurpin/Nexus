@@ -3,11 +3,15 @@
 //! Aucun de ces types ne porte la clé d'API. Ceux qui citent du contenu (texte d'une réponse,
 //! détail d'une confirmation) n'implémentent pas `Debug`.
 
+mod display_text;
 mod error;
 mod events;
 mod history;
 mod profile;
 
+#[cfg(test)]
+pub(crate) use display_text::MAX_CONFIRMATION_TEXT_CHARS;
+pub(crate) use display_text::{display_text, fits_confirmation};
 pub use error::{IpcError, IpcErrorCode};
 pub use events::{ClosedReason, RestartReasonDto, TurnEventDto};
 pub use history::HistoryEntryDto;
