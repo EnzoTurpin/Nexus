@@ -187,6 +187,60 @@ async fn should_apply_settings_to_session_when_pin_given() {
 }
 
 #[tokio::test]
+async fn should_refuse_settings_when_capability_has_no_tool() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    let settings = ProfileSettingsInput {
+        capabilities: vec!["memory".to_owned(), "web".to_owned()],
+        ..free_settings()
+    };
+
+    // Act
+    let updated = harness.core.update_profile_settings(pin(), settings).await;
+
+    // Assert
+    assert!(matches!(updated, Err(SessionError::UnavailableCapability)));
+}
+
+#[tokio::test]
+async fn should_refuse_capability_before_pin_when_pin_wrong() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    let settings = ProfileSettingsInput {
+        capabilities: vec!["web".to_owned()],
+        ..free_settings()
+    };
+
+    // Act
+    let updated = harness
+        .core
+        .update_profile_settings(Some(SecretString::from("0000")), settings)
+        .await;
+
+    // Assert
+    assert!(matches!(updated, Err(SessionError::UnavailableCapability)));
+}
+
+#[tokio::test]
+async fn should_refuse_budget_before_pin_when_pin_wrong() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    let settings = ProfileSettingsInput {
+        monthly_budget_micros: Some(0),
+        ..free_settings()
+    };
+
+    // Act
+    let updated = harness
+        .core
+        .update_profile_settings(Some(SecretString::from("0000")), settings)
+        .await;
+
+    // Assert
+    assert!(matches!(updated, Err(SessionError::InvalidBudget)));
+}
+
+#[tokio::test]
 async fn should_keep_settings_when_pin_wrong() {
     // Arrange
     let harness = unlocked_harness().await;

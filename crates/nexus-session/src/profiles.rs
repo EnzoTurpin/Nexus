@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use nexus_agent::{SecretString, TurnSettings};
-use nexus_core::{DisplayName, Profile, ProfileId, check_pin_format};
+use nexus_core::{CapabilitySet, DisplayName, Profile, ProfileId, check_pin_format};
 use nexus_storage::ProfileStore;
 use secrecy::ExposeSecret;
 
@@ -141,6 +141,7 @@ impl AppCore {
     ) -> Result<ProfileSettings, SessionError> {
         let session = self.active().await?;
         let profile = input.into_profile(session.profile.clone())?;
+        self.check_new_capabilities(&profile).await?;
         let unlocked = self.unlock_again(&session.profile, pin).await?;
         let settings = TurnSettings::from(&profile);
         self.with_registry(move |registry| Ok(registry.update_settings(&unlocked, &profile)?))
@@ -222,6 +223,30 @@ impl AppCore {
         .await
     }
 
+    /// Refuse une capacité nouvellement consentie qu'aucun outil n'exerce encore : elle
+    /// n'aurait aucun effet. Une capacité déjà consentie reste, ou se retire, librement. Ce
+    /// contrôle précède celui du PIN : un réglage refusé ne coûte pas d'essai.
+    async fn check_new_capabilities(&self, next: &Profile) -> Result<(), SessionError> {
+        let id = next.id.clone();
+        let previous = self
+            .with_registry(move |registry| Ok(registry.get(&id)?))
+            .await?;
+        // Le registre n'est construit que si une capacité s'ajoute : retirer ou garder reste
+        // toujours possible.
+        if next
+            .capabilities
+            .iter()
+            .all(|c| previous.capabilities.contains(c))
+        {
+            return Ok(());
+        }
+        let tooled = nexus_agent::tooled_capabilities()?;
+        if adds_untooled(previous.capabilities, next.capabilities, tooled) {
+            return Err(SessionError::UnavailableCapability);
+        }
+        Ok(())
+    }
+
     async fn settings_of(&self, id: &ProfileId) -> Result<ProfileSettings, SessionError> {
         let id = id.clone();
         self.with_registry(move |registry| {
@@ -234,5 +259,61 @@ impl AppCore {
             ))
         })
         .await
+    }
+}
+
+/// Indique si `next` consent une capacité absente de `previous` et sans outil dans `tooled`.
+fn adds_untooled(previous: CapabilitySet, next: CapabilitySet, tooled: CapabilitySet) -> bool {
+    next.iter()
+        .any(|capability| !previous.contains(capability) && !tooled.contains(capability))
+}
+
+#[cfg(test)]
+mod tests {
+    use nexus_core::Capability;
+
+    use super::*;
+
+    const TOOLED: CapabilitySet = CapabilitySet::empty().with(Capability::Memory);
+
+    #[test]
+    fn should_refuse_capability_when_added_without_tool() {
+        // Arrange
+        let previous = CapabilitySet::empty();
+        let next = CapabilitySet::empty().with(Capability::Web);
+
+        // Act
+        let refused = adds_untooled(previous, next, TOOLED);
+
+        // Assert
+        assert!(refused);
+    }
+
+    #[test]
+    fn should_accept_capability_when_already_granted_without_tool() {
+        // Arrange
+        let previous = CapabilitySet::empty().with(Capability::Web);
+        let next = CapabilitySet::empty()
+            .with(Capability::Web)
+            .with(Capability::Memory);
+
+        // Act
+        let refused = adds_untooled(previous, next, TOOLED);
+
+        // Assert
+        assert!(!refused);
+    }
+
+    #[test]
+    fn should_accept_removal_when_capability_has_no_tool() {
+        // Arrange
+        let previous = CapabilitySet::empty().with(Capability::Web);
+        let next = CapabilitySet::empty();
+
+        // Act
+        let refused = adds_untooled(previous, next, TOOLED);
+
+        // Assert
+        assert!(!refused);
     }
 }

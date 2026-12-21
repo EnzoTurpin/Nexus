@@ -98,7 +98,7 @@ impl ProfileSettingsInput {
     ///
     /// # Errors
     ///
-    /// Un nom, une autonomie ou une capacité invalide.
+    /// Un nom, une autonomie, une capacité ou un budget invalide.
     pub fn into_profile(self, id: ProfileId) -> Result<Profile, SessionError> {
         let display_name: DisplayName = self.display_name.parse()?;
         let autonomy: Autonomy = self
@@ -116,8 +116,24 @@ impl ProfileSettingsInput {
             display_name,
             autonomy,
             capabilities,
-            monthly_budget: self.monthly_budget_micros.map(MicroUsd::from_micros),
+            monthly_budget: checked_budget(self.monthly_budget_micros)?,
         })
+    }
+}
+
+/// Plus petit budget mensuel : 0,01 $.
+const MIN_BUDGET_MICROS: u64 = 10_000;
+/// Plus grand budget mensuel : 99 999,99 $, le plus grand montant que l'interface sait saisir.
+const MAX_BUDGET_MICROS: u64 = 99_999_990_000;
+
+/// Budget sans plafond (`None`), ou compris entre 0,01 $ et 99 999,99 $ : un budget nul
+/// bloquerait tout envoi, un budget démesuré ne protégerait plus de rien.
+fn checked_budget(micros: Option<u64>) -> Result<Option<MicroUsd>, SessionError> {
+    match micros {
+        Some(micros) if !(MIN_BUDGET_MICROS..=MAX_BUDGET_MICROS).contains(&micros) => {
+            Err(SessionError::InvalidBudget)
+        }
+        micros => Ok(micros.map(MicroUsd::from_micros)),
     }
 }
 
@@ -191,6 +207,56 @@ mod tests {
                 CapabilitySet::empty().with(Capability::Memory),
                 Some(MicroUsd::from_micros(5_000_000))
             )
+        );
+    }
+
+    fn with_budget(micros: Option<u64>) -> ProfileSettingsInput {
+        ProfileSettingsInput {
+            monthly_budget_micros: micros,
+            ..input("free", &[])
+        }
+    }
+
+    #[test]
+    fn should_accept_budget_when_at_either_bound() {
+        // Arrange
+        let bounds = [Some(10_000), Some(99_999_990_000), None];
+
+        // Act
+        let budgets: Vec<_> = bounds
+            .map(|micros| {
+                with_budget(micros)
+                    .into_profile(melvyn())
+                    .map(|p| p.monthly_budget)
+            })
+            .into_iter()
+            .collect::<Result<_, _>>()
+            .expect("budgets acceptés");
+
+        // Assert
+        assert_eq!(
+            budgets,
+            [
+                Some(MicroUsd::from_micros(10_000)),
+                Some(MicroUsd::from_micros(99_999_990_000)),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn should_reject_budget_when_out_of_bounds() {
+        // Arrange
+        let outside = [0, 9_999, 99_999_990_001, u64::MAX];
+
+        // Act
+        let refused = outside.map(|micros| with_budget(Some(micros)).into_profile(melvyn()));
+
+        // Assert
+        assert!(
+            refused
+                .iter()
+                .all(|result| matches!(result, Err(SessionError::InvalidBudget)))
         );
     }
 

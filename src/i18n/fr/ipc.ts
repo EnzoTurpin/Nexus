@@ -14,6 +14,10 @@ export const ipc = {
   "ipc.error.INVALID_DISPLAY_NAME":
     "Nom invalide : 1 à 40 caractères, lettres latines (accents compris), chiffres, espace, tiret ou apostrophe.",
   "ipc.error.UNKNOWN_CAPABILITY": "Capacité inconnue.",
+  "ipc.error.UNAVAILABLE_CAPABILITY": "Cette capacité n'est pas encore disponible.",
+  "ipc.error.INVALID_BUDGET": "Le budget doit être compris entre 0,01 $ et 99 999,99 $.",
+  "ipc.error.PROFILE_OPEN":
+    "La clé d'API ne se règle qu'à l'écran des profils, quand aucun profil n'est ouvert.",
   "ipc.error.UNKNOWN_AUTONOMY": "Niveau d'autonomie inconnu.",
   "ipc.error.PROFILE_NOT_FOUND": "Ce profil n'existe pas.",
   "ipc.error.PROFILE_ALREADY_EXISTS": "Ce profil existe déjà.",

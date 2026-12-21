@@ -153,11 +153,13 @@ Points reportés par l'étape 5f-2 :
   réinitialiser celui de l'autre profil) ;
 - une demande de confirmation qui arrive pendant les réglages ramène à la conversation : les
   changements non enregistrés du formulaire sont alors perdus ;
-- le cœur accepte les sept capacités, même celles qui n'ont pas encore d'outil : seule
-  l'interface les grise ; refuser en Rust une capacité sans outil qui n'était pas déjà
-  accordée, ou l'effacer à la sortie de son outil pour redemander l'accord ;
-- le cœur accepte un budget de 0 et jusqu'à `i64::MAX` micro-dollars, alors que l'interface
-  refuse 0 et ne relit rien au-delà de 2^53 : borner le budget dans `into_profile` ;
+- fait : le cœur refuse une capacité sans outil qui n'était pas déjà accordée
+  (`UNAVAILABLE_CAPABILITY`) ;
+- fait : le cœur borne le budget entre 0,01 $ et 99 999,99 $ (`INVALID_BUDGET`) ; la borne ne vaut
+  qu'à l'entrée IPC : la porter par un type `MonthlyBudget` dans `nexus-core` ;
+- le verrou de la session reste tenu sans délai pendant l'écriture de la clé au Gestionnaire
+  d'identifiants : un appel bloqué figerait l'écran des profils (borner par un `timeout`) ;
+- après un changement de clé, prévenir le profil à son prochain déverrouillage ;
 - `Session::close` pose `closed` sans prendre le verrou du stockage : une lecture
   (`monthly_usage`, `conversation_history`) peut encore aboutir juste après le verrouillage ;
   `update_profile_settings` peut aussi réécrire les réglages d'une session fermée, sans effet ;
@@ -166,10 +168,8 @@ Points reportés par l'étape 5f-2 :
 
 Points reportés par l'étape 5f-1 :
 
-- le cœur accepte `set_api_key` et `delete_api_key` même quand un profil est ouvert : seule
-  l'interface réserve les paramètres généraux à l'écran des profils ; refuser ces commandes
-  côté Rust quand une session est ouverte (défense en profondeur contre un script injecté dans
-  la WebView) ;
+- fait : le cœur refuse `set_api_key` et `delete_api_key` quand un profil est ouvert
+  (`PROFILE_OPEN`) ;
 - « Retour aux profils » reste actif pendant un enregistrement : l'utilisateur ne voit alors ni
   la confirmation ni l'échec ;
 - sans aucun profil, l'écran des profils montre la création et pas le bouton « Paramètres » :

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use nexus_core::CapabilitySet;
 use serde_json::{Value, json};
 
 use super::Tool;
@@ -39,6 +40,13 @@ impl ToolRegistry {
         }
     }
 
+    /// Capacités qu'au moins un outil enregistré exerce.
+    pub(crate) fn capabilities(&self) -> CapabilitySet {
+        self.tools().fold(CapabilitySet::empty(), |set, tool| {
+            set.with(tool.capability())
+        })
+    }
+
     /// Outils enregistrés, triés par nom.
     pub(crate) fn tools(&self) -> impl Iterator<Item = &dyn Tool> {
         self.tools.values().map(AsRef::as_ref)
@@ -69,6 +77,16 @@ impl ToolRegistry {
             .collect();
         Value::Array(definitions).to_string()
     }
+}
+
+/// Capacités que les outils de NEXUS exercent déjà : un profil ne peut pas en consentir
+/// d'autres, qui n'auraient encore aucun effet (ADR-0015).
+///
+/// # Errors
+///
+/// [`AgentError::DuplicateTool`] si deux outils portent le même nom.
+pub fn tooled_capabilities() -> Result<CapabilitySet, AgentError> {
+    Ok(ToolRegistry::standard()?.capabilities())
 }
 
 #[cfg(test)]
@@ -226,5 +244,17 @@ pub(crate) mod tests {
             assert_eq!(tool["strict"], true);
             assert!(tool.get("eager_input_streaming").is_none());
         }
+    }
+
+    #[test]
+    fn should_list_memory_only_when_standard_tools_registered() {
+        // Arrange
+        let expected = CapabilitySet::empty().with(Capability::Memory);
+
+        // Act
+        let capabilities = tooled_capabilities().expect("registre valide");
+
+        // Assert
+        assert_eq!(capabilities, expected);
     }
 }

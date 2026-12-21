@@ -108,4 +108,11 @@ Constats faits pendant l'étape 5, sans changer les décisions :
 - **Réinitialisation du PIN.** Elle est refusée quand le profil visé n'a pas de PIN
   (`NO_PIN_TO_RESET`) : la trace ne note que de vraies réinitialisations. Les traces partent vers
   l'interface de la plus récente à la plus ancienne.
+- **Clé d'API et profil ouvert.** Le cœur refuse `set_api_key` et `delete_api_key` tant qu'un
+  profil est ouvert (`PROFILE_OPEN`). La vérification et l'écriture se font sous le verrou de la
+  session : aucun profil ne s'ouvre entre les deux. Un tour ne voit donc jamais sa clé changer.
+  Ce n'est pas une barrière contre un script injecté dans la WebView : il peut verrouiller le
+  profil, changer la clé, puis rouvrir un profil sans PIN.
+- **Réglages.** Le cœur refuse une capacité nouvellement consentie qu'aucun outil n'exerce
+  (`UNAVAILABLE_CAPABILITY`) et un budget hors de 0,01 $ à 99 999,99 $ (`INVALID_BUDGET`).
 - L'interface de l'étape 5 est décrite dans l'[ADR-0015](0015-interface.md).
