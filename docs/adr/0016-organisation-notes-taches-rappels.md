@@ -45,7 +45,8 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
 
   Modifier, annuler ou supprimer relit l'élément pour le montrer, et n'agit que s'il n'a pas
   changé depuis ; sans élément montré, l'action est refusée, plus strictement que pour la
-  mémoire, qui modifie alors sans comparer. Une lecture rend au plus 10 éléments (20 tâches, et la liste dit si elle est coupée) ; une recherche
+  mémoire, qui modifie alors sans comparer. Une lecture rend au plus 10 éléments (20 tâches ou rappels, et la liste dit si elle est
+  coupée) ; une recherche
   de notes vide rend les plus récentes ; les identifiants de tâches ne sont jamais réutilisés,
   car `set_task_done` agit sur l'identifiant seul ; une recherche suit les mêmes règles de texte. Une note tenant sur une ligne, une liste s'y écrit avec
   des virgules ou des points-virgules.
@@ -54,8 +55,9 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
   ambiguë (passage à l'heure d'hiver) prend sa première occurrence. Un rappel dans le passé ou à
   plus de deux ans est refusé.
 - **D4. Index des échéances.** Le registre commun garde, pour chaque rappel en attente, le profil,
-  l'identifiant du rappel et l'instant ; jamais son texte. La base du profil fait foi : l'index est
-  reconstruit à chaque ouverture du profil. Dans le doute, un rappel sonne une fois de trop plutôt
+  l'identifiant du rappel et l'instant ; jamais son texte. La base du profil fait foi : la
+  session, et non l'agent, recopie l'index à l'ouverture du profil, après chaque échange et à sa
+  fermeture. Un profil garde au plus 100 rappels en attente. Dans le doute, un rappel sonne une fois de trop plutôt
   que pas du tout.
 - **D5. Notification.** Si le rappel appartient au profil ouvert, la notification montre son
   texte ; sinon « Rappel pour <nom> ». Le texte apparaît quand le profil est ouvert. Un ordonnanceur

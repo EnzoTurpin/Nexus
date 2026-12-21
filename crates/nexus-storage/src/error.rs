@@ -53,6 +53,15 @@ pub enum StorageError {
     /// La tâche a changé depuis qu'elle a été montrée à l'utilisateur.
     #[error("tâche modifiée entre-temps")]
     TaskChanged,
+    #[error("rappel introuvable")]
+    ReminderNotFound,
+    #[error("rappel vide")]
+    EmptyReminder,
+    /// Le rappel a changé, ou a déjà sonné, depuis qu'il a été montré à l'utilisateur.
+    #[error("rappel modifié entre-temps")]
+    ReminderChanged,
+    #[error("trop de rappels en attente")]
+    TooManyReminders,
     #[error("base créée par une version plus récente de NEXUS")]
     SchemaTooNew,
     // Erreurs système : inattendues.

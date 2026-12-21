@@ -1,5 +1,6 @@
 //! Registre des profils (ADR-0013) : la base commune lue avant d'ouvrir un profil.
 
+mod alarms;
 mod pin;
 mod pin_failures;
 mod pin_reset;
@@ -20,7 +21,10 @@ use crate::convert::{micro_usd_from_i64, micro_usd_to_i64, to_millis};
 use crate::error::StorageError;
 use crate::paths::registry_path;
 
-const MIGRATIONS: &[&str] = &[include_str!("../schema/registry_v1.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../schema/registry_v1.sql"),
+    include_str!("../schema/registry_v2.sql"),
+];
 
 const SELECT_PROFILE: &str =
     "SELECT id, display_name, autonomy, capabilities, monthly_budget_micros FROM profiles";

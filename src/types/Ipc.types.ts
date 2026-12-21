@@ -103,7 +103,10 @@ export type ConfirmationAction =
   | "tools.tasks.complete"
   | "tools.tasks.reopen"
   | "tools.tasks.update"
-  | "tools.tasks.delete";
+  | "tools.tasks.delete"
+  | "tools.reminders.set"
+  | "tools.reminders.list"
+  | "tools.reminders.cancel";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }

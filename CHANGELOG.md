@@ -13,12 +13,16 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Tâches : NEXUS ajoute des tâches avec une échéance facultative (un jour, sans heure), les liste
   par échéance, les marque faites ou de nouveau à faire, les modifie et les supprime. Modifier et
   supprimer demandent toujours une confirmation.
+- Rappels : NEXUS programme un rappel à une heure de Paris (dans les deux ans, 100 en attente
+  au plus), liste les rappels en attente et en annule un après confirmation. Les notifications
+  Windows arrivent avec la prochaine livraison.
 - Les nouveaux profils reçoivent la capacité « Notes, tâches et rappels » avec la mémoire ; un profil
   existant la coche dans ses réglages.
 
 ### Changed
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
-- La base d'un profil passe en version 3 : elle ne s'ouvre plus avec NEXUS 0.1.0.
+- La base d'un profil passe en version 4 et le registre des profils en version 2 : ils ne
+  s'ouvrent plus avec NEXUS 0.1.0.
 
 ## [0.1.0] - 2026-12-21
 

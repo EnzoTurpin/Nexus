@@ -76,6 +76,9 @@ export const CONFIRMATION_ACTIONS = [
   "tools.tasks.reopen",
   "tools.tasks.update",
   "tools.tasks.delete",
+  "tools.reminders.set",
+  "tools.reminders.list",
+  "tools.reminders.cancel",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [

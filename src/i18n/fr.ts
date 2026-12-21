@@ -13,6 +13,7 @@ import { tools } from "./fr/tools";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 13 du 2026-12-21 : outils des rappels.
  * Version 12 du 2026-12-21 : outils des tâches.
  * Version 11 du 2026-12-21 : outils des notes.
  */

@@ -109,6 +109,7 @@ impl Agent {
     ) -> Result<ControlFlow<CallAnswer, UserResponse>, AgentError> {
         let context = ToolContext {
             store: self.store.clone(),
+            now: self.clock.now(),
         };
         let text = match prepared.summary(&context).await {
             Ok(text) => text,

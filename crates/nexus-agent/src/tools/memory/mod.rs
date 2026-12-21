@@ -54,6 +54,7 @@ pub(crate) mod tests {
         ));
         let context = ToolContext {
             store: SharedStore::new(Arc::clone(&store)),
+            now: crate::test_support::now(),
         };
         (context, store)
     }

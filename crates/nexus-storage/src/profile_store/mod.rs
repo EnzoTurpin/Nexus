@@ -1,4 +1,5 @@
-//! Base d'un profil (ADR-0006) : conversations, mémoire, notes, tâches, audit et consommation.
+//! Base d'un profil (ADR-0006) : conversations, mémoire, notes, tâches, rappels, audit et
+//! consommation.
 
 mod audit;
 mod audit_log;
@@ -13,6 +14,7 @@ mod memory_search;
 mod messages;
 mod notes;
 mod notes_search;
+mod reminders;
 mod tasks;
 mod tasks_list;
 mod usage;
@@ -28,6 +30,7 @@ pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
 pub use notes::{Note, NoteId};
+pub use reminders::{MAX_PENDING_REMINDERS, Reminder, ReminderDraft, ReminderId, ReminderState};
 pub use tasks::{Task, TaskDraft, TaskId};
 pub use tasks_list::TaskFilter;
 pub use usage::UsageRecord;
@@ -41,6 +44,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v1.sql"),
     include_str!("../schema/profile_v2.sql"),
     include_str!("../schema/profile_v3.sql"),
+    include_str!("../schema/profile_v4.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -240,7 +244,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 3);
+        assert_eq!(version, 4);
     }
 
     #[test]

@@ -43,8 +43,10 @@ impl AppCore {
         let Some(agent) = self.ready_agent(&session, &mut agent, &turn.cancel).await? else {
             return Ok(TurnOutcome::Cancelled.into());
         };
-        let outcome = run_turn(agent, text, &sink, confirmation_events, &turn.cancel).await?;
-        Ok(outcome.into())
+        let outcome = run_turn(agent, text, &sink, confirmation_events, &turn.cancel).await;
+        // Un outil a pu programmer ou annuler un rappel, même dans un tour qui a échoué ensuite.
+        self.sync_alarms(&session).await;
+        Ok(outcome?.into())
     }
 
     /// Annule le tour en cours du profil actif ; rend vrai s'il y en avait un.
