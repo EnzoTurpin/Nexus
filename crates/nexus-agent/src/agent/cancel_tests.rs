@@ -1,12 +1,14 @@
 //! Tests de l'arrêt d'urgence pendant la boucle d'outils.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use anthropic::transport::mock::MockHttpClient;
+use jiff::Timestamp;
+use nexus_core::Clock;
 use nexus_core::{Autonomy, Decision, MicroUsd};
 use nexus_storage::{ActionOutcome, Role, UserResponse};
 use serde_json::{Value, json};
-use tokio::sync::mpsc::unbounded_channel;
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio_util::sync::CancellationToken;
 
 use super::test_helpers::{
@@ -16,7 +18,8 @@ use super::test_helpers::{
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::settings::TurnSettings;
-use crate::test_support::{reply, settings, settings_with_budget};
+use crate::test_support::{agent_with_clock, mock_client, reply, settings, settings_with_budget};
+use crate::tools::registry::ToolRegistry;
 
 #[tokio::test]
 async fn should_answer_every_call_and_cancel_turn_when_stopped_during_confirmation() {
@@ -106,22 +109,21 @@ async fn should_cancel_before_budget_check_when_stopped_during_last_call() {
     // Arrange
     let mock = MockHttpClient::new();
     mock.push_message_stream(remember_call("Maman aime le thé"));
-    let (mut agent, store) = tool_agent(&mock, approving());
+    let cancel = CancellationToken::new();
+    let (sender, receiver) = unbounded_channel();
+    // L'agent lit l'horloge juste après avoir annoncé l'appel : l'arrêt tombe pendant son
+    // exécution, sans dépendre de l'ordre des tâches.
+    let clock = Arc::new(StopOnToolCall {
+        events: Mutex::new(receiver),
+        cancel: cancel.clone(),
+    });
+    let tools = ToolRegistry::standard().expect("registre standard");
+    let (mut agent, store) = agent_with_clock(mock_client(&mock), tools, approving(), clock);
     let free = TurnSettings {
         autonomy: Autonomy::Free,
         ..settings_with_budget(MicroUsd::from_micros(5_000))
     };
     agent.use_settings(free);
-    let cancel = CancellationToken::new();
-    let (sender, mut receiver) = unbounded_channel();
-    let watcher = cancel.clone();
-    tokio::spawn(async move {
-        while let Some(event) = receiver.recv().await {
-            if matches!(event, TurnEvent::ToolCall(_)) {
-                watcher.cancel();
-            }
-        }
-    });
 
     // Act
     let outcome = agent.send("Retiens ça", &sender, &cancel).await;
@@ -167,6 +169,24 @@ async fn should_answer_remaining_calls_with_emergency_message_when_stopped() {
         .collect();
     let emergency = json!("Arrêt d'urgence : cet appel n'a pas été exécuté.");
     assert_eq!(results, [&emergency, &emergency]);
+}
+
+/// Horloge fixe qui déclenche l'arrêt d'urgence dès qu'elle voit passer un appel d'outil.
+struct StopOnToolCall {
+    events: Mutex<UnboundedReceiver<TurnEvent>>,
+    cancel: CancellationToken,
+}
+
+impl Clock for StopOnToolCall {
+    fn now(&self) -> Timestamp {
+        let mut events = self.events.lock().expect("verrou libre");
+        while let Ok(event) = events.try_recv() {
+            if matches!(event, TurnEvent::ToolCall(_)) {
+                self.cancel.cancel();
+            }
+        }
+        crate::test_support::now()
+    }
 }
 
 /// Confirmateur qui approuve et déclenche l'arrêt d'urgence dans le même geste.
