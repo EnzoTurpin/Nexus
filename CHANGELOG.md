@@ -118,6 +118,13 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Un message envoyé sans clé d'API dit où l'enregistrer.
 
 ### Security
+- Le cœur refuse de changer ou de supprimer la clé d'API tant qu'un profil est ouvert
+  (`PROFILE_OPEN`), et plus seulement l'interface : la clé ne change jamais pendant une session
+  ouverte.
+- Le cœur refuse de consentir une capacité qu'aucun outil n'exerce encore
+  (`UNAVAILABLE_CAPABILITY`) ; une capacité déjà consentie peut rester ou être retirée.
+- Le budget mensuel est borné par le cœur entre 0,01 $ et 99 999,99 $ (`INVALID_BUDGET`) ;
+  « sans plafond » reste possible.
 - Les champs de la clé d'API et du PIN n'ont plus le bouton de WebView2 qui montrait la saisie en
   clair.
 - Un nouveau profil ne reçoit plus que la capacité « Retenir des souvenirs », la seule qui ait un

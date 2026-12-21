@@ -27,12 +27,20 @@ pub enum SessionError {
     InvalidDisplayName(#[from] DisplayNameError),
     #[error("capacité inconnue")]
     UnknownCapability,
+    /// Aucun outil n'exerce encore cette capacité : la consentir n'aurait aucun effet.
+    #[error("capacité sans outil")]
+    UnavailableCapability,
     #[error("autonomie inconnue")]
     UnknownAutonomy,
+    #[error("budget mensuel hors bornes")]
+    InvalidBudget,
     #[error("aucune clé d'API enregistrée")]
     ApiKeyMissing,
     #[error("clé d'API mal formée")]
     InvalidApiKeyFormat,
+    /// La clé ne change pas pendant qu'un profil est ouvert (ADR-0014, précisions de l'étape 5).
+    #[error("un profil est ouvert")]
+    ProfileOpen,
     #[error("demande de confirmation inconnue ou expirée")]
     ConfirmationUnknown,
     // Erreurs système : inattendues.

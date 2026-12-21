@@ -13,6 +13,17 @@ fn key(text: &str) -> SecretString {
     SecretString::from(text)
 }
 
+/// Application avec une clé enregistrée et aucun profil ouvert.
+async fn keyed_harness() -> crate::test_support::Harness {
+    let harness = harness();
+    harness
+        .core
+        .set_api_key(key(KEY))
+        .await
+        .expect("clé enregistrée");
+    harness
+}
+
 #[tokio::test]
 async fn should_save_key_without_profile_when_none_saved_yet() {
     // Arrange
@@ -55,7 +66,7 @@ async fn should_replace_key_without_profile_when_a_profile_has_a_pin() {
 #[tokio::test]
 async fn should_forget_key_when_deleted() {
     // Arrange
-    let harness = unlocked_harness().await;
+    let harness = keyed_harness().await;
 
     // Act
     harness.core.delete_api_key().await.expect("clé supprimée");
@@ -78,29 +89,51 @@ async fn should_refuse_key_when_malformed() {
 }
 
 #[tokio::test]
-async fn should_recreate_agent_when_key_replaced() {
+async fn should_refuse_key_replacement_when_profile_open() {
+    // Arrange
+    let harness = unlocked_harness().await;
+
+    // Act
+    let replaced = harness.core.set_api_key(key(OTHER_KEY)).await;
+
+    // Assert
+    assert!(matches!(replaced, Err(SessionError::ProfileOpen)));
+}
+
+#[tokio::test]
+async fn should_keep_key_when_deletion_refused_because_profile_open() {
+    // Arrange
+    let harness = unlocked_harness().await;
+
+    // Act
+    let deleted = harness.core.delete_api_key().await;
+
+    // Assert
+    let status = harness.core.api_key_status().await.expect("état lu");
+    assert_eq!(
+        (
+            matches!(deleted, Err(SessionError::ProfileOpen)),
+            status.configured
+        ),
+        (true, true)
+    );
+}
+
+#[tokio::test]
+async fn should_accept_key_change_when_profile_locked_again() {
     // Arrange
     let harness = unlocked_harness().await;
     harness
-        .mock
-        .push_message_stream(crate::test_support::reply("Bonjour"));
-    let (sink, _received) = crate::test_support::recording_sink();
-    harness
         .core
-        .send_message("Bonjour", sink)
+        .lock_profile()
         .await
-        .expect("tour terminé");
+        .expect("profil verrouillé");
 
     // Act
-    harness
-        .core
-        .set_api_key(key(OTHER_KEY))
-        .await
-        .expect("clé remplacée");
+    let replaced = harness.core.set_api_key(key(OTHER_KEY)).await;
 
     // Assert
-    let session = harness.core.active().await.expect("session");
-    assert!(session.agent.lock().await.is_none());
+    assert!(replaced.is_ok());
 }
 
 /// JSON et `Debug` de `result`, tel que l'interface ou un journal le verrait.
@@ -116,7 +149,7 @@ fn shown<T: Serialize + std::fmt::Debug>(result: Result<T, SessionError>) -> Str
 #[tokio::test]
 async fn should_never_return_key_when_any_key_operation_answers() {
     // Arrange
-    let harness = unlocked_harness().await;
+    let harness = keyed_harness().await;
     let core = &harness.core;
 
     // Act

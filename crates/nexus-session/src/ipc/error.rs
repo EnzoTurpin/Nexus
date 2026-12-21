@@ -23,13 +23,19 @@ pub enum IpcErrorCode {
     InvalidProfileId,
     InvalidDisplayName,
     UnknownCapability,
+    /// La capacité n'a pas encore d'outil : elle ne se consent pas.
+    UnavailableCapability,
     UnknownAutonomy,
+    /// Budget mensuel hors de 0,01 $ à 99 999,99 $.
+    InvalidBudget,
     ProfileNotFound,
     ProfileAlreadyExists,
     DisplayNameTaken,
     DataTooNew,
     ApiKeyMissing,
     InvalidApiKeyFormat,
+    /// Un profil est ouvert : la clé ne se règle qu'à l'écran des profils.
+    ProfileOpen,
     ConfirmationUnknown,
     BudgetExhausted,
     InvalidApiKey,
@@ -97,7 +103,10 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::InvalidProfileId(_) => IpcErrorCode::InvalidProfileId,
         SessionError::InvalidDisplayName(_) => IpcErrorCode::InvalidDisplayName,
         SessionError::UnknownCapability => IpcErrorCode::UnknownCapability,
+        SessionError::UnavailableCapability => IpcErrorCode::UnavailableCapability,
         SessionError::UnknownAutonomy => IpcErrorCode::UnknownAutonomy,
+        SessionError::InvalidBudget => IpcErrorCode::InvalidBudget,
+        SessionError::ProfileOpen => IpcErrorCode::ProfileOpen,
         SessionError::ApiKeyMissing => IpcErrorCode::ApiKeyMissing,
         SessionError::InvalidApiKeyFormat => IpcErrorCode::InvalidApiKeyFormat,
         SessionError::ConfirmationUnknown => IpcErrorCode::ConfirmationUnknown,
@@ -162,7 +171,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 31] = [
+    const ALL_CODES: [IpcErrorCode; 34] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -175,13 +184,16 @@ mod tests {
         IpcErrorCode::InvalidProfileId,
         IpcErrorCode::InvalidDisplayName,
         IpcErrorCode::UnknownCapability,
+        IpcErrorCode::UnavailableCapability,
         IpcErrorCode::UnknownAutonomy,
+        IpcErrorCode::InvalidBudget,
         IpcErrorCode::ProfileNotFound,
         IpcErrorCode::ProfileAlreadyExists,
         IpcErrorCode::DisplayNameTaken,
         IpcErrorCode::DataTooNew,
         IpcErrorCode::ApiKeyMissing,
         IpcErrorCode::InvalidApiKeyFormat,
+        IpcErrorCode::ProfileOpen,
         IpcErrorCode::ConfirmationUnknown,
         IpcErrorCode::BudgetExhausted,
         IpcErrorCode::InvalidApiKey,
@@ -210,13 +222,16 @@ mod tests {
             | IpcErrorCode::InvalidProfileId
             | IpcErrorCode::InvalidDisplayName
             | IpcErrorCode::UnknownCapability
+            | IpcErrorCode::UnavailableCapability
             | IpcErrorCode::UnknownAutonomy
+            | IpcErrorCode::InvalidBudget
             | IpcErrorCode::ProfileNotFound
             | IpcErrorCode::ProfileAlreadyExists
             | IpcErrorCode::DisplayNameTaken
             | IpcErrorCode::DataTooNew
             | IpcErrorCode::ApiKeyMissing
             | IpcErrorCode::InvalidApiKeyFormat
+            | IpcErrorCode::ProfileOpen
             | IpcErrorCode::ConfirmationUnknown
             | IpcErrorCode::BudgetExhausted
             | IpcErrorCode::InvalidApiKey

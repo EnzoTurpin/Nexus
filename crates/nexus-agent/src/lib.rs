@@ -35,6 +35,7 @@ pub use events::{RestartReason, TurnEvent, TurnOutcome};
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;
 pub use tokio_util::sync::CancellationToken;
+pub use tools::registry::tooled_capabilities;
 
 /// Faux serveur de l'API et réponse type, pour les tests des crates qui pilotent l'agent.
 #[cfg(feature = "test-util")]

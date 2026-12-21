@@ -40,8 +40,6 @@ pub struct AppCore {
     /// Compteur des demandes de confirmation, commun aux sessions : une boîte restée affichée
     /// pour un profil ne peut pas répondre à la demande d'un autre.
     pub(crate) confirmation_ids: Arc<AtomicU32>,
-    /// Sérialise les changements de clé : « aucune clé » ne vaut que jusqu'à l'écriture.
-    pub(crate) key_change: tokio::sync::Mutex<()>,
 }
 
 /// Session du profil déverrouillé (ADR-0007 : un seul à la fois).
@@ -104,7 +102,6 @@ impl AppCore {
             session: tokio::sync::Mutex::new(None),
             agent_factory,
             confirmation_ids: Arc::new(AtomicU32::new(0)),
-            key_change: tokio::sync::Mutex::new(()),
         })
     }
 

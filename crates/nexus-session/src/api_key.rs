@@ -31,44 +31,48 @@ impl AppCore {
         Ok(ApiKeyStatus { configured })
     }
 
-    /// Enregistre ou remplace la clé. Le tour en cours est annulé, et le suivant utilise la
-    /// nouvelle clé.
+    /// Enregistre ou remplace la clé, quand aucun profil n'est ouvert.
     ///
     /// # Errors
     ///
-    /// Clé mal formée, ou Gestionnaire d'identifiants indisponible.
+    /// Clé mal formée, [`SessionError::ProfileOpen`] si un profil est ouvert, ou Gestionnaire
+    /// d'identifiants indisponible.
     pub async fn set_api_key(&self, key: SecretString) -> Result<(), SessionError> {
         let key = checked_key(&key)?;
-        let _change = self.key_change.lock().await;
         let vault = Arc::clone(&self.vault);
-        blocking(move || vault.store(&key)).await?;
-        self.forget_agent().await?;
+        self.change_key(move || vault.store(&key)).await?;
         tracing::info!("clé d'API enregistrée");
         Ok(())
     }
 
-    /// Supprime la clé ; le tour en cours est annulé.
+    /// Supprime la clé, quand aucun profil n'est ouvert.
     ///
     /// # Errors
     ///
-    /// Gestionnaire d'identifiants indisponible.
+    /// [`SessionError::ProfileOpen`] si un profil est ouvert, ou Gestionnaire d'identifiants
+    /// indisponible.
     pub async fn delete_api_key(&self) -> Result<(), SessionError> {
-        let _change = self.key_change.lock().await;
         let vault = Arc::clone(&self.vault);
-        blocking(move || vault.delete()).await?;
-        self.forget_agent().await?;
+        self.change_key(move || vault.delete()).await?;
         tracing::info!("clé d'API supprimée");
         Ok(())
     }
 
-    /// Annule le tour en cours et détruit l'agent du profil actif : le prochain envoi le recrée
-    /// avec la nouvelle clé.
-    async fn forget_agent(&self) -> Result<(), SessionError> {
-        let session = self.session.lock().await.clone();
-        if let Some(session) = session {
-            session.cancel_turn()?;
-            session.drop_agent().await;
+    /// Applique `change` à la clé si aucun profil n'est ouvert. Le verrou de la session reste
+    /// tenu jusqu'à la fin de l'écriture : aucun profil ne s'ouvre entre la vérification et le
+    /// changement, et deux changements ne se croisent pas. Pendant l'écriture, les commandes qui
+    /// lisent la session attendent : c'est sans effet à l'écran des profils, où aucun ne l'est.
+    /// Une clé mal formée est refusée avant ce contrôle, sans rien toucher.
+    async fn change_key<F>(&self, change: F) -> Result<(), SessionError>
+    where
+        F: FnOnce() -> Result<(), SessionError> + Send + 'static,
+    {
+        let slot = self.session.lock().await;
+        if slot.is_some() {
+            return Err(SessionError::ProfileOpen);
         }
+        blocking(change).await?;
+        drop(slot);
         Ok(())
     }
 }
