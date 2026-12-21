@@ -5,7 +5,9 @@ use nexus_session::ipc::{
     ActiveProfile, IpcError, ProfileSettings, ProfileSettingsInput, ProfileSummary,
 };
 use secrecy::SecretString;
-use tauri::State;
+use tauri::{AppHandle, State};
+
+use crate::emergency;
 
 #[tauri::command]
 pub async fn list_profiles(core: State<'_, AppCore>) -> Result<Vec<ProfileSummary>, IpcError> {
@@ -24,11 +26,19 @@ pub async fn create_profile(
 
 #[tauri::command]
 pub async fn unlock_profile(
+    app: AppHandle,
     core: State<'_, AppCore>,
     id: String,
     pin: Option<SecretString>,
 ) -> Result<ActiveProfile, IpcError> {
-    Ok(core.unlock_profile(&id, pin).await?)
+    let profile = core.unlock_profile(&id, pin).await?;
+    // Le raccourci pris au démarrage a pu être libéré depuis (roadmap, étape 4c). L'essai attend
+    // le fil principal : il se fait hors du runtime async, avant la réponse, pour que l'interface
+    // relise un état à jour.
+    if let Err(error) = tauri::async_runtime::spawn_blocking(move || emergency::retry(&app)).await {
+        tracing::error!(%error, "nouvel essai du raccourci d'arrêt interrompu");
+    }
+    Ok(profile)
 }
 
 #[tauri::command]

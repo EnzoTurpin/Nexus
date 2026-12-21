@@ -52,6 +52,15 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Interface : au démarrage, NEXUS choisit son écran selon la clé d'API et les profils, prévient
   quand une autre application a pris Ctrl+Alt+Échap, et confirme chaque arrêt d'urgence par un
   bandeau qui reste jusqu'à ce qu'on le ferme.
+- Premier lancement : saisie de la clé d'API, que l'on peut remettre à plus tard, puis création
+  du premier profil. Écran des profils : choix d'un profil, déverrouillage par PIN avec le délai
+  d'attente affiché après trop d'essais, création d'un autre profil avec un PIN facultatif. Au
+  déverrouillage, NEXUS montre la dernière réinitialisation du PIN par un autre profil et le
+  nombre total. Polices Space Grotesk et Inter embarquées, sans appel réseau.
+
+### Fixed
+- NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application
+  le tenait au démarrage, et met alors à jour le menu de l'icône.
 
 ### Changed
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel

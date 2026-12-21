@@ -1,0 +1,114 @@
+import { type SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
+
+import { FormError } from "../../components/FormError";
+import { PinField } from "../../components/PinField";
+import { useAsyncAction } from "../../hooks/useAsyncAction";
+import { useCountdown } from "../../hooks/useCountdown";
+import { t } from "../../i18n/translate";
+import { toIpcFailure } from "../../services/ipc/IpcFailure";
+import type { ProfileSummary } from "../../types/Ipc.types";
+import { profileInitials } from "./profileId";
+import { useUnlock } from "./useUnlock";
+
+const MS_PER_SECOND = 1000;
+
+interface Lock {
+  readonly until: number;
+  readonly seconds: number;
+}
+
+/** Carte d'un profil : un bouton s'il n'a pas de PIN, sinon le champ du PIN. */
+export function ProfileCard({ profile }: { readonly profile: ProfileSummary }) {
+  const unlock = useUnlock();
+  const [pin, setPin] = useState("");
+  const [lock, setLock] = useState<Lock | null>(null);
+  const remaining = useCountdown(lock?.until ?? null);
+  const pinInput = useRef<HTMLInputElement>(null);
+
+  const attempt = useCallback(
+    async (value: string | null) => {
+      try {
+        await unlock(profile.id, value);
+      } catch (error: unknown) {
+        const { code, retryAfterSeconds } = toIpcFailure(error);
+        if (code === "PIN_LOCKED" && retryAfterSeconds !== undefined) {
+          setLock({
+            until: Date.now() + retryAfterSeconds * MS_PER_SECOND,
+            seconds: retryAfterSeconds,
+          });
+        }
+        throw error;
+      }
+    },
+    [unlock, profile.id],
+  );
+  const action = useAsyncAction(attempt);
+  const locked = remaining > 0;
+
+  // Après un refus, le focus revient au champ vidé, pour retaper le PIN sans chercher.
+  useEffect(() => {
+    if (action.error !== null) pinInput.current?.focus();
+  }, [action.error]);
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = pin;
+    setPin("");
+    action.run(profile.hasPin ? value : null);
+  };
+
+  return (
+    <li className="profile-card">
+      <span className="profile-card__avatar" aria-hidden="true">
+        {profileInitials(profile.displayName)}
+      </span>
+      <h3 className="profile-card__name">{profile.displayName}</h3>
+      <p className="profile-card__meta">
+        {t(profile.hasPin ? "profiles.card.withPin" : "profiles.card.withoutPin")}
+      </p>
+      <form className="profile-card__form" onSubmit={onSubmit}>
+        {profile.hasPin ? (
+          <PinField
+            label={t("profiles.card.pinLabel", { name: profile.displayName })}
+            value={pin}
+            onChange={setPin}
+            disabled={locked}
+            inputRef={pinInput}
+          />
+        ) : null}
+        <button type="submit" className="button" disabled={action.pending || locked}>
+          {submitLabel(profile, action.pending, remaining)}
+        </button>
+        <UnlockError error={action.error} lock={locked ? lock : null} />
+      </form>
+    </li>
+  );
+}
+
+function submitLabel(profile: ProfileSummary, pending: boolean, remaining: number): string {
+  if (pending) return t("profiles.card.unlocking");
+  if (remaining > 0) return t("profiles.card.lockedButton", { seconds: String(remaining) });
+  if (profile.hasPin) return t("profiles.card.unlock");
+  return t("profiles.card.continue", { name: profile.displayName });
+}
+
+interface UnlockErrorProps {
+  readonly error: unknown;
+  readonly lock: Lock | null;
+}
+
+/**
+ * Le blocage s'annonce une fois, avec sa durée ; le décompte vit dans le bouton, hors de la
+ * région annoncée, pour ne pas être relu chaque seconde. Il disparaît quand le blocage cesse.
+ */
+function UnlockError({ error, lock }: UnlockErrorProps) {
+  if (error === null) return null;
+  const { code, retryAfterSeconds } = toIpcFailure(error);
+  if (code !== "PIN_LOCKED" || retryAfterSeconds === undefined) return <FormError error={error} />;
+  if (lock === null) return null;
+  return (
+    <p className="form-error" role="alert">
+      {t("ipc.error.PIN_LOCKED", { seconds: String(lock.seconds) })}
+    </p>
+  );
+}

@@ -1,3 +1,6 @@
+import { MainScreen } from "../features/main/MainScreen";
+import { ApiKeySetup } from "../features/onboarding/ApiKeySetup";
+import { ProfilesScreen } from "../features/profiles/ProfilesScreen";
 import { useAppVersion } from "../hooks/useAppVersion";
 import { useFocusOnChange } from "../hooks/useFocusOnChange";
 import { errorMessage } from "../i18n/errorMessage";
@@ -7,8 +10,6 @@ import { useAppContext } from "./AppContext";
 import type { AppState } from "./appReducer";
 import { GlobalBanners } from "./GlobalBanners";
 import { useBoot } from "./useBoot";
-
-// Les écrans définitifs arrivent avec les livraisons 5b à 5f ; ceux-ci posent l'aiguillage.
 
 function ScreenContent({ state, retry }: { state: AppState; retry: () => void }) {
   const { screen } = state;
@@ -25,14 +26,15 @@ function ScreenContent({ state, retry }: { state: AppState; retry: () => void })
         </>
       );
     case "apiKeySetup":
-      return <h2 className="screen__title">{t("app.screen.apiKeySetup")}</h2>;
+      return <ApiKeySetup />;
     case "profiles":
-      return <h2 className="screen__title">{t("app.screen.profiles")}</h2>;
+      return <ProfilesScreen />;
     case "main":
-      return (
-        <h2 className="screen__title">
-          {t("app.screen.main", { name: state.activeProfile?.displayName ?? "" })}
-        </h2>
+      // Le réducteur n'ouvre `main` qu'avec un profil ; sinon, retour au choix du profil.
+      return state.activeProfile === null ? (
+        <ProfilesScreen />
+      ) : (
+        <MainScreen profile={state.activeProfile} />
       );
   }
 }
@@ -59,7 +61,7 @@ export function AppShell() {
       <GlobalBanners />
       <main className="shell__screen">
         <h1 className="shell__title">{t("app.header.title")}</h1>
-        <div ref={screenRef} className="shell__content" tabIndex={-1}>
+        <div ref={screenRef} className="shell__content" tabIndex={-1} data-focus-return>
           <ScreenContent state={state} retry={retry} />
         </div>
       </main>

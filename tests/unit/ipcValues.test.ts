@@ -13,6 +13,9 @@ import {
 import { fr } from "../../src/i18n/fr";
 import { app } from "../../src/i18n/fr/app";
 import { ipc } from "../../src/i18n/fr/ipc";
+import { main } from "../../src/i18n/fr/main";
+import { onboarding } from "../../src/i18n/fr/onboarding";
+import { profiles } from "../../src/i18n/fr/profiles";
 import { tools } from "../../src/i18n/fr/tools";
 import type {
   Autonomy,
@@ -56,7 +59,7 @@ describe("IPC_VALUES", () => {
 
   it("should keep every key when the translation modules are merged", () => {
     // Arrange
-    const modules = [app, tools, ipc];
+    const modules = [app, onboarding, profiles, main, tools, ipc];
 
     // Act
     const declared = modules.reduce((count, module) => count + Object.keys(module).length, 0);

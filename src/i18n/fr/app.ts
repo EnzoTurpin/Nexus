@@ -12,10 +12,9 @@ export const app = {
   "app.banner.info": "Information :",
   "app.banner.warning": "Attention :",
   "app.banner.dismiss": "Fermer",
+  "app.shortcut.unknown":
+    "NEXUS n'a pas pu vérifier Ctrl+Alt+Échap : s'il ne répond pas, l'arrêt d'urgence reste dans le menu de l'icône NEXUS.",
   "app.emergency.stopped": "Arrêt d'urgence effectué.",
   "app.emergency.unavailable":
     "L'interface ne reçoit pas les arrêts d'urgence : redémarre NEXUS. Ctrl+Alt+Échap arrête toujours le cœur.",
-  "app.screen.apiKeySetup": "Clé d'API",
-  "app.screen.profiles": "Qui utilise NEXUS ?",
-  "app.screen.main": "Bonjour {name}",
 } as const;

@@ -3,7 +3,7 @@
 
 use tauri::menu::{Menu, MenuEvent, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager as _, Runtime};
 
 use crate::{emergency, labels, window};
 
@@ -42,6 +42,7 @@ pub fn install<R: Runtime>(app: &AppHandle<R>, shortcut: bool) -> tauri::Result<
     let stop = MenuItem::with_id(app, MENU_STOP, stop_label(shortcut), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, labels::TRAY_QUIT, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &stop, &quit])?;
+    app.manage(StopItem(stop));
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip(labels::TRAY_TOOLTIP)
@@ -56,6 +57,20 @@ pub fn install<R: Runtime>(app: &AppHandle<R>, shortcut: bool) -> tauri::Result<
     }
     builder.build(app)?;
     Ok(())
+}
+
+/// Élément « Arrêt d'urgence » du menu, gardé pour changer son libellé.
+struct StopItem<R: Runtime>(MenuItem<R>);
+
+/// Met à jour le libellé de l'arrêt d'urgence quand le raccourci se met à répondre.
+pub fn refresh_stop_label<R: Runtime>(app: &AppHandle<R>, shortcut: bool) {
+    let Some(item) = app.try_state::<StopItem<R>>() else {
+        tracing::warn!("menu de l'icône absent : libellé d'arrêt non mis à jour");
+        return;
+    };
+    if let Err(error) = item.0.set_text(stop_label(shortcut)) {
+        tracing::warn!(%error, "libellé d'arrêt d'urgence non mis à jour");
+    }
 }
 
 /// Le menu n'annonce le raccourci que s'il répond.
