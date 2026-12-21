@@ -63,7 +63,8 @@ Ordre choisi le 2026-12-21 : organisation, puis applications, puis fichiers, pui
    proposé), en quatre livraisons :
    - 6a : notes (écrire, lire ou chercher, modifier, supprimer), migration v2 de la base du
      profil ; capacité « Notes, tâches et rappels » accordée aux nouveaux profils ;
-   - 6b : tâches ;
+   - 6b : tâches (ajouter, lister, marquer faites ou à faire, modifier, supprimer), migration
+     v3 ;
    - 6c : rappels, ordonnanceur et notifications Windows ;
    - 6d : démarrage avec Windows et rappels manqués.
 
@@ -72,11 +73,9 @@ Points reportés par la revue de 6a :
 - la boîte de confirmation d'une modification montre l'ancien et le nouveau texte en entier :
   mettre en évidence ce qui change, et garder les boutons visibles quand les deux textes sont
   longs ;
-- avant les outils web et fichiers : une note écrite après la lecture d'un contenu extérieur
-  demande confirmation, comme un souvenir ;
-- l'index de la mémoire passe aussi en `secure-delete` à la prochaine migration ;
+- avant les outils web et fichiers : toute création (note, tâche, rappel) faite dans un tour qui a
+  lu un contenu extérieur demande confirmation, comme un souvenir ;
 - l'audit pourrait consigner l'identifiant de l'élément visé, sans son texte ;
-- factoriser la traduction des erreurs du stockage entre les outils, à l'arrivée des tâches.
 7. Lancement d'applications.
 8. Fichiers : dossiers autorisés choisis dans les réglages de chaque profil, aucun par défaut.
 9. Recherche web.

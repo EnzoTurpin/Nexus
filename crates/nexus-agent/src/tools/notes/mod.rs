@@ -3,12 +3,11 @@
 //! Les textes viennent du modèle : ils sont validés ici, et le texte d'une note n'est jamais
 //! journalisé.
 
-use nexus_storage::{Note, StorageError};
+use nexus_storage::Note;
 use serde_json::{Value, json};
 
 use super::text::checked_text;
-use super::{Tool, ToolError, parse};
-use crate::error::AgentError;
+use super::{Tool, ToolError, agent_error, parse, storage_error};
 
 mod create;
 mod delete;
@@ -53,26 +52,11 @@ fn notes_json(notes: &[Note]) -> String {
     json!({ "note": UNTRUSTED, "notes": found }).to_string()
 }
 
-/// Erreur d'outil pour une erreur du stockage : une note absente ou modifiée est une erreur
-/// métier.
-fn storage_error(error: StorageError) -> ToolError {
-    match error {
-        StorageError::NoteNotFound => ToolError::NotFound,
-        StorageError::NoteChanged => ToolError::Changed,
-        other => ToolError::Failed(AgentError::Storage(other)),
-    }
-}
-
-/// Erreur d'outil pour une lecture faite par l'agent, hors transaction.
-fn agent_error(error: AgentError) -> ToolError {
-    match error {
-        AgentError::Storage(error) => storage_error(error),
-        other => ToolError::Failed(other),
-    }
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
+    use nexus_storage::StorageError;
+
+    use crate::error::AgentError;
     use std::sync::Mutex;
 
     use nexus_core::{Capability, RiskLevel};

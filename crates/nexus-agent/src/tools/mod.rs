@@ -21,6 +21,7 @@ use crate::store::SharedStore;
 mod memory;
 mod notes;
 pub(crate) mod registry;
+mod tasks;
 mod text;
 
 /// Futur renvoyé par un outil : mis en boîte pour que le trait reste utilisable en `dyn`.
@@ -95,6 +96,28 @@ pub(crate) trait PreparedCall: Send + Sync {
         store: &mut ProfileStore,
         now: Timestamp,
     ) -> Result<String, ToolError>;
+}
+
+/// Erreur d'outil pour une erreur du stockage : un élément absent, ou modifié depuis qu'il a été
+/// montré, est une erreur métier.
+fn storage_error(error: nexus_storage::StorageError) -> ToolError {
+    use nexus_storage::StorageError as E;
+    match error {
+        E::MemoryNotFound | E::NoteNotFound | E::TaskNotFound => ToolError::NotFound,
+        E::MemoryChanged | E::NoteChanged | E::TaskChanged => ToolError::Changed,
+        E::EmptyMemory | E::EmptyNote | E::EmptyTask => {
+            ToolError::InvalidInput("le texte est vide")
+        }
+        other => ToolError::Failed(AgentError::Storage(other)),
+    }
+}
+
+/// Erreur d'outil pour une lecture faite par l'agent, hors transaction.
+fn agent_error(error: AgentError) -> ToolError {
+    match error {
+        AgentError::Storage(error) => storage_error(error),
+        other => ToolError::Failed(other),
+    }
 }
 
 /// Entrée typée d'un outil ; tout champ inconnu la rend invalide.

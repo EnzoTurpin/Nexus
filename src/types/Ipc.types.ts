@@ -97,7 +97,13 @@ export type ConfirmationAction =
   | "tools.notes.create"
   | "tools.notes.search"
   | "tools.notes.update"
-  | "tools.notes.delete";
+  | "tools.notes.delete"
+  | "tools.tasks.add"
+  | "tools.tasks.list"
+  | "tools.tasks.complete"
+  | "tools.tasks.reopen"
+  | "tools.tasks.update"
+  | "tools.tasks.delete";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }

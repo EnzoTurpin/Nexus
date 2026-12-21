@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::Tool;
 use super::memory::memory_tools;
 use super::notes::note_tools;
+use super::tasks::task_tools;
 use crate::error::AgentError;
 
 /// Outils disponibles, triés par nom : leur liste sérialisée ne dépend pas de l'ordre
@@ -30,7 +31,13 @@ impl ToolRegistry {
 
     /// Registre des outils de NEXUS.
     pub(crate) fn standard() -> Result<Self, AgentError> {
-        Self::new(memory_tools().into_iter().chain(note_tools()).collect())
+        Self::new(
+            memory_tools()
+                .into_iter()
+                .chain(note_tools())
+                .chain(task_tools())
+                .collect(),
+        )
     }
 
     /// Registre sans outil.
@@ -187,7 +194,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_list_memory_and_note_tools_when_standard_registry_built() {
+    fn should_list_memory_note_and_task_tools_when_standard_registry_built() {
         // Arrange
         let registry = ToolRegistry::standard().expect("registre standard");
 
@@ -198,14 +205,19 @@ pub(crate) mod tests {
         assert_eq!(
             names,
             [
+                "add_task",
                 "create_note",
                 "delete_note",
+                "delete_task",
                 "forget_memory",
+                "list_tasks",
                 "remember",
                 "search_memories",
                 "search_notes",
+                "set_task_done",
                 "update_memory",
-                "update_note"
+                "update_note",
+                "update_task"
             ]
         );
     }

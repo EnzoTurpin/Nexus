@@ -268,7 +268,7 @@ async fn should_send_standard_tools_when_conversation_opened() {
         .as_array()
         .expect("outils")
         .len();
-    assert_eq!(tools, 8);
+    assert_eq!(tools, 13);
 }
 
 /// Réponse qui appelle `remember` `count` fois, avec des identifiants distincts.

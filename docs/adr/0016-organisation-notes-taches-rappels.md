@@ -26,7 +26,9 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
   ([ADR-0006](0006-stockage-sqlite-par-profil.md)), migration v2 et suivantes :
   - une note est un texte de 2 000 caractères au plus, cherchable sans accents (FTS5) ;
   - une tâche a un titre de 200 caractères au plus, une date d'échéance civile facultative, sans
-    notification, et une date de fin quand elle est faite ;
+    notification, au format `AAAA-MM-JJ` seul (une heure est refusée) ; la boîte de confirmation écrit
+    l'échéance avant le titre, « aucune » s'il n'y en a pas, et une date de fin
+    quand elle est faite ;
   - un rappel a un texte de 200 caractères au plus, un instant d'échéance et un état (en attente,
     notifié, manqué, annulé).
   Les textes suivent les règles des souvenirs : une seule ligne, sans caractère invisible ni
@@ -37,14 +39,15 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
   |---|---|---|
   | `create_note`, `add_task`, `set_reminder` | réversible | 3 notes, 5 tâches, 3 rappels |
   | `search_notes`, `list_tasks`, `list_reminders` | lecture | — |
-  | `complete_task`, `reopen_task` | réversible | — |
+  | `set_task_done` (faite ou de nouveau à faire ; la première date de fin est gardée) | réversible | — |
   | `update_note`, `update_task`, `cancel_reminder` | sensible | — |
   | `delete_note`, `delete_task` | critique | — |
 
   Modifier, annuler ou supprimer relit l'élément pour le montrer, et n'agit que s'il n'a pas
   changé depuis ; sans élément montré, l'action est refusée, plus strictement que pour la
-  mémoire, qui modifie alors sans comparer. Une lecture rend au plus 10 éléments ; une recherche
-  de notes vide rend les plus récentes ; une recherche suit les mêmes règles de texte. Une note tenant sur une ligne, une liste s'y écrit avec
+  mémoire, qui modifie alors sans comparer. Une lecture rend au plus 10 éléments (20 tâches, et la liste dit si elle est coupée) ; une recherche
+  de notes vide rend les plus récentes ; les identifiants de tâches ne sont jamais réutilisés,
+  car `set_task_done` agit sur l'identifiant seul ; une recherche suit les mêmes règles de texte. Une note tenant sur une ligne, une liste s'y écrit avec
   des virgules ou des points-virgules.
 - **D3. Dates.** Le modèle donne l'heure locale de Paris (`AAAA-MM-JJTHH:MM`), comme le message de
   date qu'il reçoit. Une heure qui n'existe pas (passage à l'heure d'été) est refusée ; une heure
@@ -74,7 +77,7 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
 - Les notes et les tâches restent dans la base du profil, séparées de l'autre profil comme la
   mémoire. Supprimer une note l'efface de sa table et de l'index de recherche, mais pas des
   conversations qui l'ont citée, en ajout seul ([ADR-0004](0004-historique-append-only.md)).
-- Une base passée en v2 ne s'ouvre plus avec NEXUS 0.1.0 (`DATA_TOO_NEW`).
+- Une base passée en v2 ou au-delà ne s'ouvre plus avec NEXUS 0.1.0 (`DATA_TOO_NEW`).
 - Le registre commun apprend qu'un profil a un rappel et quand, mais rien de son contenu.
 - En développement, la notification Windows est attribuée à PowerShell ; elle ne porte le nom de
   NEXUS qu'une fois l'application installée.
