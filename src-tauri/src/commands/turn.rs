@@ -1,8 +1,9 @@
-//! Commandes des tours : envoi en continu, annulation, confirmation, nouvelle conversation.
+//! Commandes des tours : envoi en continu, annulation, confirmation, nouvelle conversation et
+//! historique de la conversation ouverte.
 
 use std::sync::Arc;
 
-use nexus_session::ipc::{IpcError, TurnEventDto, TurnOutcomeDto};
+use nexus_session::ipc::{HistoryEntryDto, IpcError, TurnEventDto, TurnOutcomeDto};
 use nexus_session::{AppCore, EventSink};
 use tauri::State;
 use tauri::ipc::Channel;
@@ -39,4 +40,11 @@ pub async fn answer_confirmation(
 #[tauri::command]
 pub async fn new_conversation(core: State<'_, AppCore>) -> Result<(), IpcError> {
     Ok(core.new_conversation().await?)
+}
+
+#[tauri::command]
+pub async fn conversation_history(
+    core: State<'_, AppCore>,
+) -> Result<Vec<HistoryEntryDto>, IpcError> {
+    Ok(core.conversation_history().await?)
 }

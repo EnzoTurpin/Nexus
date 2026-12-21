@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
   AUTONOMIES,
+  HISTORY_ROLES,
   CAPABILITIES,
   CLOSED_REASONS,
   CONFIRMATION_ACTIONS,
@@ -13,11 +14,13 @@ import {
 import { fr } from "../../src/i18n/fr";
 import { app } from "../../src/i18n/fr/app";
 import { ipc } from "../../src/i18n/fr/ipc";
+import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
 import { profiles } from "../../src/i18n/fr/profiles";
 import { tools } from "../../src/i18n/fr/tools";
 import type {
+  HistoryRole,
   Autonomy,
   Capability,
   ConfirmationAction,
@@ -32,6 +35,7 @@ describe("IPC_VALUES", () => {
   it("should list every value of each contract type when compiled", () => {
     // Vérifié par `tsc` : une valeur oubliée rend les deux types différents.
     expectTypeOf<(typeof AUTONOMIES)[number]>().toEqualTypeOf<Autonomy>();
+    expectTypeOf<(typeof HISTORY_ROLES)[number]>().toEqualTypeOf<HistoryRole>();
     expectTypeOf<(typeof CAPABILITIES)[number]>().toEqualTypeOf<Capability>();
     expectTypeOf<(typeof RISK_LEVELS)[number]>().toEqualTypeOf<RiskLevel>();
     expectTypeOf<(typeof TURN_OUTCOMES)[number]>().toEqualTypeOf<TurnOutcome>();
@@ -59,7 +63,7 @@ describe("IPC_VALUES", () => {
 
   it("should keep every key when the translation modules are merged", () => {
     // Arrange
-    const modules = [app, onboarding, profiles, main, tools, ipc];
+    const modules = [app, onboarding, profiles, main, conversation, tools, ipc];
 
     // Act
     const declared = modules.reduce((count, module) => count + Object.keys(module).length, 0);

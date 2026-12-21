@@ -56,6 +56,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   d'attente affiché après trop d'essais, création d'un autre profil avec un PIN facultatif. Au
   déverrouillage, NEXUS montre la dernière réinitialisation du PIN par un autre profil et le
   nombre total. Polices Space Grotesk et Inter embarquées, sans appel réseau.
+- Au déverrouillage, l'écran principal reprend la conversation ouverte : ses 200 derniers
+  messages, en texte brut, avec l'heure de Paris, le plus récent en bas. Un message de plus de
+  8 000 caractères est coupé, et l'écran le signale.
 
 ### Fixed
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application

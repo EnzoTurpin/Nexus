@@ -8,6 +8,7 @@ mod api_key;
 mod broker;
 mod core;
 mod error;
+mod history;
 pub mod ipc;
 mod profiles;
 mod turn;
@@ -15,6 +16,8 @@ mod vault;
 
 #[cfg(test)]
 mod api_key_tests;
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod profiles_tests;
 #[cfg(test)]
@@ -25,5 +28,6 @@ mod turn_tests;
 pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};
 pub use error::SessionError;
+pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
 pub use turn::MAX_MESSAGE_CHARS;
 pub use vault::KeyVault;

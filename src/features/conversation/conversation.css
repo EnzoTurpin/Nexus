@@ -1,0 +1,66 @@
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.conversation__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.message {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.message--user {
+  align-self: flex-end;
+  border: 1px solid var(--color-accent);
+}
+
+.message--assistant {
+  align-self: flex-start;
+}
+
+.message__meta {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.message__author {
+  font-weight: 600;
+}
+
+.message__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Un caractère de sens d'écriture dans le texte ne déborde pas sur le reste du message. */
+  unicode-bidi: plaintext;
+}
+
+.message__truncated {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.conversation-area:focus {
+  outline: none;
+}

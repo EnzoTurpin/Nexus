@@ -3,6 +3,7 @@ import type {
   Capability,
   ConfirmationAction,
   ConfirmationClosedReason,
+  HistoryRole,
   IpcErrorCode,
   RestartReason,
   RiskLevel,
@@ -14,6 +15,8 @@ import type {
 // qu'aucune valeur ne manque.
 
 export const AUTONOMIES = ["cautious", "free"] as const satisfies readonly Autonomy[];
+
+export const HISTORY_ROLES = ["user", "assistant"] as const satisfies readonly HistoryRole[];
 
 export const CAPABILITIES = [
   "memory",

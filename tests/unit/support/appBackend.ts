@@ -2,13 +2,17 @@ import { IPC_COMMANDS } from "../../../src/constants/IPC_COMMANDS";
 import { MAMAN, MELVYN } from "./fixtures";
 import { answer, type Handler } from "./mockBackend";
 
-/** Cœur simulé pour un démarrage ordinaire : clé enregistrée, deux profils, aucun ouvert. */
+/**
+ * Cœur simulé pour un démarrage ordinaire : clé enregistrée, deux profils, aucun ouvert, et une
+ * conversation vide une fois un profil ouvert.
+ */
 export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
   return {
     [IPC_COMMANDS.appVersion]: answer("0.1.0"),
     [IPC_COMMANDS.apiKeyStatus]: answer({ configured: true }),
     [IPC_COMMANDS.activeProfile]: answer(null),
     [IPC_COMMANDS.listProfiles]: answer([MELVYN, MAMAN]),
+    [IPC_COMMANDS.conversationHistory]: answer([]),
     [IPC_COMMANDS.emergencyShortcutStatus]: answer({
       registered: true,
       shortcut: "control+alt+Escape",

@@ -110,6 +110,22 @@ Points reportés par l'étape 5a :
   donc sans contenu, règle tenue par un test de `src-tauri` ;
 - `listen` en échec n'est pas retenté : l'interface le signale et demande de redémarrer.
 
+Points reportés par l'étape 5c :
+
+- 5d : le hook de l'historique gagne l'ajout d'une entrée et la mise à jour de la dernière,
+  pour ne pas relire 200 messages après chaque tour ; la liste ne descend en bas que si
+  l'utilisateur y était ; une région `aria-live` dédiée annonce la réponse terminée, pas la liste
+  entière ;
+- 5d : un refus archive la conversation, que `conversation_history` rend alors vide : garder à
+  l'écran les messages déjà affichés et montrer le refus ;
+- 5d : après un repli de modèle, le texte du modèle qui a refusé reste dans l'historique ; le
+  flux en direct doit montrer le même texte, ou les deux l'écarter (à trancher) ;
+- la réparation d'une réponse interrompue enregistre « (réponse interrompue) » en français dans
+  la base, hors de `src/i18n` : c'est le texte renvoyé à l'API ;
+- 200 messages sans pagination (décision D7, dérogation à la règle des 50 éléments de
+  CLAUDE.md) : à noter dans l'ADR-0015 ; un repère pourrait signaler les messages que la
+  compaction a résumés.
+
 Points reportés par l'étape 5b :
 
 - fait : noms de profil en alphabet latin seulement, et refus d'un nom qui se lit comme celui
@@ -141,8 +157,8 @@ Points reportés par l'étape 4c :
 
 Points reportés par l'étape 4b :
 
-- étape 5 : l'interface affiche l'historique de la conversation au déverrouillage (commande à
-  ajouter) ;
+- fait en 5c : l'interface affiche l'historique de la conversation au déverrouillage (commande
+  `conversation_history`) ;
 - limite connue : la charge JSON d'une commande qui porte le PIN ou la clé n'est pas effacée de
   la mémoire ([ADR-0014](adr/0014-session-et-contrat-ipc.md)) ;
 - avant une deuxième fenêtre : manifeste des commandes (`AppManifest` dans `build.rs`) et

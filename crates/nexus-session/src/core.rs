@@ -206,6 +206,11 @@ impl Session {
         Ok(guard)
     }
 
+    /// Vrai une fois la session fermée par un verrouillage ou un changement de profil.
+    pub(crate) fn is_closed(&self) -> Result<bool, SessionError> {
+        Ok(lock(&self.turn)?.closed)
+    }
+
     /// Annule le tour en cours, s'il y en a un, et dit s'il y en avait un.
     pub(crate) fn cancel_turn(&self) -> Result<bool, SessionError> {
         let slot = lock(&self.turn)?;

@@ -7,5 +7,4 @@ export const main = {
   "main.pinReset.noticeNoDate": "Ton code PIN a été réinitialisé par {name}.",
   "main.pinReset.count": "{count} réinitialisations en tout.",
   "main.pinReset.unknownProfile": "un autre profil",
-  "main.placeholder.chat": "La conversation s'affichera ici.",
 } as const;

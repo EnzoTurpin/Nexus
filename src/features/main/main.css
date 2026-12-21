@@ -11,8 +11,3 @@
   justify-content: space-between;
   gap: 16px;
 }
-
-.main-screen__placeholder {
-  margin: 0;
-  color: var(--color-muted);
-}

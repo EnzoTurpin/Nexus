@@ -1,11 +1,11 @@
 import { Channel } from "@tauri-apps/api/core";
 
 import { IPC_COMMANDS } from "../constants/IPC_COMMANDS";
-import type { TurnEvent, TurnOutcome } from "../types/Ipc.types";
+import type { HistoryEntry, TurnEvent, TurnOutcome } from "../types/Ipc.types";
 import { call } from "./ipc/call";
-import { isBoolean, isNull } from "./ipc/guards";
+import { isArrayOf, isBoolean, isNull } from "./ipc/guards";
 import { isTurnEvent } from "./ipc/turnEvent";
-import { isTurnOutcome } from "./ipc/validators";
+import { isHistoryEntry, isTurnOutcome } from "./ipc/validators";
 
 export interface TurnListener {
   /** Événement du tour, dans l'ordre d'émission. */
@@ -37,4 +37,9 @@ export async function answerConfirmation(id: number, approved: boolean): Promise
 
 export async function newConversation(): Promise<void> {
   await call(IPC_COMMANDS.newConversation, isNull);
+}
+
+/** Les derniers messages de la conversation ouverte, du plus ancien au plus récent. */
+export function fetchConversationHistory(): Promise<readonly HistoryEntry[]> {
+  return call(IPC_COMMANDS.conversationHistory, isArrayOf(isHistoryEntry));
 }

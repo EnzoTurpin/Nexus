@@ -16,6 +16,21 @@ export interface ProfileSummary {
   readonly hasPin: boolean;
 }
 
+/** Auteur d'un message de l'historique. */
+export type HistoryRole = "user" | "assistant";
+
+/** Message de la conversation ouverte, relu au déverrouillage. */
+export interface HistoryEntry {
+  /** Rang dans la conversation, unique. */
+  readonly seq: number;
+  readonly role: HistoryRole;
+  /** Instant RFC 3339, en UTC. */
+  readonly at: string;
+  readonly text: string;
+  /** Le texte a été coupé par le cœur. */
+  readonly truncated: boolean;
+}
+
 export interface PinReset {
   readonly resetBy: string;
   /** Instant RFC 3339, en UTC. */
