@@ -12,7 +12,7 @@ pub use pin_reset::PinReset;
 use std::path::Path;
 
 use jiff::Timestamp;
-use nexus_core::{CapabilitySet, Profile, ProfileId};
+use nexus_core::{CapabilitySet, DisplayName, Profile, ProfileId};
 use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
 
 use crate::connection;
@@ -56,7 +56,8 @@ impl ProfileRegistry {
     ///
     /// # Errors
     ///
-    /// [`StorageError::ProfileAlreadyExists`] si l'identifiant est pris.
+    /// [`StorageError::ProfileAlreadyExists`] si l'identifiant est pris,
+    /// [`StorageError::DisplayNameTaken`] si le nom se lit comme celui d'un autre profil.
     pub fn create(&mut self, profile: &Profile, now: Timestamp) -> Result<(), StorageError> {
         let budget = profile.monthly_budget.map(micro_usd_to_i64).transpose()?;
         let transaction = self
@@ -73,6 +74,7 @@ impl ProfileRegistry {
         if exists {
             return Err(StorageError::ProfileAlreadyExists);
         }
+        check_name_free(&transaction, profile)?;
         transaction.execute(
             "INSERT INTO profiles (id, display_name, autonomy, capabilities, \
              monthly_budget_micros, created_at_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -159,14 +161,34 @@ impl StoredProfile {
     }
 }
 
+/// Refuse un nom affiché qui se lit comme celui d'un autre profil : sur l'écran de choix et dans
+/// l'avertissement de réinitialisation du PIN, un profil ne doit pas pouvoir en imiter un autre.
+pub(crate) fn check_name_free(
+    connection: &Connection,
+    profile: &Profile,
+) -> Result<(), StorageError> {
+    let mut statement = connection.prepare("SELECT display_name FROM profiles WHERE id <> ?1")?;
+    let names = statement.query_map([profile.id.as_str()], |row| row.get::<_, String>(0))?;
+    for stored in names {
+        let stored: DisplayName = stored?.parse().map_err(|_| StorageError::CorruptValue)?;
+        if stored.looks_like(&profile.display_name) {
+            return Err(StorageError::DisplayNameTaken);
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
 
+    /// Profil dont le nom affiché est l'identifiant avec une majuscule (« melvyn » → « Melvyn »).
     pub(crate) fn profile(id: &str) -> Profile {
+        let mut name = id.to_owned();
+        name[..1].make_ascii_uppercase();
         Profile::new(
             id.parse().expect("identifiant valide"),
-            "Melvyn".parse().expect("nom valide"),
+            name.parse().expect("nom valide"),
         )
     }
 
@@ -224,6 +246,23 @@ pub(crate) mod tests {
 
         // Assert
         assert_eq!(fetched, profile("melvyn"));
+    }
+
+    #[test]
+    fn should_reject_profile_when_name_looks_like_another() {
+        // Arrange
+        let mut registry = registry_with("maman");
+        let imitation = Profile::new(
+            "intrus".parse().expect("identifiant valide"),
+            " MAMAN ".parse().expect("nom valide"),
+        );
+
+        // Act
+        let result = registry.create(&imitation, now());
+
+        // Assert
+        assert!(matches!(result, Err(StorageError::DisplayNameTaken)));
+        assert_eq!(registry.list().expect("liste lue").len(), 1);
     }
 
     #[test]

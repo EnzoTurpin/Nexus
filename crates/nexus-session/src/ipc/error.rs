@@ -24,6 +24,7 @@ pub enum IpcErrorCode {
     UnknownAutonomy,
     ProfileNotFound,
     ProfileAlreadyExists,
+    DisplayNameTaken,
     DataTooNew,
     ApiKeyMissing,
     InvalidApiKeyFormat,
@@ -108,6 +109,7 @@ fn storage(error: &StorageError) -> IpcError {
     IpcError::code(match error {
         StorageError::ProfileNotFound => IpcErrorCode::ProfileNotFound,
         StorageError::ProfileAlreadyExists => IpcErrorCode::ProfileAlreadyExists,
+        StorageError::DisplayNameTaken => IpcErrorCode::DisplayNameTaken,
         StorageError::InvalidPin(_) => IpcErrorCode::InvalidPinFormat,
         StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
@@ -157,7 +159,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 29] = [
+    const ALL_CODES: [IpcErrorCode; 30] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -172,6 +174,7 @@ mod tests {
         IpcErrorCode::UnknownAutonomy,
         IpcErrorCode::ProfileNotFound,
         IpcErrorCode::ProfileAlreadyExists,
+        IpcErrorCode::DisplayNameTaken,
         IpcErrorCode::DataTooNew,
         IpcErrorCode::ApiKeyMissing,
         IpcErrorCode::InvalidApiKeyFormat,
@@ -205,6 +208,7 @@ mod tests {
             | IpcErrorCode::UnknownAutonomy
             | IpcErrorCode::ProfileNotFound
             | IpcErrorCode::ProfileAlreadyExists
+            | IpcErrorCode::DisplayNameTaken
             | IpcErrorCode::DataTooNew
             | IpcErrorCode::ApiKeyMissing
             | IpcErrorCode::InvalidApiKeyFormat

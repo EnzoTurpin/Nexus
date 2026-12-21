@@ -61,7 +61,6 @@ describe("ApiKeySetup", () => {
     // Assert
     expect(calls.find((call) => call.command === IPC_COMMANDS.setApiKey)?.args).toEqual({
       key: KEY,
-      pin: null,
     });
   });
 

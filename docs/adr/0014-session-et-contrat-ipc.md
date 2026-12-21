@@ -73,3 +73,22 @@ l'interface parle au cœur Rust, et qui a le droit de faire quoi au premier lanc
   choisir le compte de facturation. Il ne pourra plus la changer sans PIN ensuite.
 - La charge JSON d'une commande qui porte le PIN ou la clé n'est pas effacée de la mémoire : limite
   connue de l'IPC de Tauri.
+
+## Amendement du 2026-12-21 (étape 5b)
+
+Décisions de l'utilisateur après l'audit de sécurité de l'étape 5b :
+
+- **Clé d'API sans profil ni PIN.** Elle se règle dans les paramètres généraux, ouverts depuis
+  l'écran des profils sans déverrouiller de profil. `set_api_key` et `delete_api_key` ne prennent
+  plus de PIN et n'exigent plus de profil actif. Ceci remplace la dernière puce de « Droits au
+  premier lancement et ensuite » et la conséquence sur la clé du premier lancement.
+  - Pourquoi : un profil que l'on crée soi-même suffisait à satisfaire la vérification du PIN, qui
+    ne protégeait donc rien ; et tout programme de la session Windows peut réécrire l'entrée du
+    Gestionnaire d'identifiants.
+  - Risque accepté dans le cadre familial : quiconque est devant le PC peut remplacer la clé, et
+    les conversations partent alors sur le compte Anthropic de cette clé.
+- **Noms affichés.** Ils n'acceptent que l'alphabet latin (accents compris), les chiffres,
+  l'espace, le tiret et l'apostrophe. Deux profils ne peuvent pas porter des noms qui se lisent
+  pareil : casse, accents et espaces ignorés, I, l et 1 confondus, ainsi que O et 0. Erreur
+  `DISPLAY_NAME_TAKEN`. Un profil ne peut donc plus en imiter un autre sur l'écran de choix, ni
+  signer une réinitialisation de PIN du nom d'un autre.

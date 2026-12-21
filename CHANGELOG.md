@@ -42,10 +42,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 
 - Session du profil actif et contrat IPC, pas encore reliés à des écrans : 17 commandes pour
   les profils, le PIN, les réglages, l'envoi d'un message en continu, l'annulation, les
-  confirmations et la clé d'API. Le PIN est redemandé pour les réglages, la clé et la
+  confirmations et la clé d'API. Le PIN est redemandé pour les réglages et la
   réinitialisation du PIN de l'autre profil ; on ne réinitialise jamais son propre PIN.
-- Clé d'API rangée dans le Gestionnaire d'identifiants Windows, commune aux profils : la première
-  se saisit sans profil, la changer ensuite demande un profil déverrouillé et son PIN.
+- Clé d'API rangée dans le Gestionnaire d'identifiants Windows, commune aux profils.
 
 - Arrêt d'urgence sur Ctrl+Alt+Échap, où que soit le focus, et dans le menu de l'icône de
   notification : il annule le tour en cours, ses confirmations et une compaction en cours.
@@ -63,6 +62,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   le tenait au démarrage, et met alors à jour le menu de l'icône.
 
 ### Changed
+- La clé d'API se pose, se change et se supprime sans profil ni PIN : elle se règlera dans les
+  paramètres généraux, à l'écran des profils (amendement de l'ADR-0014).
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
   d'outil suivant, même au milieu d'une réponse, et non plus au message suivant. Une capacité
   retirée pendant une demande de confirmation l'emporte sur l'approbation.
@@ -89,6 +90,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   action confirmée sans réponse de l'utilisateur.
 
 ### Security
+- Les noms de profil n'acceptent plus que l'alphabet latin, les chiffres, l'espace, le tiret et
+  l'apostrophe, et deux profils ne peuvent plus porter des noms qui se lisent pareil (casse,
+  accents, espaces, I/l/1 et O/0 près) : un profil ne peut plus en imiter un autre sur l'écran de
+  choix ni signer une réinitialisation de PIN du nom d'un autre.
 - Une demande de confirmation porte un identifiant à usage unique et vaut refus sans réponse
   au bout de 2 minutes. Aucune commande ne renvoie la clé d'API, et l'interface ne reçoit
   qu'un code d'erreur, jamais le texte d'une erreur interne.

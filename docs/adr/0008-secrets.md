@@ -28,7 +28,8 @@ lancement ([ADR-0010](0010-modele-de-menace.md)).
 
 - La clé est protégée par la session Windows, comme les autres identifiants de l'utilisateur.
 - Les deux profils partagent la même clé, donc le même compte de facturation.
-- Changer de clé passe par les réglages de NEXUS, protégés par le PIN du profil s'il en a un.
+- Changer de clé passe par les paramètres généraux de NEXUS, sans PIN (amendement de
+  l'[ADR-0014](0014-session-et-contrat-ipc.md) du 2026-12-21).
 - Nouvelle dépendance en phase 1 : `secrecy`.
 - Mise en œuvre à l'étape 4b (2026-12-20) : `keyring-core` 1.1.0 et
   `windows-native-keyring-store` 1.1.0, service `NEXUS`, utilisateur `anthropic-api-key`, dans le

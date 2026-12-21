@@ -20,7 +20,7 @@ export function ApiKeySetup() {
 
   const save = useCallback(
     async (value: string) => {
-      await setApiKey(value, null);
+      await setApiKey(value);
       dispatch({ type: "apiKeySaved" });
     },
     [dispatch],

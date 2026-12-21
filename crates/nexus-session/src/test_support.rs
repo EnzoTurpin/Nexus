@@ -55,14 +55,14 @@ pub(crate) async fn unlocked_harness() -> Harness {
     let harness = harness();
     harness
         .core
+        .set_api_key(SecretString::from(KEY))
+        .await
+        .expect("clé enregistrée");
+    harness
+        .core
         .create_profile("melvyn", "Melvyn", pin())
         .await
         .expect("profil créé");
-    harness
-        .core
-        .set_api_key(SecretString::from(KEY), None)
-        .await
-        .expect("clé enregistrée");
     harness
         .core
         .unlock_profile("melvyn", pin())

@@ -112,11 +112,11 @@ Points reportés par l'étape 5a :
 
 Points reportés par l'étape 5b :
 
-- à trancher : deux profils peuvent porter le même nom affiché (« Maman » et « maman »), ce qui
-  permet d'imiter un profil sur l'écran de choix et de signer une réinitialisation de PIN du nom
-  d'un autre ; refuser côté cœur un nom déjà pris après normalisation (NFKC, casse, espaces) ;
-- à trancher : sans clé enregistrée (après « Plus tard » ou une suppression), la clé se pose sans
-  PIN même quand des profils ont un PIN ; l'ADR-0014 n'accepte ce risque qu'au premier lancement ;
+- fait : noms de profil en alphabet latin seulement, et refus d'un nom qui se lit comme celui
+  d'un autre profil, à la création comme au renommage (amendement de l'ADR-0014) ; des profils
+  créés avant la règle peuvent encore porter des noms semblables ;
+- fait : la clé d'API se règle sans profil ni PIN (amendement de l'ADR-0014) ; 5f : menu
+  « Paramètres » en bas de l'écran des profils, avec la clé d'API ;
 - le cœur garde tout l'historique des réinitialisations de PIN sans acquittement : l'interface
   montre la dernière et le total à chaque déverrouillage ;
 - deux cartes de profil peuvent lancer un déverrouillage en même temps ; le cœur sérialise la
@@ -148,8 +148,7 @@ Points reportés par l'étape 4b :
 - avant une deuxième fenêtre : manifeste des commandes (`AppManifest` dans `build.rs`) et
   permissions `allow-<commande>` par fenêtre dans `capabilities/`, pour qu'une surcouche ne
   puisse pas appeler `set_api_key` ni `reset_pin` ;
-- en développement seulement : `api_key_status` ne voit pas la clé lue dans `ANTHROPIC_API_KEY`,
-  donc une clé peut alors s'enregistrer sans PIN.
+- en développement seulement : `api_key_status` ne voit pas la clé lue dans `ANTHROPIC_API_KEY`.
 
 Points reportés par l'étape 3c :
 

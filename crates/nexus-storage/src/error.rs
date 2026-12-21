@@ -12,6 +12,9 @@ pub enum StorageError {
     ProfileNotFound,
     #[error("profil déjà existant")]
     ProfileAlreadyExists,
+    /// Un autre profil porte un nom qui se lit pareil.
+    #[error("nom affiché déjà pris")]
+    DisplayNameTaken,
     #[error("réglages d'un autre profil que celui déverrouillé")]
     ProfileMismatch,
     #[error("réinitialisation de son propre PIN")]

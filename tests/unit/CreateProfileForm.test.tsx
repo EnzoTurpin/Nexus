@@ -125,6 +125,19 @@ describe("CreateProfileForm", () => {
     expect(await screen.findByText("Ce profil existe déjà.")).toBeTruthy();
   });
 
+  it("should ask for another name when one looking alike is taken", async () => {
+    // Arrange
+    backendCreating({ [IPC_COMMANDS.createProfile]: reject({ code: "DISPLAY_NAME_TAKEN" }) });
+    const user = await openForm();
+    await user.type(screen.getByLabelText("Prénom ou nom affiché"), "maman");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Créer le profil" }));
+
+    // Assert
+    expect(await screen.findByText(/Un autre profil porte déjà ce nom/)).toBeTruthy();
+  });
+
   it("should open the created profile without creating another when retried after a failed unlock", async () => {
     // Arrange
     let unlocks = 0;
