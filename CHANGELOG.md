@@ -49,6 +49,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 
 - Arrêt d'urgence sur Ctrl+Alt+Échap, où que soit le focus, et dans le menu de l'icône de
   notification : il annule le tour en cours, ses confirmations et une compaction en cours.
+- Interface : au démarrage, NEXUS choisit son écran selon la clé d'API et les profils, prévient
+  quand une autre application a pris Ctrl+Alt+Échap, et confirme chaque arrêt d'urgence par un
+  bandeau qui reste jusqu'à ce qu'on le ferme.
 
 ### Changed
 - Les réglages du profil (budget, autonomie, capacités) s'appliquent dès la requête ou l'appel
@@ -92,6 +95,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Les souvenirs refusent les sauts de ligne et les caractères invisibles, sont rendus au modèle
   comme des données, et ne sont modifiés ou oubliés que s'ils n'ont pas changé depuis la
   confirmation.
+- L'interface valide chaque réponse du cœur avant de l'afficher et ne peut qu'écouter les
+  événements, jamais en émettre. Le glisser-déposer natif, qui révélerait les chemins des
+  fichiers, est désactivé. Un test refuse toute permission de la fenêtre autre que l'écoute,
+  toute CSP permissive et tout événement global qui porterait du contenu.
 - En production, `RUST_LOG` est ignorée et le message d'une panique n'est pas journalisé.
 - En développement, le corps des requêtes à l'API Claude n'est jamais journalisé, même avec
   `RUST_LOG=trace`.
