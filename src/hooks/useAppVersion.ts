@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { fetchAppVersion } from "../services/ipcService";
+import { fetchAppVersion } from "../services/appService";
 import type { AsyncValue } from "../types/AsyncValue.types";
 
 /** Version de l'application, lue une fois auprès du cœur Rust. */

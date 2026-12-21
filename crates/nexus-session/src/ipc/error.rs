@@ -155,7 +155,8 @@ mod tests {
         serde_json::to_value(IpcError::from(error)).expect("erreur sérialisée")
     }
 
-    /// Tous les codes ; le `match` ne compile plus si un code est ajouté sans être listé ici.
+    /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
+    /// un nouveau code, pas à l'ajouter ici.
     const ALL_CODES: [IpcErrorCode; 29] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
@@ -225,7 +226,7 @@ mod tests {
     #[test]
     fn should_translate_every_code_when_interface_shows_error() {
         // Arrange
-        let translations = include_str!("../../../../src/i18n/fr.ts");
+        let translations = include_str!("../../../../src/i18n/fr/ipc.ts");
 
         // Act
         let missing: Vec<String> = ALL_CODES
@@ -237,7 +238,10 @@ mod tests {
             .collect();
 
         // Assert
-        assert!(missing.is_empty(), "textes absents de fr.ts : {missing:?}");
+        assert!(
+            missing.is_empty(),
+            "textes absents de fr/ipc.ts : {missing:?}"
+        );
     }
 
     #[test]

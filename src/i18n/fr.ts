@@ -1,46 +1,12 @@
+import { app } from "./fr/app";
+import { ipc } from "./fr/ipc";
+import { tools } from "./fr/tools";
+
 /**
- * Textes de l'interface. Le français est la langue de référence (addendum Rust de CLAUDE.md).
- * Version 2 du 2026-12-20 : codes d'erreur du contrat IPC et actions à confirmer.
+ * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
+ * référence (addendum Rust de CLAUDE.md).
+ * Version 3 du 2026-12-21 : découpage par module, textes du démarrage et de l'arrêt d'urgence.
  */
-export const fr = {
-  "app.header.title": "NEXUS",
-  "app.status.foundations": "Les fondations sont en place. Le cerveau arrive en phase 1.",
-  "app.version.loading": "Lecture de la version…",
-  "app.version.ready": "Version {version}",
-  "app.version.error": "Version indisponible",
-  "tools.memory.remember": "Retenir un souvenir",
-  "tools.memory.forget": "Oublier un souvenir",
-  "tools.memory.search": "Chercher dans les souvenirs",
-  "tools.memory.update": "Modifier un souvenir",
-  "ipc.error.NO_ACTIVE_PROFILE": "Choisis d'abord un profil.",
-  "ipc.error.TURN_IN_PROGRESS": "NEXUS répond encore au message précédent.",
-  "ipc.error.EMPTY_MESSAGE": "Le message est vide.",
-  "ipc.error.MESSAGE_TOO_LONG": "Le message est trop long.",
-  "ipc.error.PIN_REJECTED": "Code PIN incorrect.",
-  "ipc.error.PIN_LOCKED": "Trop d'essais : réessaie dans {seconds} s.",
-  "ipc.error.INVALID_PIN_FORMAT": "Le code PIN compte de 4 à 8 chiffres.",
-  "ipc.error.CANNOT_RESET_OWN_PIN": "Ton propre code PIN se change dans tes réglages.",
-  "ipc.error.INVALID_PROFILE_ID": "Identifiant de profil invalide.",
-  "ipc.error.INVALID_DISPLAY_NAME": "Nom invalide.",
-  "ipc.error.UNKNOWN_CAPABILITY": "Capacité inconnue.",
-  "ipc.error.UNKNOWN_AUTONOMY": "Niveau d'autonomie inconnu.",
-  "ipc.error.PROFILE_NOT_FOUND": "Ce profil n'existe pas.",
-  "ipc.error.PROFILE_ALREADY_EXISTS": "Ce profil existe déjà.",
-  "ipc.error.DATA_TOO_NEW": "Ces données viennent d'une version plus récente de NEXUS.",
-  "ipc.error.API_KEY_MISSING": "Aucune clé d'API n'est enregistrée.",
-  "ipc.error.INVALID_API_KEY_FORMAT": "Cette clé ne ressemble pas à une clé d'API Anthropic.",
-  "ipc.error.CONFIRMATION_UNKNOWN": "Cette demande a expiré ou a déjà reçu une réponse.",
-  "ipc.error.BUDGET_EXHAUSTED": "Le budget du mois est épuisé.",
-  "ipc.error.INVALID_API_KEY": "La clé d'API est refusée par Anthropic.",
-  "ipc.error.CREDIT_EXHAUSTED": "Le crédit du compte Anthropic est épuisé.",
-  "ipc.error.RATE_LIMITED": "Trop de requêtes : réessaie dans un instant.",
-  "ipc.error.OVERLOADED": "Claude est surchargé : réessaie dans un instant.",
-  "ipc.error.NETWORK": "Connexion impossible.",
-  "ipc.error.TIMEOUT": "Claude n'a pas répondu à temps.",
-  "ipc.error.API_ERROR": "Erreur de l'API ({status}).",
-  "ipc.error.KEYRING_UNAVAILABLE": "Le Gestionnaire d'identifiants Windows ne répond pas.",
-  "ipc.error.STORAGE": "Erreur d'enregistrement des données.",
-  "ipc.error.INTERNAL": "Erreur interne de NEXUS.",
-} as const;
+export const fr = { ...app, ...tools, ...ipc } as const;
 
 export type TranslationKey = keyof typeof fr;

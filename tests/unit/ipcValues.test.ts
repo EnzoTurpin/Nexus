@@ -1,0 +1,67 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+
+import {
+  AUTONOMIES,
+  CAPABILITIES,
+  CLOSED_REASONS,
+  CONFIRMATION_ACTIONS,
+  IPC_ERROR_CODES,
+  RESTART_REASONS,
+  RISK_LEVELS,
+  TURN_OUTCOMES,
+} from "../../src/constants/IPC_VALUES";
+import { fr } from "../../src/i18n/fr";
+import { app } from "../../src/i18n/fr/app";
+import { ipc } from "../../src/i18n/fr/ipc";
+import { tools } from "../../src/i18n/fr/tools";
+import type {
+  Autonomy,
+  Capability,
+  ConfirmationAction,
+  ConfirmationClosedReason,
+  IpcErrorCode,
+  RestartReason,
+  RiskLevel,
+  TurnOutcome,
+} from "../../src/types/Ipc.types";
+
+describe("IPC_VALUES", () => {
+  it("should list every value of each contract type when compiled", () => {
+    // Vérifié par `tsc` : une valeur oubliée rend les deux types différents.
+    expectTypeOf<(typeof AUTONOMIES)[number]>().toEqualTypeOf<Autonomy>();
+    expectTypeOf<(typeof CAPABILITIES)[number]>().toEqualTypeOf<Capability>();
+    expectTypeOf<(typeof RISK_LEVELS)[number]>().toEqualTypeOf<RiskLevel>();
+    expectTypeOf<(typeof TURN_OUTCOMES)[number]>().toEqualTypeOf<TurnOutcome>();
+    expectTypeOf<(typeof CLOSED_REASONS)[number]>().toEqualTypeOf<ConfirmationClosedReason>();
+    expectTypeOf<(typeof RESTART_REASONS)[number]>().toEqualTypeOf<RestartReason>();
+    expectTypeOf<(typeof CONFIRMATION_ACTIONS)[number]>().toEqualTypeOf<ConfirmationAction>();
+    expectTypeOf<(typeof IPC_ERROR_CODES)[number]>().toEqualTypeOf<IpcErrorCode>();
+  });
+
+  it("should translate every confirmation action when the interface shows it", () => {
+    // Act
+    const missing = CONFIRMATION_ACTIONS.filter((action) => !(action in fr));
+
+    // Assert
+    expect(missing).toEqual([]);
+  });
+
+  it("should translate every error code when the interface shows it", () => {
+    // Act
+    const missing = IPC_ERROR_CODES.filter((code) => !(`ipc.error.${code}` in fr));
+
+    // Assert
+    expect(missing).toEqual([]);
+  });
+
+  it("should keep every key when the translation modules are merged", () => {
+    // Arrange
+    const modules = [app, tools, ipc];
+
+    // Act
+    const declared = modules.reduce((count, module) => count + Object.keys(module).length, 0);
+
+    // Assert
+    expect(Object.keys(fr)).toHaveLength(declared);
+  });
+});

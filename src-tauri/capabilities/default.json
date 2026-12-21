@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Fenêtre principale : aucune permission de plugin, seulement les commandes de NEXUS.",
+  "description": "Fenêtre principale : les commandes de NEXUS, et l'écoute des événements du cœur (arrêt d'urgence) sans pouvoir en émettre.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }
