@@ -168,6 +168,28 @@ impl ProfileRegistry {
         Ok(changed > 0)
     }
 
+    /// Note en échec les sonneries restées « en cours » d'une exécution précédente, et rend leurs
+    /// profils, chacun une fois.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError`] si la base échoue ou contient une valeur invalide.
+    pub fn fail_interrupted_alarms(
+        &mut self,
+        now: Timestamp,
+    ) -> Result<Vec<ProfileId>, StorageError> {
+        let sql = format!("SELECT {ALARM_COLUMNS} FROM reminder_alarms WHERE state = 'firing'");
+        let interrupted = self.alarms_where(&sql, [])?;
+        let mut profiles = Vec::new();
+        for alarm in interrupted {
+            self.move_alarm(&alarm, AlarmState::Firing, AlarmState::Failed, now)?;
+            if !profiles.contains(&alarm.profile) {
+                profiles.push(alarm.profile);
+            }
+        }
+        Ok(profiles)
+    }
+
     /// Retire la sonnerie de l'index, quel que soit son état.
     ///
     /// # Errors
@@ -193,6 +215,21 @@ impl ProfileRegistry {
              WHERE profile_id = ?1 AND state <> 'pending' ORDER BY due_at_ms"
         );
         self.alarms_where(&sql, params![profile.as_str()])
+    }
+
+    /// Nombre de rappels de `profile` notés manqués ou refusés par Windows, pas encore reportés dans
+    /// sa base.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError`] si la base échoue.
+    pub fn missed_count(&self, profile: &ProfileId) -> Result<u32, StorageError> {
+        Ok(self.connection.query_row(
+            "SELECT count(*) FROM reminder_alarms \
+             WHERE profile_id = ?1 AND state IN ('missed', 'failed')",
+            [profile.as_str()],
+            |row| row.get(0),
+        )?)
     }
 
     /// Sonneries du profil, toutes états confondus, la plus proche d'abord.

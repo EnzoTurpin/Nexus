@@ -17,6 +17,8 @@ pub enum Notice {
     Open { text: String, due_at: Timestamp },
     /// Rappel d'un profil verrouillé : le nom du profil seulement.
     Locked { name: String, due_at: Timestamp },
+    /// Rappels manqués d'un profil : leur nombre seulement, même si le profil est ouvert.
+    Missed { name: String, count: u32 },
 }
 
 impl fmt::Debug for Notice {
@@ -24,23 +26,32 @@ impl fmt::Debug for Notice {
         match self {
             Self::Open { due_at, .. } => write!(formatter, "Open({due_at})"),
             Self::Locked { due_at, .. } => write!(formatter, "Locked({due_at})"),
+            Self::Missed { count, .. } => write!(formatter, "Missed({count})"),
         }
     }
 }
 
 /// Identifiants techniques d'une notification : son profil, qui permet de les effacer toutes
-/// au verrouillage, et son rappel.
+/// au verrouillage, et son rappel, ou aucun pour l'annonce groupée des rappels manqués. Une
+/// notification remplace celle qui porte les mêmes identifiants.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NoticeTag {
     pub profile: ProfileId,
-    pub reminder: ReminderId,
+    pub reminder: Option<ReminderId>,
 }
 
 impl NoticeTag {
     pub(crate) fn of(alarm: &Alarm) -> Self {
         Self {
             profile: alarm.profile.clone(),
-            reminder: alarm.reminder,
+            reminder: Some(alarm.reminder),
+        }
+    }
+
+    pub(crate) fn missed(profile: &ProfileId) -> Self {
+        Self {
+            profile: profile.clone(),
+            reminder: None,
         }
     }
 }

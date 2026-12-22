@@ -14,6 +14,7 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
     [IPC_COMMANDS.activeProfile]: answer(null),
     [IPC_COMMANDS.listProfiles]: answer([MELVYN, MAMAN]),
     [IPC_COMMANDS.conversationHistory]: answer([]),
+    [IPC_COMMANDS.missedReminders]: answer({ total: 0, reminders: [] }),
     [IPC_COMMANDS.emergencyShortcutStatus]: answer({
       registered: true,
       shortcut: "control+alt+Escape",

@@ -8,6 +8,7 @@ mod error;
 mod events;
 mod history;
 mod profile;
+mod reminders;
 mod usage;
 
 #[cfg(test)]
@@ -20,6 +21,7 @@ pub use profile::{
     ActiveProfile, ApiKeyStatus, AutostartStatus, PinResetDto, ProfileSettings,
     ProfileSettingsInput, ProfileSummary, TurnOutcomeDto,
 };
+pub use reminders::{MissedReminderDto, MissedRemindersDto};
 pub use usage::{BudgetStatusDto, MonthlyUsageDto};
 
 use nexus_core::Capability;

@@ -19,3 +19,9 @@ pub const REMINDER_FOR: &str = "Rappel pour";
 pub const REMINDER_SCHEDULED_FOR: &str = "Programmé pour le";
 /// `reminders.notification.dateFormat`, format `strftime` de la date prévue
 pub const REMINDER_DATE_FORMAT: &str = "%d/%m à %H:%M";
+/// `reminders.notification.missedOne`, suivi du nom du profil
+pub const MISSED_ONE_FOR: &str = "1 rappel manqué pour";
+/// `reminders.notification.missedMany`, précédé du nombre et suivi du nom du profil
+pub const MISSED_MANY_FOR: &str = "rappels manqués pour";
+/// `reminders.notification.missedHint`
+pub const MISSED_HINT: &str = "Ouvre NEXUS pour les voir";

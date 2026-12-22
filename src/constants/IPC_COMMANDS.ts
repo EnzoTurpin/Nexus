@@ -21,6 +21,8 @@ export const IPC_COMMANDS = {
   autostartStatus: "autostart_status",
   setAutostart: "set_autostart",
   conversationHistory: "conversation_history",
+  missedReminders: "missed_reminders",
+  acknowledgeMissedReminders: "acknowledge_missed_reminders",
   monthlyUsage: "monthly_usage",
   emergencyShortcutStatus: "emergency_shortcut_status",
 } as const;

@@ -11,6 +11,8 @@ import type {
   AutostartStatus,
   EmergencyShortcutStatus,
   HistoryEntry,
+  MissedReminder,
+  MissedReminders,
   MonthlyUsage,
   PinReset,
   ProfileSettings,
@@ -35,6 +37,14 @@ export function isHistoryEntry(value: unknown): value is HistoryEntry {
     text: isString,
     truncated: isBoolean,
   });
+}
+
+function isMissedReminder(value: unknown): value is MissedReminder {
+  return hasFields(value, { id: isCount, text: isString, dueAt: isString });
+}
+
+export function isMissedReminders(value: unknown): value is MissedReminders {
+  return hasFields(value, { total: isCount, reminders: isArrayOf(isMissedReminder) });
 }
 
 export function isPinReset(value: unknown): value is PinReset {

@@ -53,6 +53,8 @@ pub fn run() -> tauri::Result<()> {
             commands::turn::answer_confirmation,
             commands::turn::new_conversation,
             commands::turn::conversation_history,
+            commands::reminders::missed_reminders,
+            commands::reminders::acknowledge_missed_reminders,
             commands::profile::monthly_usage,
             commands::api_key::api_key_status,
             commands::api_key::set_api_key,

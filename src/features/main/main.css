@@ -18,3 +18,12 @@
   display: flex;
   gap: 8px;
 }
+
+.missed-reminders {
+  margin: 8px 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+  /* Vingt longs rappels ne repoussent pas la conversation hors de l'écran. */
+  max-height: 30vh;
+  overflow-y: auto;
+}
