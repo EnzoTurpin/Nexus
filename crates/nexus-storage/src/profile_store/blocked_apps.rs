@@ -57,9 +57,7 @@ impl ProfileStore {
         apps: &[BlockedApp],
         now: Timestamp,
     ) -> Result<(), StorageError> {
-        if self.owner.as_ref() != Some(proof.id()) {
-            return Err(StorageError::ProfileMismatch);
-        }
+        self.check_owner(proof)?;
         let transaction = self.connection.transaction()?;
         transaction.execute("DELETE FROM blocked_apps", [])?;
         {

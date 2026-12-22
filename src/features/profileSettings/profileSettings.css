@@ -98,3 +98,24 @@
 .app-choices__detail {
   color: var(--color-muted);
 }
+
+.folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folder-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.folder-list__path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

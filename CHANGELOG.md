@@ -31,6 +31,11 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   nouveaux profils ont cette capacité d'office ; un profil existant l'active dans ses réglages.
 - Les nouveaux profils reçoivent la capacité « Notes, tâches et rappels » avec la mémoire ; un profil
   existant la coche dans ses réglages.
+- Dossiers autorisés : chaque profil choisit dans ses réglages, avec la fenêtre de Windows et PIN
+  redemandé, les dossiers où NEXUS pourra lire et ranger des fichiers. Aucun au départ ; NEXUS ne
+  s'en sert pas encore. La base du profil passe en version 8. Nouvelle dépendance :
+  `tauri-plugin-dialog`, appelée seulement depuis Rust.
+- NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 
 ### Changed
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.

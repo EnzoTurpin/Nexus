@@ -41,6 +41,13 @@ export const ipc = {
   "ipc.error.UNKNOWN_APPLICATION":
     "Une application de la liste n'est plus proposée par Windows. Relis la liste, puis recommence.",
   "ipc.error.APPLICATIONS_UNAVAILABLE": "Windows ne donne pas la liste des applications.",
+  "ipc.error.FOLDER_REFUSED":
+    "NEXUS ne peut pas utiliser ce dossier : choisis plutôt un dossier personnel précis, comme Documents ou Images. Un disque entier, ton dossier utilisateur, un partage réseau et les dossiers de Windows, des programmes ou de configuration sont refusés.",
+  "ipc.error.FOLDER_ALREADY_ALLOWED":
+    "Ce dossier est déjà autorisé, ou se trouve dans un dossier qui l'est.",
+  "ipc.error.FOLDER_CHOICE_EXPIRED": "Le choix a pris plus de 5 minutes : recommence.",
+  "ipc.error.TOO_MANY_FOLDERS": "Tu as atteint la limite de 20 dossiers : retires-en un d'abord.",
+  "ipc.error.FOLDER_UNAVAILABLE": "Windows ne permet pas de lire ce dossier.",
   "ipc.error.AUTOSTART_UNAVAILABLE":
     "Windows ne permet pas de lire ou de changer le démarrage automatique de NEXUS.",
   "ipc.error.STORAGE": "Erreur d'enregistrement des données.",

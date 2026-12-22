@@ -44,6 +44,14 @@ export interface Application {
   readonly hasArguments: boolean;
 }
 
+/** Dossier que le profil ouvre à NEXUS. */
+export interface AllowedFolder {
+  readonly id: number;
+  readonly path: string;
+  /** Faux si le dossier a disparu, a été remplacé ou n'est pas lisible. */
+  readonly available: boolean;
+}
+
 /** Rappel manqué, pas encore vu. */
 export interface MissedReminder {
   readonly id: number;
@@ -204,6 +212,11 @@ export type IpcErrorCode =
   | "AUTOSTART_UNAVAILABLE"
   | "UNKNOWN_APPLICATION"
   | "APPLICATIONS_UNAVAILABLE"
+  | "FOLDER_REFUSED"
+  | "FOLDER_ALREADY_ALLOWED"
+  | "FOLDER_CHOICE_EXPIRED"
+  | "TOO_MANY_FOLDERS"
+  | "FOLDER_UNAVAILABLE"
   | "STORAGE"
   | "INTERNAL";
 

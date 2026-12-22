@@ -15,9 +15,10 @@ mod registry;
 
 pub use error::StorageError;
 pub use profile_store::{
-    ActionOutcome, AuditEntry, AuditRecord, BlockedApp, Configuration, ConversationId,
-    HistoryEntry, MAX_PENDING_REMINDERS, Memory, MemoryId, MessageKind, NewCompaction, NewMessage,
-    Note, NoteId, ProfileStore, Reminder, ReminderDraft, ReminderId, ReminderState, RequestContext,
-    Role, Seq, StoredMessage, Task, TaskDraft, TaskFilter, TaskId, UsageRecord, UserResponse,
+    ActionOutcome, AllowedFolder, AuditEntry, AuditRecord, BlockedApp, Configuration,
+    ConversationId, HistoryEntry, MAX_PENDING_REMINDERS, Memory, MemoryId, MessageKind,
+    NewCompaction, NewMessage, Note, NoteId, ProfileStore, Reminder, ReminderDraft, ReminderId,
+    ReminderState, RequestContext, Role, Seq, StoredMessage, Task, TaskDraft, TaskFilter, TaskId,
+    UsageRecord, UserResponse,
 };
 pub use registry::{Alarm, AlarmState, PinCheck, PinReset, ProfileRegistry, UnlockedProfile};

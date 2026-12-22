@@ -7,6 +7,7 @@ import {
 } from "../../constants/IPC_VALUES";
 import type {
   ActiveProfile,
+  AllowedFolder,
   ApiKeyStatus,
   Application,
   AutostartStatus,
@@ -49,6 +50,10 @@ export function isApplication(value: unknown): value is Application {
     program: isNullable(isString),
     hasArguments: isBoolean,
   });
+}
+
+export function isAllowedFolder(value: unknown): value is AllowedFolder {
+  return hasFields(value, { id: isCount, path: isString, available: isBoolean });
 }
 
 function isMissedReminder(value: unknown): value is MissedReminder {

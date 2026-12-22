@@ -4,6 +4,7 @@ mod apps;
 mod autostart;
 mod commands;
 mod emergency;
+mod folders;
 mod install;
 mod labels;
 mod logging;
@@ -35,6 +36,8 @@ pub fn run() -> tauri::Result<()> {
                 window::reveal_main(app);
             }
         }))
+        // Aucune permission n'est accordée à la fenêtre : seul Rust ouvre une boîte de dialogue.
+        .plugin(tauri_plugin_dialog::init())
         .setup(setup)
         .on_window_event(window::hide_on_close)
         .invoke_handler(tauri::generate_handler![
@@ -62,6 +65,9 @@ pub fn run() -> tauri::Result<()> {
             commands::api_key::delete_api_key,
             commands::apps::applications,
             commands::apps::set_blocked_applications,
+            commands::folders::allowed_folders,
+            commands::folders::add_folder,
+            commands::folders::remove_folder,
             commands::autostart::autostart_status,
             commands::autostart::set_autostart,
             emergency::emergency_shortcut_status,
@@ -85,6 +91,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let catalog: apps::SharedCatalog = Arc::new(apps::WindowsApps);
     app.manage(open_core(app, Arc::clone(&catalog))?);
     app.manage(catalog);
+    let folders: folders::SharedFolders = Arc::new(folders::WindowsFolders(app.handle().clone()));
+    app.manage(folders);
     notifier::start(app.handle());
     autostart::install(app.handle());
     let shortcut = emergency::install(app.handle());

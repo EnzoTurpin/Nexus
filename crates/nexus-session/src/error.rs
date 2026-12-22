@@ -7,6 +7,7 @@ use nexus_storage::StorageError;
 
 use crate::apps::AppCatalogError;
 use crate::autostart::AutostartError;
+use crate::folders::FolderSystemError;
 
 /// Erreur d'une opération de la session.
 #[derive(Debug, thiserror::Error)]
@@ -49,6 +50,17 @@ pub enum SessionError {
     /// L'application n'est ni proposée, ni déjà bloquée.
     #[error("application inconnue")]
     UnknownApplication,
+    /// Disque entier, dossier du système, de configuration ou de NEXUS, ou partage réseau.
+    #[error("dossier refusé")]
+    FolderRefused,
+    /// Le dossier, ou un dossier qui le contient, est déjà autorisé.
+    #[error("dossier déjà autorisé")]
+    FolderAlreadyAllowed,
+    /// La fenêtre de choix est restée ouverte trop longtemps après la saisie du PIN.
+    #[error("choix du dossier expiré")]
+    FolderChoiceExpired,
+    #[error("trop de dossiers autorisés")]
+    TooManyFolders,
     // Erreurs système : inattendues.
     /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
     /// le secret.
@@ -58,6 +70,8 @@ pub enum SessionError {
     Autostart(#[from] AutostartError),
     #[error("liste des applications indisponible")]
     AppCatalog(#[from] AppCatalogError),
+    #[error("dossier inaccessible")]
+    FolderSystem(#[from] FolderSystemError),
     #[error("erreur du stockage")]
     Storage(#[from] StorageError),
     #[error("erreur de l'agent")]

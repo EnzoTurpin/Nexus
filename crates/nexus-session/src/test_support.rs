@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use jiff::Timestamp;
 use nexus_agent::test_util::{BetaMessage, MockHttpClient};
 use nexus_agent::{Agent, AppLauncher, NoApplications};
-use nexus_core::FixedClock;
+use nexus_core::{Clock, FixedClock};
 use secrecy::SecretString;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -31,6 +31,11 @@ pub(crate) fn now() -> Timestamp {
 
 /// Application vide, branchée sur un faux serveur de l'API.
 pub(crate) fn harness() -> Harness {
+    harness_at(Arc::new(FixedClock::new(now())))
+}
+
+/// Application vide, à l'heure de `clock`.
+fn harness_at(clock: Arc<dyn Clock>) -> Harness {
     let dir = tempfile::tempdir().expect("dossier temporaire");
     let mock = MockHttpClient::new();
     let server = mock.clone();
@@ -38,7 +43,6 @@ pub(crate) fn harness() -> Harness {
         let launcher: Arc<dyn AppLauncher> = Arc::new(NoApplications);
         Agent::with_mock(&server, store, clock, confirmer, settings, &launcher)
     });
-    let clock = Arc::new(FixedClock::new(now()));
     let core = AppCore::open(dir.path(), memory_vault(), clock, factory).expect("application");
     Harness {
         core: Arc::new(core),
@@ -53,7 +57,12 @@ pub(crate) fn pin() -> Option<SecretString> {
 
 /// Application avec le profil `melvyn` (PIN [`PIN`]) déverrouillé et une clé enregistrée.
 pub(crate) async fn unlocked_harness() -> Harness {
-    let harness = harness();
+    unlocked_harness_at(Arc::new(FixedClock::new(now()))).await
+}
+
+/// Comme [`unlocked_harness`], à l'heure de `clock`.
+pub(crate) async fn unlocked_harness_at(clock: Arc<dyn Clock>) -> Harness {
+    let harness = harness_at(clock);
     harness
         .core
         .set_api_key(SecretString::from(KEY))

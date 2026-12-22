@@ -12,6 +12,8 @@ mod autostart;
 mod broker;
 mod core;
 mod error;
+mod folder_filter;
+mod folders;
 mod history;
 pub mod ipc;
 mod missed;
@@ -29,6 +31,8 @@ mod api_key_tests;
 mod apps_tests;
 #[cfg(test)]
 mod autostart_tests;
+#[cfg(test)]
+mod folders_tests;
 #[cfg(test)]
 mod history_tests;
 #[cfg(test)]
@@ -49,6 +53,7 @@ pub use autostart::{Autostart, AutostartError};
 pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};
 pub use error::SessionError;
+pub use folders::{FolderSystem, FolderSystemError};
 pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
 pub use missed::MISSED_LIMIT;
 pub use nexus_agent::{CancellationToken, LaunchError};
