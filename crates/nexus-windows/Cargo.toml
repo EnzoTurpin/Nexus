@@ -1,0 +1,19 @@
+[package]
+name = "nexus-windows"
+description = "Appels à l'API Win32, seule crate de NEXUS autorisée à contenir du code unsafe."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+tracing.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Storage_EnhancedStorage",
+    "Win32_System_Com",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[lints]
+workspace = true

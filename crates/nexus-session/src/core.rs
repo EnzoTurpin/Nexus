@@ -269,6 +269,22 @@ where
         })?
 }
 
+/// Travaille sur la base de `session`, si elle est encore ouverte.
+pub(crate) async fn with_store<T: Send + 'static>(
+    session: Arc<Session>,
+    work: impl FnOnce(&mut ProfileStore) -> Result<T, SessionError> + Send + 'static,
+) -> Result<T, SessionError> {
+    blocking(move || {
+        let mut store = lock(&session.store)?;
+        // Un verrouillage a pu fermer la session depuis qu'elle a été prise.
+        if session.is_closed()? {
+            return Err(SessionError::NoActiveProfile);
+        }
+        work(&mut store)
+    })
+    .await
+}
+
 /// Verrou de `mutex` ; un verrou empoisonné par une panique rend l'état indisponible.
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, SessionError> {
     mutex.lock().map_err(|_poisoned| {

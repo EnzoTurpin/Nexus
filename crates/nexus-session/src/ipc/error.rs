@@ -47,6 +47,9 @@ pub enum IpcErrorCode {
     ApiError,
     KeyringUnavailable,
     AutostartUnavailable,
+    UnknownApplication,
+    TooManyApplications,
+    ApplicationsUnavailable,
     Storage,
     Internal,
 }
@@ -113,6 +116,9 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::ConfirmationUnknown => IpcErrorCode::ConfirmationUnknown,
         SessionError::KeyringUnavailable => IpcErrorCode::KeyringUnavailable,
         SessionError::Autostart(_) => IpcErrorCode::AutostartUnavailable,
+        SessionError::UnknownApplication => IpcErrorCode::UnknownApplication,
+        SessionError::TooManyApplications => IpcErrorCode::TooManyApplications,
+        SessionError::AppCatalog(_) => IpcErrorCode::ApplicationsUnavailable,
         SessionError::Storage(_) => IpcErrorCode::Storage,
         SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
     }
@@ -173,7 +179,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 35] = [
+    const ALL_CODES: [IpcErrorCode; 38] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -207,6 +213,9 @@ mod tests {
         IpcErrorCode::ApiError,
         IpcErrorCode::KeyringUnavailable,
         IpcErrorCode::AutostartUnavailable,
+        IpcErrorCode::UnknownApplication,
+        IpcErrorCode::TooManyApplications,
+        IpcErrorCode::ApplicationsUnavailable,
         IpcErrorCode::Storage,
         IpcErrorCode::Internal,
     ];
@@ -246,6 +255,9 @@ mod tests {
             | IpcErrorCode::ApiError
             | IpcErrorCode::KeyringUnavailable
             | IpcErrorCode::AutostartUnavailable
+            | IpcErrorCode::UnknownApplication
+            | IpcErrorCode::TooManyApplications
+            | IpcErrorCode::ApplicationsUnavailable
             | IpcErrorCode::Storage
             | IpcErrorCode::Internal => true,
         }

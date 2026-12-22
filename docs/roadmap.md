@@ -79,7 +79,10 @@ Points reportés par la revue de 6a :
 - avant les outils web et fichiers : toute création (note, tâche, rappel) faite dans un tour qui a
   lu un contenu extérieur demande confirmation, comme un souvenir ;
 - l'audit pourrait consigner l'identifiant de l'élément visé, sans son texte ;
-7. Lancement d'applications.
+7. Lancement d'applications ([ADR-0017](adr/0017-ouverture-applications.md), proposé), en deux
+   livraisons :
+   - 7a : liste des applications autorisées dans les réglages du profil, base v6 ;
+   - 7b : outils pour lister et ouvrir ces applications, capacité « Applications » activée.
 8. Fichiers : dossiers autorisés choisis dans les réglages de chaque profil, aucun par défaut.
 9. Recherche web.
 

@@ -1,6 +1,7 @@
 //! Base d'un profil (ADR-0006) : conversations, mémoire, notes, tâches, rappels, audit et
 //! consommation.
 
+mod allowed_apps;
 mod audit;
 mod audit_log;
 mod audited;
@@ -23,8 +24,10 @@ mod usage;
 use std::fmt;
 use std::path::Path;
 
+use nexus_core::ProfileId;
 use rusqlite::Connection;
 
+pub use allowed_apps::AllowedApp;
 pub use audit::{ActionOutcome, AuditEntry, UserResponse};
 pub use audit_log::AuditRecord;
 pub use context::{RequestContext, StoredMessage};
@@ -47,11 +50,14 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v3.sql"),
     include_str!("../schema/profile_v4.sql"),
     include_str!("../schema/profile_v5.sql"),
+    include_str!("../schema/profile_v6.sql"),
 ];
 
 /// Base SQLite d'un profil.
 pub struct ProfileStore {
     connection: Connection,
+    /// Profil de la base ; aucun pour une base en mémoire.
+    owner: Option<ProfileId>,
 }
 
 impl ProfileStore {
@@ -64,7 +70,10 @@ impl ProfileStore {
     pub fn open(data_dir: &Path, unlocked: &UnlockedProfile) -> Result<Self, StorageError> {
         let path = profile_path(data_dir, unlocked.id());
         let connection = connection::open_file(&path, MIGRATIONS)?;
-        Ok(Self { connection })
+        Ok(Self {
+            connection,
+            owner: Some(unlocked.id().clone()),
+        })
     }
 
     /// Ouvre une base de profil vide en mémoire.
@@ -74,7 +83,10 @@ impl ProfileStore {
     /// [`StorageError::Sqlite`] si SQLite échoue.
     pub fn open_in_memory() -> Result<Self, StorageError> {
         let connection = connection::open_memory(MIGRATIONS)?;
-        Ok(Self { connection })
+        Ok(Self {
+            connection,
+            owner: None,
+        })
     }
 }
 
@@ -246,7 +258,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 5);
+        assert_eq!(version, 6);
     }
 
     #[test]
