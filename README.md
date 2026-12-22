@@ -47,7 +47,7 @@ séparés de ceux de la version installée.
 | `cargo fmt --all --check` | Formatage Rust |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Lint Rust |
 | `cargo test --workspace` | Tests Rust |
-| `cargo llvm-cov --workspace --exclude nexus --fail-under-lines 80` | Couverture des crates métier |
+| `cargo llvm-cov --workspace --exclude nexus --exclude nexus-windows --fail-under-lines 80` | Couverture des crates métier |
 | `cargo deny check` | Failles, licences et provenance des dépendances Rust |
 
 ## Variables d'environnement
