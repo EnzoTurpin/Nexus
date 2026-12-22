@@ -13,6 +13,7 @@ import { tools } from "./fr/tools";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 18 du 2026-12-22 : dossiers autorisés.
  * Version 17 du 2026-12-22 : ouvrir des applications, liste de blocage.
  * Version 16 du 2026-12-22 : applications autorisées.
  * Version 15 du 2026-12-22 : rappels manqués.

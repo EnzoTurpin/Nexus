@@ -25,3 +25,5 @@ pub const MISSED_ONE_FOR: &str = "1 rappel manqué pour";
 pub const MISSED_MANY_FOR: &str = "rappels manqués pour";
 /// `reminders.notification.missedHint`
 pub const MISSED_HINT: &str = "Ouvre NEXUS pour les voir";
+/// `profileSettings.folders.pickerTitle`
+pub const PICK_FOLDER_TITLE: &str = "Dossier à autoriser pour NEXUS";

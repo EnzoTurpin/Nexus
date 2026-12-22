@@ -84,7 +84,11 @@ Points reportés par la revue de 6a :
    - 7a : lecture des applications de Windows, filtre et liste dans les réglages du profil ;
    - 7b : outils pour chercher et ouvrir une application, tout étant ouvert sauf ce que le profil
      bloque, base v7, capacité « Ouvrir des applications » activée.
-8. Fichiers : dossiers autorisés choisis dans les réglages de chaque profil, aucun par défaut.
+8. Fichiers ([ADR-0018](adr/0018-fichiers.md), proposé), en quatre livraisons :
+   - 8a : dossiers autorisés dans les réglages de chaque profil, aucun par défaut, base v8 ;
+   - 8b : lister, chercher et lire des fichiers texte ;
+   - 8c : créer, renommer, déplacer, modifier et mettre à la corbeille ;
+   - 8d : PDF et Word, après une analyse de sécurité de leurs dépendances.
 9. Recherche web.
 
 Points reportés par l'audit de sécurité de l'étape 2 :

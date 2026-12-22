@@ -49,6 +49,8 @@ pub struct AppCore {
     /// Une seule opération à la fois sur le démarrage avec Windows : l'activation d'office
     /// n'écrase pas un choix fait au même moment.
     pub(crate) autostart_lock: tokio::sync::Mutex<()>,
+    /// Pris pendant le choix d'un dossier : une seule fenêtre de choix à la fois.
+    pub(crate) folder_choice: tokio::sync::Mutex<()>,
     /// Notifications du système, branchées au lancement de l'ordonnanceur.
     pub(crate) notifier: std::sync::OnceLock<Arc<dyn crate::notice::Notifier>>,
 }
@@ -116,6 +118,7 @@ impl AppCore {
             alarm_lock: tokio::sync::Mutex::new(()),
             alarms_changed: tokio::sync::Notify::new(),
             autostart_lock: tokio::sync::Mutex::new(()),
+            folder_choice: tokio::sync::Mutex::new(()),
             notifier: std::sync::OnceLock::new(),
         })
     }

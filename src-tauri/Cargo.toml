@@ -25,6 +25,7 @@ nexus-windows.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
 serde.workspace = true
 tokio = { workspace = true, features = ["time"] }
+tauri-plugin-dialog.workspace = true
 tauri-plugin-global-shortcut.workspace = true
 tauri-plugin-single-instance.workspace = true
 thiserror.workspace = true

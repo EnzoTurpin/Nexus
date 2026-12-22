@@ -4,7 +4,7 @@
 use tauri::{AppHandle, Manager as _, Runtime, Window, WindowEvent};
 
 /// Étiquette de la fenêtre principale dans tauri.conf.json.
-const MAIN_WINDOW: &str = "main";
+pub const MAIN_WINDOW: &str = "main";
 
 /// Affiche la fenêtre principale au premier plan, même masquée ou réduite.
 pub fn reveal_main<R: Runtime>(app: &AppHandle<R>) {

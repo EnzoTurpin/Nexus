@@ -7,6 +7,7 @@ mod apps;
 mod display_text;
 mod error;
 mod events;
+mod folders;
 mod history;
 mod profile;
 mod reminders;
@@ -18,6 +19,7 @@ pub(crate) use display_text::MAX_CONFIRMATION_TEXT_CHARS;
 pub(crate) use display_text::{display_text, fits_confirmation};
 pub use error::{IpcError, IpcErrorCode};
 pub use events::{ClosedReason, RestartReasonDto, TurnEventDto};
+pub use folders::AllowedFolderDto;
 pub use history::HistoryEntryDto;
 pub use profile::{
     ActiveProfile, ApiKeyStatus, AutostartStatus, PinResetDto, ProfileSettings,
