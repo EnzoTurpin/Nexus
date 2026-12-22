@@ -29,12 +29,21 @@ pub(super) struct TurnState {
     iterations: usize,
     executed: BTreeMap<&'static str, usize>,
     closed: BTreeSet<&'static str>,
-    /// Un outil a rendu un texte écrit par n'importe qui.
+    /// La conversation contient un texte écrit par n'importe qui, rendu par un outil dans ce tour ou
+    /// un tour précédent.
     has_read_outside: bool,
     last_context_tokens: u64,
 }
 
 impl TurnState {
+    /// État d'un tour qui commence dans une conversation où un contenu extérieur a été lu, ou non.
+    pub(super) fn starting(has_read_outside: bool) -> Self {
+        Self {
+            has_read_outside,
+            ..Self::default()
+        }
+    }
+
     /// Taille du contexte de la dernière réponse complète du tour.
     pub(super) const fn last_context_tokens(&self) -> u64 {
         self.last_context_tokens
@@ -64,7 +73,7 @@ impl TurnState {
         self.has_read_outside = true;
     }
 
-    /// Réglages à appliquer à la suite du tour : après un contenu extérieur, le mode Libre ne
+    /// Réglages à appliquer à la suite de la conversation : après un contenu extérieur, le mode Libre ne
     /// dispense plus de demander (ADR-0018, D6).
     pub(super) const fn guarded(&self, settings: TurnSettings) -> TurnSettings {
         if self.has_read_outside {
@@ -118,6 +127,15 @@ impl Agent {
             }
             state.iterations += 1;
             let series = self.answer_calls(&calls, state, events, cancel).await;
+            if state.has_read_outside {
+                // Avant les résultats : un texte extérieur n'entre jamais dans une conversation sans
+                // marque, même si NEXUS s'arrête ici.
+                let now = self.clock.now();
+                let marked = self
+                    .store
+                    .run(move |store| store.mark_outside_content(conversation, now));
+                marked.await?;
+            }
             if let Some(outcome) = self.finish_series(conversation, series, cancel).await? {
                 return Ok(outcome);
             }

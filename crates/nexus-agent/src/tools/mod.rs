@@ -114,8 +114,8 @@ pub(crate) trait Tool: Send + Sync {
     fn per_turn_limit(&self) -> Option<usize> {
         None
     }
-    /// Vrai si le résultat contient un texte écrit par n'importe qui : le reste du tour demande
-    /// alors un accord avant toute action, même en mode Libre (ADR-0018, D6).
+    /// Vrai si le résultat contient un texte écrit par n'importe qui : le reste de la
+    /// conversation demande alors un accord avant toute action, même en mode Libre (ADR-0018, D6).
     fn reads_outside_content(&self) -> bool {
         false
     }

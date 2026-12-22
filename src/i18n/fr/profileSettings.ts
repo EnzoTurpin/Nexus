@@ -29,7 +29,7 @@ export const profileSettings = {
     "NEXUS demande ton accord avant toute action qui modifie quelque chose.",
   "profileSettings.autonomy.free": "Libre",
   "profileSettings.autonomy.freeHint":
-    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier dans le même message.",
+    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier, jusqu'à une nouvelle conversation.",
   "profileSettings.capabilities.legend": "Ce que NEXUS peut faire",
   "profileSettings.capabilities.memory": "Retenir des souvenirs",
   "profileSettings.capabilities.organization": "Notes, tâches et rappels",
