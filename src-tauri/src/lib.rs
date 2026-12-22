@@ -4,6 +4,7 @@ mod apps;
 mod autostart;
 mod commands;
 mod disk;
+mod documents;
 mod emergency;
 mod folders;
 mod install;
@@ -22,6 +23,8 @@ use std::time::Duration;
 use nexus_core::SystemClock;
 use nexus_session::{AppCore, Computer, KeyVault, app_launcher, file_library};
 use tauri::{App, Manager as _, RunEvent};
+
+pub use documents::{IsolatedReader, read_document};
 
 /// Démarre NEXUS et rend la main quand l'application se termine.
 ///
@@ -93,7 +96,11 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let folders: folders::SharedFolders = Arc::new(folders::WindowsFolders(app.handle().clone()));
     let computer = Computer {
         apps: app_launcher(Arc::clone(&catalog)),
-        files: file_library(Arc::clone(&folders), Arc::new(disk::WindowsDisk)),
+        files: file_library(
+            Arc::clone(&folders),
+            Arc::new(disk::WindowsDisk),
+            Arc::new(IsolatedReader::installed()?),
+        ),
     };
     app.manage(open_core(app, computer)?);
     app.manage(catalog);

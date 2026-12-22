@@ -1,0 +1,16 @@
+[package]
+name = "nexus-documents"
+description = "Texte des PDF et des documents Word, sans image ni macro et sans accès au disque."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+hayro-interpret.workspace = true
+quick-xml.workspace = true
+thiserror.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

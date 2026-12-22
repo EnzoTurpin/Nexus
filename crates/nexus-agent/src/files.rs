@@ -26,7 +26,7 @@ pub struct FileEntry {
     /// Taille en octets ; zéro pour un dossier.
     pub size: u64,
     pub modified: Option<Timestamp>,
-    /// Faux pour un fichier que NEXUS ne lit pas : autre que du texte, ou secret connu.
+    /// Faux pour un fichier que NEXUS ne lit pas : son format, sa taille ou son nom l'exclut.
     pub is_readable: bool,
 }
 
@@ -110,6 +110,14 @@ pub enum FileError {
     NotText,
     #[error("fichier trop gros")]
     TooLarge,
+    #[error("document protégé par un mot de passe")]
+    Protected,
+    /// Le plus souvent, des pages scannées.
+    #[error("document sans texte")]
+    NoText,
+    /// Document abîmé, piégé, ou trop long à lire.
+    #[error("document illisible")]
+    Unreadable,
     /// Son nom est celui d'un fichier de mots de passe ou de clés.
     #[error("fichier de secrets")]
     Secret,
@@ -187,12 +195,12 @@ pub trait FileLibrary: Send + Sync {
         cancel: &CancellationToken,
     ) -> FoundFiles;
 
-    /// Texte du fichier `place`, sans caractère invisible.
+    /// Texte du fichier `place`, sans caractère invisible. `cancel` interrompt la lecture.
     ///
     /// # Errors
     ///
-    /// [`FileError`] si le fichier n'est pas autorisé, pas du texte, trop gros ou secret.
-    fn read(&self, place: &FilePlace) -> Result<String, FileError>;
+    /// [`FileError`] si le fichier n'est pas autorisé, illisible, trop gros ou secret.
+    fn read(&self, place: &FilePlace, cancel: &CancellationToken) -> Result<String, FileError>;
 
     /// Vérifie `change` et dit ce qu'il fera, sans rien modifier.
     ///
@@ -256,7 +264,7 @@ impl FileLibrary for NoFiles {
         }
     }
 
-    fn read(&self, _place: &FilePlace) -> Result<String, FileError> {
+    fn read(&self, _place: &FilePlace, _cancel: &CancellationToken) -> Result<String, FileError> {
         Err(FileError::NotFound)
     }
 

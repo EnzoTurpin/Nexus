@@ -79,6 +79,7 @@ conservés 14 jours.
 .
 ├── crates/
 │   ├── nexus-core/     règles métier sans entrée-sortie : profils, politique, budget, PIN
+│   ├── nexus-documents/  texte des PDF et des documents Word
 │   ├── nexus-storage/  stockage SQLite : registre des profils, une base par profil
 │   ├── nexus-agent/    agent Claude : conversation, outils, mémoire, budget, compaction
 │   └── nexus-session/  session du profil actif, confirmations, clé d'API, contrat IPC

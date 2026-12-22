@@ -91,7 +91,8 @@ Points reportés par la revue de 6a :
    - 8c : créer, renommer, déplacer, modifier et mettre à la corbeille, après trois protections
      demandées par l'audit de 8b (chemin réel du fichier ouvert, liens physiques, nom stable des
      dossiers autorisés) ;
-   - 8d : PDF et Word, après une analyse de sécurité de leurs dépendances.
+   - 8d : lire les PDF et les documents Word, dans un processus à part et borné, après comparaison
+     de leurs bibliothèques.
 9. Recherche web. À décider avant : une recherche faite après la lecture d'un fichier peut faire
    sortir son contenu dans l'adresse ou les mots cherchés ; elle doit demander un accord.
 

@@ -25,11 +25,14 @@ mod readable;
 mod text;
 mod walk;
 
-pub use disk::{DiskSystem, OpenedPath};
+pub use disk::{DiskSystem, DocumentReader, OpenedPath};
+use readable::Format;
 use walk::Limits;
 
-/// Taille maximale d'un fichier lu, en octets.
+/// Taille maximale d'un fichier texte, en octets.
 const MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
+/// Celle d'un PDF ou d'un document Word : ses images comptent, même si elles ne sont pas lues.
+const MAX_DOCUMENT_BYTES: u64 = 20 * 1024 * 1024;
 
 /// Codes de Windows quand un autre programme utilise le fichier.
 const SHARING_VIOLATION: i32 = 32;
@@ -40,13 +43,19 @@ const LOCK_VIOLATION: i32 = 33;
 pub fn file_library(
     folders: Arc<dyn FolderSystem>,
     disk: Arc<dyn DiskSystem>,
+    documents: Arc<dyn DocumentReader>,
 ) -> Arc<dyn FileLibrary> {
-    Arc::new(GuardedFiles { folders, disk })
+    Arc::new(GuardedFiles {
+        folders,
+        disk,
+        documents,
+    })
 }
 
 struct GuardedFiles {
     folders: Arc<dyn FolderSystem>,
     disk: Arc<dyn DiskSystem>,
+    documents: Arc<dyn DocumentReader>,
 }
 
 /// Chemin vérifié : l'original résolu, pour ouvrir, et sa forme ordinaire, pour comparer.
@@ -91,32 +100,32 @@ impl GuardedFiles {
         Ok(Checked { resolved, ordinary })
     }
 
-    /// Octets du fichier vérifié `checked`.
-    fn bytes(&self, checked: &Checked) -> Result<Vec<u8>, FileError> {
+    /// Octets du fichier vérifié `checked`, s'il y en a `limit` au plus.
+    fn bytes(&self, checked: &Checked, limit: u64) -> Result<Vec<u8>, FileError> {
         let metadata = std::fs::metadata(&checked.resolved).map_err(|error| disk_error(&error))?;
         // Windows refuse d'ouvrir un dossier : sans ce contrôle, ce serait une erreur système.
         if !metadata.is_file() {
             return Err(FileError::NotText);
         }
         // Refusé avant l'ouverture : lire un fichier gardé en ligne le téléchargerait.
-        if metadata.len() > MAX_FILE_BYTES {
+        if metadata.len() > limit {
             return Err(FileError::TooLarge);
         }
         let file = File::open(&checked.resolved).map_err(|error| disk_error(&error))?;
-        self.content(&file, &checked.resolved)
+        self.content(&file, &checked.resolved, limit)
     }
 
-    /// Octets de `file`, si c'est bien `path` qui est ouvert.
-    fn content(&self, file: &File, path: &Path) -> Result<Vec<u8>, FileError> {
+    /// Octets de `file`, si c'est bien `path` qui est ouvert et s'il y en a `limit` au plus.
+    fn content(&self, file: &File, path: &Path, limit: u64) -> Result<Vec<u8>, FileError> {
         if self.ensure_opened(file, path)? > 1 {
             return Err(FileError::Linked);
         }
         let mut bytes = Vec::new();
         // La taille annoncée peut changer pendant la lecture : c'est la lecture qui est bornée.
-        file.take(MAX_FILE_BYTES + 1)
+        file.take(limit + 1)
             .read_to_end(&mut bytes)
             .map_err(|error| disk_error(&error))?;
-        if bytes.len() as u64 > MAX_FILE_BYTES {
+        if bytes.len() as u64 > limit {
             return Err(FileError::TooLarge);
         }
         Ok(bytes)
@@ -174,10 +183,17 @@ impl FileLibrary for GuardedFiles {
         walk.finish()
     }
 
-    fn read(&self, place: &FilePlace) -> Result<String, FileError> {
+    fn read(&self, place: &FilePlace, cancel: &CancellationToken) -> Result<String, FileError> {
         let checked = self.check_place(place, &self.folders.protected())?;
-        readable::check(&checked.ordinary)?;
-        text::decoded(&self.bytes(&checked)?).ok_or(FileError::NotText)
+        let format = readable::format(&checked.ordinary)?;
+        let bytes = self.bytes(&checked, max_bytes(format))?;
+        match format {
+            Format::Text => text::decoded(&bytes).ok_or(FileError::NotText),
+            Format::Document(kind) => {
+                let text = self.documents.text(kind, bytes, cancel)?;
+                Ok(text::cleaned(&text))
+            }
+        }
     }
 
     fn check(&self, change: &FileChange) -> Result<CheckedChange, FileError> {
@@ -194,6 +210,13 @@ impl FileLibrary for GuardedFiles {
     }
 }
 
+const fn max_bytes(format: Format) -> u64 {
+    match format {
+        Format::Text => MAX_FILE_BYTES,
+        Format::Document(_) => MAX_DOCUMENT_BYTES,
+    }
+}
+
 fn entry(child: &walk::Child) -> FileEntry {
     let is_folder = child.metadata.is_dir();
     FileEntry {
@@ -202,8 +225,8 @@ fn entry(child: &walk::Child) -> FileEntry {
         size: if is_folder { 0 } else { child.metadata.len() },
         modified: modified_at(&child.metadata),
         is_readable: !is_folder
-            && child.metadata.len() <= MAX_FILE_BYTES
-            && readable::check(&child.ordinary).is_ok(),
+            && readable::format(&child.ordinary)
+                .is_ok_and(|format| child.metadata.len() <= max_bytes(format)),
     }
 }
 

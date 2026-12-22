@@ -1,9 +1,17 @@
-//! Fichiers que NEXUS lit (ADR-0018, D4) : du texte, d'après l'extension, et jamais un fichier dont
+//! Fichiers que NEXUS lit (ADR-0018, D4) : texte, PDF et Word, d'après l'extension, et jamais un fichier dont
 //! le nom annonce des mots de passe ou des clés.
 
 use std::path::Path;
 
 use nexus_agent::{FileError, folded};
+use nexus_documents::DocumentKind;
+
+/// Façon de lire un fichier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Format {
+    Text,
+    Document(DocumentKind),
+}
 
 /// Extensions lues. Toute autre est refusée : les coffres (`.kdbx`), les clés (`.pem`, `.key`) et
 /// les fichiers sans extension (`id_rsa`) le sont donc d'office.
@@ -96,15 +104,19 @@ const SECRET_ITEMS: &[&str] = &[
     ".env", ".ssh", ".aws", ".gnupg", ".netrc", ".npmrc", "appdata",
 ];
 
-/// Dit si NEXUS peut lire le fichier `path`, d'après son chemin résolu.
+/// Façon de lire le fichier `path`, d'après son chemin résolu.
 ///
 /// # Errors
 ///
 /// [`FileError::Secret`] ou [`FileError::NotText`].
-pub(super) fn check(path: &str) -> Result<(), FileError> {
+pub(super) fn format(path: &str) -> Result<Format, FileError> {
     check_name(path)?;
     if has_extension(path, TEXT_EXTENSIONS) {
-        Ok(())
+        Ok(Format::Text)
+    } else if has_extension(path, &["pdf"]) {
+        Ok(Format::Document(DocumentKind::Pdf))
+    } else if has_extension(path, &["docx"]) {
+        Ok(Format::Document(DocumentKind::Word))
     } else {
         Err(FileError::NotText)
     }
@@ -185,7 +197,7 @@ mod tests {
     fn refused_as_secret(names: &[&str]) -> Vec<bool> {
         names
             .iter()
-            .map(|name| check(&format!(r"C:\Users\a\Documents\{name}")) == Err(FileError::Secret))
+            .map(|name| format(&format!(r"C:\Users\a\Documents\{name}")) == Err(FileError::Secret))
             .collect()
     }
 
@@ -230,7 +242,7 @@ mod tests {
         let path = r"C:\Users\a\Documents\Mots de passe\banque.txt";
 
         // Act
-        let checked = check(path);
+        let checked = format(path);
 
         // Assert
         assert_eq!(checked, Err(FileError::Secret));
@@ -246,18 +258,18 @@ mod tests {
         ];
 
         // Act
-        let checked = names.map(|name| check(&format!(r"C:\Users\a\Documents\{name}")));
+        let checked = names.map(|name| format(&format!(r"C:\Users\a\Documents\{name}")));
 
         // Assert
-        assert_eq!(checked, [Ok(()); 3]);
+        assert_eq!(checked, [Ok(Format::Text); 3]);
     }
 
     #[test]
     fn should_refuse_file_when_extension_is_not_text() {
         // Arrange
         let names = [
-            "a.pdf",
-            "a.docx",
+            "a.doc",
+            "a.docm",
             "a.kdbx",
             "a.pem",
             "a.exe",
@@ -265,10 +277,23 @@ mod tests {
         ];
 
         // Act
-        let checked = names.map(|name| check(&format!(r"C:\Users\a\Documents\{name}")));
+        let checked = names.map(|name| format(&format!(r"C:\Users\a\Documents\{name}")));
 
         // Assert
         assert_eq!(checked, [Err(FileError::NotText); 6]);
+    }
+
+    #[test]
+    fn should_read_as_document_when_file_is_pdf_or_word() {
+        // Arrange
+        let names = ["Facture.PDF", "Lettre.docx"];
+
+        // Act
+        let formats = names.map(|name| format(&format!(r"C:\Users\a\Documents\{name}")));
+
+        // Assert
+        let expected = [DocumentKind::Pdf, DocumentKind::Word];
+        assert_eq!(formats, expected.map(|kind| Ok(Format::Document(kind))));
     }
 
     #[test]
@@ -277,9 +302,9 @@ mod tests {
         let path = r"C:\Users\a\Documents\LISEZMOI.TXT";
 
         // Act
-        let checked = check(path);
+        let checked = format(path);
 
         // Assert
-        assert_eq!(checked, Ok(()));
+        assert_eq!(checked, Ok(Format::Text));
     }
 }

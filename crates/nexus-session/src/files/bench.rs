@@ -4,6 +4,7 @@
 use std::fs;
 use std::process::Command;
 
+use nexus_documents::DocumentKind;
 use nexus_storage::AllowedFolder;
 use tempfile::TempDir;
 
@@ -61,6 +62,24 @@ impl DiskSystem for TestDisk {
     }
 }
 
+/// Rend le format demandé et le contenu reçu, sauf si la lecture est annulée.
+pub(super) struct TestReader;
+
+impl DocumentReader for TestReader {
+    fn text(
+        &self,
+        kind: DocumentKind,
+        document: Vec<u8>,
+        cancel: &CancellationToken,
+    ) -> Result<String, FileError> {
+        if cancel.is_cancelled() {
+            return Err(FileError::Cancelled);
+        }
+        let content = String::from_utf8(document).map_err(|_| FileError::Damaged)?;
+        Ok(format!("{} : {content}", kind.name()))
+    }
+}
+
 /// Dossier autorisé `Documents`, à côté d'un dossier `ailleurs` qui ne l'est pas.
 pub(super) struct Fixture {
     pub(super) dir: TempDir,
@@ -112,7 +131,11 @@ impl Fixture {
     }
 
     pub(super) fn library() -> Arc<dyn FileLibrary> {
-        file_library(Arc::new(RealDisk::default()), Arc::new(TestDisk))
+        file_library(
+            Arc::new(RealDisk::default()),
+            Arc::new(TestDisk),
+            Arc::new(TestReader),
+        )
     }
 
     /// Chemin de `path`, à partir du dossier d'essai.
@@ -146,7 +169,15 @@ impl Fixture {
     }
 
     pub(super) fn read(&self, inside: &[&str]) -> Result<String, FileError> {
-        Fixture::library().read(&self.place(inside))
+        self.read_until(inside, &CancellationToken::new())
+    }
+
+    pub(super) fn read_until(
+        &self,
+        inside: &[&str],
+        cancel: &CancellationToken,
+    ) -> Result<String, FileError> {
+        Fixture::library().read(&self.place(inside), cancel)
     }
 
     pub(super) fn names(&self, inside: &[&str]) -> Vec<String> {
