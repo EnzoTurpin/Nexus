@@ -1,6 +1,6 @@
 //! Boucle d'un tour : requête, appels d'outil, requête suivante, jusqu'à la réponse finale.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anthropic::types::beta::messages::BetaMessage;
 use nexus_storage::ConversationId;
@@ -20,12 +20,13 @@ use crate::request::build_request;
 /// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
 pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
 
-/// Ce que le tour a déjà fait : séries d'appels, exécutions réussies par outil et taille du
-/// contexte de la dernière réponse.
+/// Ce que le tour a déjà fait : séries d'appels, exécutions par outil, outils fermés et
+/// taille du contexte de la dernière réponse.
 #[derive(Default)]
 pub(super) struct TurnState {
     iterations: usize,
     executed: BTreeMap<&'static str, usize>,
+    closed: BTreeSet<&'static str>,
     last_context_tokens: u64,
 }
 
@@ -35,7 +36,8 @@ impl TurnState {
         self.last_context_tokens
     }
 
-    /// Nombre d'exécutions réussies de `tool` dans ce tour.
+    /// Nombre d'exécutions de `tool` dans ce tour : les réussites, ou toutes les tentatives pour
+    /// un outil qui agit hors de la base.
     pub(super) fn executed(&self, tool: &str) -> usize {
         self.executed.get(tool).copied().unwrap_or_default()
     }
@@ -51,6 +53,15 @@ impl TurnState {
 
     pub(super) fn record_execution(&mut self, tool: &'static str) {
         *self.executed.entry(tool).or_default() += 1;
+    }
+
+    /// Ferme `tool` jusqu'à la fin du tour : l'utilisateur a refusé l'autorisation du système.
+    pub(super) fn close(&mut self, tool: &'static str) {
+        self.closed.insert(tool);
+    }
+
+    pub(super) fn is_closed(&self, tool: &str) -> bool {
+        self.closed.contains(tool)
     }
 }
 

@@ -161,8 +161,7 @@ mod tests {
             "tool_use",
         );
         let calls: Vec<BetaToolUseBlock> = reply.tool_uses().cloned().collect();
-        let configuration =
-            current_configuration(&ToolRegistry::standard().expect("registre standard"));
+        let configuration = current_configuration(&ToolRegistry::without_apps());
         let conversation = {
             let mut store = store.lock().expect("verrou libre");
             let conversation = store

@@ -75,14 +75,15 @@ impl CapabilitySet {
         Self(0)
     }
 
-    /// Consentement d'un nouveau profil : la mémoire et l'organisation, les capacités qui ont
-    /// déjà leurs outils. Les autres se demandent quand leur outil arrive (ADR-0015, D2 ;
-    /// ADR-0016).
+    /// Consentement d'un nouveau profil : la mémoire, l'organisation et les applications, les
+    /// capacités qui ont déjà leurs outils. Les autres se demandent quand leur outil arrive
+    /// (ADR-0015, D2 ; ADR-0016 ; ADR-0017).
     #[must_use]
     pub const fn new_profile_default() -> Self {
         Self::empty()
             .with(Capability::Memory)
             .with(Capability::Organization)
+            .with(Capability::Applications)
     }
 
     /// Indique si `capability` est consentie.
@@ -138,7 +139,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn should_contain_memory_and_organization_when_profile_is_new() {
+    fn should_contain_every_tooled_capability_when_profile_is_new() {
         // Arrange
         let set = CapabilitySet::new_profile_default();
 
@@ -146,7 +147,14 @@ mod tests {
         let granted: Vec<Capability> = set.iter().collect();
 
         // Assert
-        assert_eq!(granted, [Capability::Memory, Capability::Organization]);
+        assert_eq!(
+            granted,
+            [
+                Capability::Memory,
+                Capability::Organization,
+                Capability::Applications
+            ]
+        );
     }
 
     #[test]
@@ -244,7 +252,7 @@ mod tests {
         let bits = set.bits();
 
         // Assert
-        assert_eq!(bits, 0b0000_0011);
+        assert_eq!(bits, 0b0000_1011);
     }
 
     #[test]

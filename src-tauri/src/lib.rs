@@ -18,7 +18,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use nexus_core::SystemClock;
-use nexus_session::{AppCore, KeyVault};
+use nexus_session::{AppCore, KeyVault, app_launcher};
 use tauri::{App, Manager as _, RunEvent};
 
 /// Démarre NEXUS et rend la main quand l'application se termine.
@@ -61,7 +61,7 @@ pub fn run() -> tauri::Result<()> {
             commands::api_key::set_api_key,
             commands::api_key::delete_api_key,
             commands::apps::applications,
-            commands::apps::set_allowed_applications,
+            commands::apps::set_blocked_applications,
             commands::autostart::autostart_status,
             commands::autostart::set_autostart,
             emergency::emergency_shortcut_status,
@@ -82,8 +82,8 @@ pub fn run() -> tauri::Result<()> {
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let guard = logging::init(app.handle())?;
     app.manage(guard);
-    app.manage(open_core(app)?);
     let catalog: apps::SharedCatalog = Arc::new(apps::WindowsApps);
+    app.manage(open_core(app, Arc::clone(&catalog))?);
     app.manage(catalog);
     notifier::start(app.handle());
     autostart::install(app.handle());
@@ -99,7 +99,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
 /// Ouvre l'état de l'application : registre des profils dans le dossier de données, clé d'API
 /// dans le Gestionnaire d'identifiants.
-fn open_core(app: &App) -> Result<AppCore, Box<dyn std::error::Error>> {
+fn open_core(
+    app: &App,
+    catalog: apps::SharedCatalog,
+) -> Result<AppCore, Box<dyn std::error::Error>> {
     let data_dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data_dir)?;
     let vault = KeyVault::windows()?;
@@ -107,7 +110,7 @@ fn open_core(app: &App) -> Result<AppCore, Box<dyn std::error::Error>> {
         &data_dir,
         vault,
         Arc::new(SystemClock),
-        AppCore::real_agents(),
+        AppCore::real_agents(app_launcher(catalog)),
     )?;
     Ok(core)
 }

@@ -6,6 +6,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# Écritures sans PIN, réservées aux tests des autres crates : activée en dev-dependency seulement.
+test-util = []
+
 [dependencies]
 argon2.workspace = true
 jiff.workspace = true

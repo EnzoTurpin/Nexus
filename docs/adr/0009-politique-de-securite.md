@@ -81,3 +81,9 @@ Outils de l'agent (étape 3b), après les revues de code et de sécurité :
 Précisé par l'[ADR-0014](0014-session-et-contrat-ipc.md) : une demande de confirmation sans réponse
 expire au bout de 2 minutes et vaut refus ; elle est consignée « refusée ». Une réponse ne vaut
 que pour sa demande : chaque demande porte un identifiant à usage unique.
+
+## Amendement proposé le 2026-12-22
+
+L'[ADR-0017](0017-ouverture-applications.md) (proposé) remplace, pour l'ouverture seule, la liste
+blanche d'applications par un filtre et une liste de blocage par profil. La liste blanche reste la
+règle pour piloter une application (phase 5).

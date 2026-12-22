@@ -1,7 +1,6 @@
-//! Applications que NEXUS accepte de proposer (ADR-0017) : des programmes et des applications du
-//! Store, sans les interpréteurs de commandes, les outils d'administration, les désinstalleurs ni
-//! les liens. Le filtre limite les choix risqués ; l'accord vient de l'utilisateur, qui coche
-//! chaque application lui-même.
+//! Applications que NEXUS accepte d'ouvrir (ADR-0017) : programmes, applications du Store et jeux
+//! Steam ou Epic, sans les interpréteurs de commandes, les outils d'administration, les
+//! désinstalleurs ni les liens web. Le profil peut en bloquer d'autres dans ses réglages.
 
 use nexus_agent::confirmation::is_hidden_character;
 
@@ -18,6 +17,7 @@ const ALLOWED_WINDOWS_PROGRAMS: &[&str] = &[
     "livecaptions",
     "magnify",
     "mspaint",
+    "mstsc",
     "narrator",
     "notepad",
     "osk",
@@ -26,30 +26,38 @@ const ALLOWED_WINDOWS_PROGRAMS: &[&str] = &[
     "write",
 ];
 
+/// Explorateur de fichiers, que Windows désigne par un identifiant et non par un programme.
+const FILE_EXPLORER: &str = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}";
+
 /// Programmes installés ailleurs qui exécutent des commandes ou du code qu'on leur donne.
 const BLOCKED_PROGRAMS: &[&str] = &[
     "alacritty",
     "appvlp",
     "bash",
     "bun",
+    "clang64",
     "cmd",
     "conemu",
     "conemu64",
     "cscript",
     "deno",
     "explorer",
+    "ghostty",
     "git-bash",
     "git-cmd",
     "hyper",
     "installutil",
     "java",
-    "javaw",
     "kitty",
+    "mingw32",
+    "mingw64",
     "mintty",
     "mmc",
+    "mobaxterm",
     "msbuild",
     "mshta",
     "msiexec",
+    "msys2",
     "node",
     "nu",
     "openconsole",
@@ -69,6 +77,7 @@ const BLOCKED_PROGRAMS: &[&str] = &[
     "sh",
     "ssh",
     "tabby",
+    "ucrt64",
     "wezterm",
     "wezterm-gui",
     "windowsterminal",
@@ -79,10 +88,11 @@ const BLOCKED_PROGRAMS: &[&str] = &[
 ];
 
 /// Débuts de noms de programmes : une version peut suivre (`python3.14`, `unins000`).
-const BLOCKED_PROGRAM_PREFIXES: &[&str] = &["python", "unins"];
+const BLOCKED_PROGRAM_PREFIXES: &[&str] = &["autohotkey", "python", "unins"];
 
 /// Fragments de noms de paquets qui ouvrent un interpréteur de commandes.
 const BLOCKED_PACKAGE_WORDS: &[&str] = &[
+    "alpine",
     "canonicalgrouplimited",
     "debian",
     "fedora",
@@ -93,15 +103,23 @@ const BLOCKED_PACKAGE_WORDS: &[&str] = &[
     "powershell",
     "python",
     "suse",
+    "sysinternals",
     "terminal",
     "ubuntu",
     "whitewaterfoundry",
 ];
 
 /// Mots qui désignent un désinstalleur, dont le programme porte souvent un nom quelconque.
-const UNINSTALLER_WORDS: &[&str] = &["uninstall", "désinstall", "desinstall"];
+const UNINSTALLER_WORDS: &[&str] = &[
+    "uninstall",
+    "désinstall",
+    "desinstall",
+    "supprimer",
+    "remove",
+    "maintenancetool",
+];
 
-/// Dit si NEXUS propose `app` parmi les applications à autoriser.
+/// Dit si NEXUS propose `app` parmi les applications à ouvrir.
 pub(crate) fn is_offered(app: &InstalledApp) -> bool {
     has_plain_name(&app.name) && !is_uninstaller(&app.name) && opens_allowed_program(app)
 }
@@ -121,12 +139,23 @@ fn is_uninstaller(name: &str) -> bool {
 
 fn opens_allowed_program(app: &InstalledApp) -> bool {
     match &app.source {
+        // Bureau à distance avec options : le raccourci se connecterait à un serveur choisi.
+        AppSource::Shortcut {
+            target,
+            has_arguments: true,
+        } if program_name(target).as_deref() == Some("mstsc") => false,
         AppSource::Shortcut { target, .. } => is_allowed_target(target),
         AppSource::Package { family } => is_allowed_package(family),
     }
 }
 
 fn is_allowed_target(target: &str) -> bool {
+    if is_game_link(target) || target.eq_ignore_ascii_case(FILE_EXPLORER) {
+        return true;
+    }
+    if !is_local_path(target) {
+        return false;
+    }
     let Some(program) = program_name(target) else {
         return false;
     };
@@ -134,6 +163,44 @@ fn is_allowed_target(target: &str) -> bool {
         return ALLOWED_WINDOWS_PROGRAMS.contains(&program.as_str());
     }
     !is_blocked_program(&program)
+}
+
+/// Raccourci d'un jeu Steam ou Epic : il lance le jeu, rien d'autre.
+fn is_game_link(target: &str) -> bool {
+    if let Some(game) = target.strip_prefix("steam://rungameid/") {
+        // Un jeu ajouté à la main porte un numéro de 64 bits et peut lancer n'importe quoi.
+        return game.chars().all(|digit| digit.is_ascii_digit()) && game.parse::<u32>().is_ok();
+    }
+    let Some(game) = target.strip_prefix("com.epicgames.launcher://apps/") else {
+        return false;
+    };
+    let Some((id, options)) = game.split_once('?') else {
+        return false;
+    };
+    let is_id = |letter: char| letter.is_ascii_alphanumeric() || "%-_.".contains(letter);
+    !id.is_empty()
+        && id.chars().all(is_id)
+        && options.split('&').any(|option| option == "action=launch")
+        && options
+            .split('&')
+            .all(|option| matches!(option, "action=launch" | "silent=true" | "silent=false"))
+}
+
+/// Chemin complet sur un disque du PC (`C:\…`), sans détour ni caractère caché : ni lien, ni
+/// partage réseau, ni forme qui contournerait le contrôle du dossier de Windows.
+fn is_local_path(target: &str) -> bool {
+    let mut start = target.chars();
+    let on_drive = start
+        .next()
+        .is_some_and(|drive| drive.is_ascii_alphabetic())
+        && start.as_str().starts_with(":\\")
+        && !start.as_str().starts_with(":\\\\");
+    on_drive
+        && !target.contains('/')
+        && !target.split('\\').any(|part| part == ".." || part == ".")
+        && !target
+            .chars()
+            .any(|character| character.is_control() || is_hidden_character(character))
 }
 
 /// Vrai pour `X:\Windows\…`, quel que soit le disque.
@@ -191,8 +258,8 @@ mod tests {
         }
     }
 
-    /// Entrées de `targets` que le filtre propose à tort.
-    fn wrongly_offered<'a>(targets: &[&'a str]) -> Vec<&'a str> {
+    /// Entrées de `targets` que le filtre propose.
+    fn offered_among<'a>(targets: &[&'a str]) -> Vec<&'a str> {
         targets
             .iter()
             .copied()
@@ -228,10 +295,14 @@ mod tests {
             r"C:\Windows\System32\forfiles.exe",
             r"C:\Windows\System32\Taskmgr.exe",
             r"C:\Windows\System32\services.msc",
+            "C:/Windows/System32/forfiles.exe",
+            r"\\?\C:\Windows\System32\forfiles.exe",
+            r"C:\Jeux\..\Windows\System32\forfiles.exe",
+            r"C:\\Windows\System32\forfiles.exe",
         ];
 
         // Act
-        let offered = wrongly_offered(&targets);
+        let offered = offered_among(&targets);
 
         // Assert
         assert_eq!(offered, Vec::<&str>::new());
@@ -247,6 +318,22 @@ mod tests {
     }
 
     #[test]
+    fn should_refuse_remote_desktop_when_shortcut_has_options() {
+        // Arrange
+        let mut app = desktop("Bureau", r"C:\Windows\System32\mstsc.exe");
+        app.source = AppSource::Shortcut {
+            target: r"C:\Windows\System32\mstsc.exe".to_owned(),
+            has_arguments: true,
+        };
+
+        // Act
+        let offered = is_offered(&app);
+
+        // Assert
+        assert!(!offered);
+    }
+
+    #[test]
     fn should_refuse_every_listed_interpreter_when_installed_elsewhere() {
         // Arrange
         let targets: Vec<String> = BLOCKED_PROGRAMS
@@ -257,7 +344,7 @@ mod tests {
         let targets: Vec<&str> = targets.iter().map(String::as_str).collect();
 
         // Act
-        let offered = wrongly_offered(&targets);
+        let offered = offered_among(&targets);
 
         // Assert
         assert_eq!(offered, Vec::<&str>::new());
@@ -278,6 +365,45 @@ mod tests {
 
         // Assert
         assert_eq!(offered.count(), 0);
+    }
+
+    #[test]
+    fn should_offer_games_and_file_explorer_when_listed() {
+        // Arrange
+        let targets = [
+            "steam://rungameid/431960",
+            "com.epicgames.launcher://apps/Fortnite?action=launch&silent=true",
+            "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}",
+        ];
+
+        // Act
+        let offered = offered_among(&targets);
+
+        // Assert
+        assert_eq!(offered, targets);
+    }
+
+    #[test]
+    fn should_refuse_link_when_it_does_not_start_a_game() {
+        // Arrange
+        let targets = [
+            "steam://rungameid/",
+            "steam://uninstall/431960",
+            "steam://rungameid/14019326187932303360",
+            "com.epicgames.launcher://apps/x?action=launch&cmd=y",
+            "https://exemple.fr/outil.exe",
+            r"\\serveur\partage\outil.exe",
+            "C:\\Jeux\\jeu\u{202E}.exe",
+            "steam://rungameid/1/../x",
+            "com.epicgames.launcher://store/x",
+            "::{2559A1F3-21D7-11D4-BDAF-00C04F60B9F0}",
+        ];
+
+        // Act
+        let offered = offered_among(&targets);
+
+        // Assert
+        assert_eq!(offered, Vec::<&str>::new());
     }
 
     #[test]

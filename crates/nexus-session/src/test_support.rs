@@ -4,8 +4,8 @@
 use std::sync::{Arc, Mutex};
 
 use jiff::Timestamp;
-use nexus_agent::Agent;
 use nexus_agent::test_util::{BetaMessage, MockHttpClient};
+use nexus_agent::{Agent, AppLauncher, NoApplications};
 use nexus_core::FixedClock;
 use secrecy::SecretString;
 use serde_json::{Value, json};
@@ -35,7 +35,8 @@ pub(crate) fn harness() -> Harness {
     let mock = MockHttpClient::new();
     let server = mock.clone();
     let factory: AgentFactory = Arc::new(move |_key, store, clock, confirmer, settings| {
-        Agent::with_mock(&server, store, clock, confirmer, settings)
+        let launcher: Arc<dyn AppLauncher> = Arc::new(NoApplications);
+        Agent::with_mock(&server, store, clock, confirmer, settings, &launcher)
     });
     let clock = Arc::new(FixedClock::new(now()));
     let core = AppCore::open(dir.path(), memory_vault(), clock, factory).expect("application");

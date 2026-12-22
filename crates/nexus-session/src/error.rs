@@ -46,11 +46,9 @@ pub enum SessionError {
     ProfileOpen,
     #[error("demande de confirmation inconnue ou expirée")]
     ConfirmationUnknown,
-    /// L'application n'est ni proposée, ni déjà autorisée.
+    /// L'application n'est ni proposée, ni déjà bloquée.
     #[error("application inconnue")]
     UnknownApplication,
-    #[error("trop d'applications autorisées")]
-    TooManyApplications,
     // Erreurs système : inattendues.
     /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
     /// le secret.

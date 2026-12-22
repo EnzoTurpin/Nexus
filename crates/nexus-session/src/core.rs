@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use nexus_agent::confirmation::Confirmer;
-use nexus_agent::{Agent, AgentError, CancellationToken, SecretString, TurnSettings};
+use nexus_agent::{Agent, AgentError, AppLauncher, CancellationToken, SecretString, TurnSettings};
 use nexus_core::{Clock, ProfileId};
 use nexus_storage::{PinCheck, ProfileRegistry, ProfileStore, UnlockedProfile};
 use secrecy::ExposeSecret;
@@ -120,11 +120,11 @@ impl AppCore {
         })
     }
 
-    /// Fabrique de l'agent qui parle à l'API réelle.
+    /// Fabrique de l'agent qui parle à l'API réelle et ouvre les applications avec `launcher`.
     #[must_use]
-    pub fn real_agents() -> AgentFactory {
-        Arc::new(|key, store, clock, confirmer, settings| {
-            Agent::new(key, store, clock, confirmer, settings)
+    pub fn real_agents(launcher: Arc<dyn AppLauncher>) -> AgentFactory {
+        Arc::new(move |key, store, clock, confirmer, settings| {
+            Agent::new(key, store, clock, confirmer, settings, &launcher)
         })
     }
 

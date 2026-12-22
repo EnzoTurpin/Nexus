@@ -4,7 +4,7 @@ import { useAppContext } from "../../app/AppContext";
 import { errorMessage } from "../../i18n/errorMessage";
 import { t } from "../../i18n/translate";
 import type { ActiveProfile, ProfileSettings } from "../../types/Ipc.types";
-import { AllowedApps } from "./AllowedApps";
+import { BlockedApps } from "./BlockedApps";
 import { PinSettings } from "./PinSettings";
 import { SettingsForm } from "./SettingsForm";
 import { UsageSummary } from "./UsageSummary";
@@ -52,7 +52,7 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
       {settings.status === "ready" ? (
         <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
       ) : null}
-      <AllowedApps hasPin={profile.hasPin} />
+      <BlockedApps hasPin={profile.hasPin} />
       <PinSettings profile={profile} />
     </section>
   );

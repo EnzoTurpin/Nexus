@@ -15,25 +15,25 @@ afterEach(() => {
 const CALC = {
   id: "calc",
   name: "Calculatrice",
-  allowed: false,
+  blocked: false,
   available: true,
   program: null,
   hasArguments: false,
 };
-const SPOTIFY = { ...CALC, id: "spotify", name: "Spotify", allowed: true };
-const EDITOR = { ...CALC, id: "editor", name: "Éditeur" };
+const SPOTIFY = { ...CALC, id: "spotify", name: "Spotify", blocked: true };
+const EDITOR = { ...CALC, id: "editor", name: "Éditeur d’images" };
 const APPS = [CALC, EDITOR, SPOTIFY];
 
-const SAVE = "Enregistrer les applications";
-const PIN_LABEL = "Ton code PIN, pour changer les applications";
+const SAVE = "Enregistrer les blocages";
+const PIN_LABEL = "Ton code PIN, pour changer les blocages";
 
 function appNames(): (string | null)[] {
-  const list = screen.getByRole("group", { name: /Applications cochées/ });
+  const list = screen.getByRole("group", { name: /Applications bloquées/ });
   return Array.from(list.querySelectorAll("label"), (label) => label.textContent);
 }
 
-describe("AllowedApps", () => {
-  it("should list allowed applications first when settings open", async () => {
+describe("BlockedApps", () => {
+  it("should list blocked applications first when settings open", async () => {
     // Arrange
     const { user } = openSettings({ [IPC_COMMANDS.applications]: answer(APPS) });
     render(<App />);
@@ -43,7 +43,7 @@ describe("AllowedApps", () => {
 
     // Assert
     await screen.findByLabelText("Spotify");
-    expect(appNames()).toEqual(["Spotify", "Calculatrice", "Éditeur"]);
+    expect(appNames()).toEqual(["Spotify", "Calculatrice", "Éditeur d’images"]);
   });
 
   it("should ignore accents and case when searching", async () => {
@@ -53,17 +53,17 @@ describe("AllowedApps", () => {
     await showSettings(user);
 
     // Act
-    await user.type(await screen.findByLabelText("Chercher une application"), "EDIT");
+    await user.type(await screen.findByLabelText("Chercher une application"), "EDITEUR D'IM");
 
     // Assert
-    expect(appNames()).toEqual(["Éditeur"]);
+    expect(appNames()).toEqual(["Éditeur d’images"]);
   });
 
   it("should send every checked application when saved", async () => {
     // Arrange
     const { calls, user } = openSettings({
       [IPC_COMMANDS.applications]: answer(APPS),
-      [IPC_COMMANDS.setAllowedApplications]: answer(APPS),
+      [IPC_COMMANDS.setBlockedApplications]: answer(APPS),
     });
     render(<App />);
     await showSettings(user);
@@ -73,8 +73,8 @@ describe("AllowedApps", () => {
     await user.click(screen.getByRole("button", { name: SAVE }));
 
     // Assert
-    expect(await screen.findByText("Applications enregistrées.")).toBeTruthy();
-    expect(argsOf(calls, IPC_COMMANDS.setAllowedApplications)).toEqual([
+    expect(await screen.findByText("Blocages enregistrés.")).toBeTruthy();
+    expect(argsOf(calls, IPC_COMMANDS.setBlockedApplications)).toEqual([
       { pin: null, ids: ["spotify", "calc"] },
     ]);
   });
@@ -83,7 +83,7 @@ describe("AllowedApps", () => {
     // Arrange
     const { calls, user } = openSettings({
       [IPC_COMMANDS.applications]: answer(APPS),
-      [IPC_COMMANDS.setAllowedApplications]: answer(APPS),
+      [IPC_COMMANDS.setBlockedApplications]: answer(APPS),
     });
     render(<App />);
     await showSettings(user);
@@ -93,7 +93,7 @@ describe("AllowedApps", () => {
     await user.click(screen.getByRole("button", { name: SAVE }));
 
     // Assert
-    expect(argsOf(calls, IPC_COMMANDS.setAllowedApplications)).toEqual([
+    expect(argsOf(calls, IPC_COMMANDS.setBlockedApplications)).toEqual([
       { pin: null, ids: ["spotify"] },
     ]);
   });
@@ -112,7 +112,7 @@ describe("AllowedApps", () => {
     await user.click(screen.getByRole("button", { name: SAVE }));
 
     // Assert
-    expect(argsOf(calls, IPC_COMMANDS.setAllowedApplications)).toEqual([]);
+    expect(argsOf(calls, IPC_COMMANDS.setBlockedApplications)).toEqual([]);
     expect(document.activeElement).toBe(pin);
   });
 
@@ -121,7 +121,7 @@ describe("AllowedApps", () => {
     const { user } = openSettings({
       ...WITH_PIN,
       [IPC_COMMANDS.applications]: answer(APPS),
-      [IPC_COMMANDS.setAllowedApplications]: reject({ code: "PIN_REJECTED" }),
+      [IPC_COMMANDS.setBlockedApplications]: reject({ code: "PIN_REJECTED" }),
     });
     render(<App />);
     await showSettings(user);
@@ -160,7 +160,7 @@ describe("AllowedApps", () => {
     );
   });
 
-  it("should say an allowed application is missing when Windows no longer offers it", async () => {
+  it("should say a blocked application is missing when Windows no longer offers it", async () => {
     // Arrange
     const gone = { ...SPOTIFY, available: false };
     const { user } = openSettings({ [IPC_COMMANDS.applications]: answer([gone]) });
@@ -199,7 +199,7 @@ describe("AllowedApps", () => {
     await user.type(await screen.findByLabelText("Chercher une application"), "calc{Enter}");
 
     // Assert
-    expect(argsOf(calls, IPC_COMMANDS.setAllowedApplications)).toEqual([]);
+    expect(argsOf(calls, IPC_COMMANDS.setBlockedApplications)).toEqual([]);
   });
 
   it("should announce how many applications match when searching", async () => {
@@ -234,7 +234,7 @@ describe("AllowedApps", () => {
     // Arrange
     const { calls, user } = openSettings({
       [IPC_COMMANDS.applications]: answer(APPS),
-      [IPC_COMMANDS.setAllowedApplications]: reject({ code: "UNKNOWN_APPLICATION" }),
+      [IPC_COMMANDS.setBlockedApplications]: reject({ code: "UNKNOWN_APPLICATION" }),
     });
     render(<App />);
     await showSettings(user);
@@ -246,23 +246,5 @@ describe("AllowedApps", () => {
     // Assert
     await screen.findByLabelText("Spotify");
     expect(argsOf(calls, IPC_COMMANDS.applications)).toHaveLength(2);
-  });
-
-  it("should send nothing when more than 100 applications are checked", async () => {
-    // Arrange
-    const many = Array.from({ length: 101 }, (_, index) => ({
-      ...SPOTIFY,
-      id: `app-${String(index)}`,
-    }));
-    const { calls, user } = openSettings({ [IPC_COMMANDS.applications]: answer(many) });
-    render(<App />);
-    await showSettings(user);
-
-    // Act
-    await user.click(await screen.findByRole("button", { name: SAVE }));
-
-    // Assert
-    expect(screen.getByText("Tu peux autoriser 100 applications au plus.")).toBeTruthy();
-    expect(argsOf(calls, IPC_COMMANDS.setAllowedApplications)).toEqual([]);
   });
 });

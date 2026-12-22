@@ -7,9 +7,9 @@ import { t } from "../../i18n/translate";
 import type { Application } from "../../types/Ipc.types";
 import { AppChoices } from "./AppChoices";
 import { searchApps } from "./appSearch";
-import { useAllowedAppsForm } from "./useAllowedAppsForm";
+import { useBlockedAppsForm } from "./useBlockedAppsForm";
 
-interface AllowedAppsFormProps {
+interface BlockedAppsFormProps {
   readonly initial: readonly Application[];
   readonly hasPin: boolean;
   readonly labelledBy: string;
@@ -17,7 +17,7 @@ interface AllowedAppsFormProps {
   readonly onReload: () => void;
 }
 
-type FormState = ReturnType<typeof useAllowedAppsForm>;
+type FormState = ReturnType<typeof useBlockedAppsForm>;
 
 interface SaveAreaProps {
   readonly form: FormState;
@@ -27,7 +27,7 @@ interface SaveAreaProps {
 
 /** PIN, refus éventuel et bouton d'enregistrement. */
 function SaveArea({ form, hasPin, onReload }: SaveAreaProps) {
-  const { pin, tooMany } = form;
+  const { pin } = form;
   const { pending, error } = form.action;
   return (
     <>
@@ -40,11 +40,6 @@ function SaveArea({ form, hasPin, onReload }: SaveAreaProps) {
           inputRef={pin.input}
         />
       ) : null}
-      {tooMany ? (
-        <p className="form-error" role="alert">
-          {t("ipc.error.TOO_MANY_APPLICATIONS")}
-        </p>
-      ) : null}
       <FormError error={error} />
       {form.outdated ? (
         <button type="button" className="button button--quiet" onClick={onReload}>
@@ -55,7 +50,7 @@ function SaveArea({ form, hasPin, onReload }: SaveAreaProps) {
         {form.done ? t("profileSettings.apps.saved") : ""}
       </p>
       <div className="form-actions">
-        <button type="submit" className="button" aria-disabled={pending || tooMany}>
+        <button type="submit" className="button" aria-disabled={pending}>
           {t(pending ? "profileSettings.form.saving" : "profileSettings.apps.save")}
         </button>
       </div>
@@ -63,9 +58,9 @@ function SaveArea({ form, hasPin, onReload }: SaveAreaProps) {
   );
 }
 
-/** Applications autorisées du profil ouvert ; son PIN est redemandé à chaque enregistrement. */
-export function AllowedAppsForm({ initial, hasPin, labelledBy, onReload }: AllowedAppsFormProps) {
-  const form = useAllowedAppsForm(initial, hasPin);
+/** Applications bloquées par le profil ouvert ; son PIN est redemandé à chaque enregistrement. */
+export function BlockedAppsForm({ initial, hasPin, labelledBy, onReload }: BlockedAppsFormProps) {
+  const form = useBlockedAppsForm(initial, hasPin);
   const [query, setQuery] = useState("");
   const found = searchApps(form.apps, query);
 

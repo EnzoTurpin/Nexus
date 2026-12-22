@@ -1,15 +1,18 @@
 //! Registre des outils, sérialisé dans la configuration figée d'une conversation (ADR-0004).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use nexus_core::CapabilitySet;
 use serde_json::{Value, json};
 
 use super::Tool;
+use super::apps::app_tools;
 use super::memory::memory_tools;
 use super::notes::note_tools;
 use super::reminders::reminder_tools;
 use super::tasks::task_tools;
+use crate::applications::{AppLauncher, NoApplications};
 use crate::error::AgentError;
 
 /// Outils disponibles, triés par nom : leur liste sérialisée ne dépend pas de l'ordre
@@ -30,16 +33,24 @@ impl ToolRegistry {
         Ok(Self { tools: registered })
     }
 
-    /// Registre des outils de NEXUS.
-    pub(crate) fn standard() -> Result<Self, AgentError> {
+    /// Registre des outils de NEXUS ; `launcher` ouvre les applications.
+    pub(crate) fn standard(launcher: &Arc<dyn AppLauncher>) -> Result<Self, AgentError> {
         Self::new(
             memory_tools()
                 .into_iter()
                 .chain(note_tools())
                 .chain(task_tools())
                 .chain(reminder_tools())
+                .chain(app_tools(launcher))
                 .collect(),
         )
+    }
+
+    /// Registre des outils de NEXUS, sans application à ouvrir.
+    #[cfg(test)]
+    pub(crate) fn without_apps() -> Self {
+        let launcher: Arc<dyn AppLauncher> = Arc::new(NoApplications);
+        Self::standard(&launcher).expect("registre standard")
     }
 
     /// Registre sans outil.
@@ -96,7 +107,8 @@ impl ToolRegistry {
 ///
 /// [`AgentError::DuplicateTool`] si deux outils portent le même nom.
 pub fn tooled_capabilities() -> Result<CapabilitySet, AgentError> {
-    Ok(ToolRegistry::standard()?.capabilities())
+    let launcher: Arc<dyn AppLauncher> = Arc::new(NoApplications);
+    Ok(ToolRegistry::standard(&launcher)?.capabilities())
 }
 
 #[cfg(test)]
@@ -196,9 +208,9 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_list_organization_and_memory_tools_when_standard_registry_built() {
+    fn should_list_every_tool_when_standard_registry_built() {
         // Arrange
-        let registry = ToolRegistry::standard().expect("registre standard");
+        let registry = ToolRegistry::without_apps();
 
         // Act
         let names = listed_names(&registry);
@@ -215,7 +227,9 @@ pub(crate) mod tests {
                 "forget_memory",
                 "list_reminders",
                 "list_tasks",
+                "open_application",
                 "remember",
+                "search_applications",
                 "search_memories",
                 "search_notes",
                 "set_reminder",
@@ -230,7 +244,7 @@ pub(crate) mod tests {
     #[test]
     fn should_forbid_extra_properties_when_standard_tools_serialized() {
         // Arrange
-        let registry = ToolRegistry::standard().expect("registre standard");
+        let registry = ToolRegistry::without_apps();
 
         // Act
         let json: Value = serde_json::from_str(&registry.to_json()).expect("JSON");
@@ -269,11 +283,12 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn should_list_memory_and_organization_when_standard_tools_registered() {
+    fn should_list_every_exercised_capability_when_standard_tools_registered() {
         // Arrange
         let expected = CapabilitySet::empty()
             .with(Capability::Memory)
-            .with(Capability::Organization);
+            .with(Capability::Organization)
+            .with(Capability::Applications);
 
         // Act
         let capabilities = tooled_capabilities().expect("registre valide");

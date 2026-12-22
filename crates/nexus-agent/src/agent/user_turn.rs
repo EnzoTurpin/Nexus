@@ -155,8 +155,7 @@ mod tests {
 
     /// Ouvre une conversation qui finit sur un appel de `remember` resté sans résultat.
     fn crashed_conversation(store: &Mutex<ProfileStore>) {
-        let configuration =
-            current_configuration(&ToolRegistry::standard().expect("registre standard"));
+        let configuration = current_configuration(&ToolRegistry::without_apps());
         let call: BetaMessageParam = serde_json::from_value(json!({
             "role": "assistant",
             "content": [{ "type": "tool_use", "id": "toolu_1", "name": "remember",

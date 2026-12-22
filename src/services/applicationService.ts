@@ -4,15 +4,15 @@ import { call } from "./ipc/call";
 import { isArrayOf } from "./ipc/guards";
 import { isApplication } from "./ipc/validators";
 
-/** Applications que le profil ouvert peut autoriser, avec celles qu'il autorise déjà. */
+/** Applications que NEXUS peut ouvrir, avec celles que le profil ouvert bloque. */
 export function fetchApplications(): Promise<readonly Application[]> {
   return call(IPC_COMMANDS.applications, isArrayOf(isApplication));
 }
 
-/** Remplace les applications autorisées par `ids` ; rend la liste relue. */
-export function setAllowedApplications(
+/** Remplace les applications bloquées par `ids` ; rend la liste relue. */
+export function setBlockedApplications(
   ids: readonly string[],
   pin: string | null,
 ): Promise<readonly Application[]> {
-  return call(IPC_COMMANDS.setAllowedApplications, isArrayOf(isApplication), { pin, ids });
+  return call(IPC_COMMANDS.setBlockedApplications, isArrayOf(isApplication), { pin, ids });
 }

@@ -44,13 +44,14 @@ mod turn_tests;
 #[cfg(test)]
 mod usage_tests;
 
-pub use apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, MAX_ALLOWED_APPS};
+pub use apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, app_launcher};
 pub use autostart::{Autostart, AutostartError};
 pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};
 pub use error::SessionError;
 pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
 pub use missed::MISSED_LIMIT;
+pub use nexus_agent::{CancellationToken, LaunchError};
 pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
 pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
 pub use turn::MAX_MESSAGE_CHARS;

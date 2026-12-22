@@ -44,7 +44,7 @@ export function isApplication(value: unknown): value is Application {
   return hasFields(value, {
     id: isString,
     name: isString,
-    allowed: isBoolean,
+    blocked: isBoolean,
     available: isBoolean,
     program: isNullable(isString),
     hasArguments: isBoolean,

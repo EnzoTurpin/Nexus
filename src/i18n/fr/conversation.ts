@@ -28,6 +28,8 @@ export const conversation = {
   "conversation.activity.setReminder": "NEXUS programme un rappel…",
   "conversation.activity.listReminders": "NEXUS lit tes rappels…",
   "conversation.activity.cancelReminder": "NEXUS annule un rappel…",
+  "conversation.activity.searchApplications": "NEXUS cherche une application…",
+  "conversation.activity.openApplication": "NEXUS ouvre une application…",
   "conversation.live.replied": "NEXUS a répondu.",
   "conversation.composer.label": "Ton message",
   "conversation.composer.send": "Envoyer",

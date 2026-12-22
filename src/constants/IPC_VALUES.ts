@@ -79,6 +79,8 @@ export const CONFIRMATION_ACTIONS = [
   "tools.reminders.set",
   "tools.reminders.list",
   "tools.reminders.cancel",
+  "tools.apps.search",
+  "tools.apps.open",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [
@@ -116,7 +118,6 @@ export const IPC_ERROR_CODES = [
   "KEYRING_UNAVAILABLE",
   "AUTOSTART_UNAVAILABLE",
   "UNKNOWN_APPLICATION",
-  "TOO_MANY_APPLICATIONS",
   "APPLICATIONS_UNAVAILABLE",
   "STORAGE",
   "INTERNAL",

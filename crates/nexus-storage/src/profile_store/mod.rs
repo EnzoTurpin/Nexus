@@ -1,10 +1,10 @@
 //! Base d'un profil (ADR-0006) : conversations, mémoire, notes, tâches, rappels, audit et
 //! consommation.
 
-mod allowed_apps;
 mod audit;
 mod audit_log;
 mod audited;
+mod blocked_apps;
 mod configuration;
 mod context;
 mod conversation;
@@ -27,9 +27,9 @@ use std::path::Path;
 use nexus_core::ProfileId;
 use rusqlite::Connection;
 
-pub use allowed_apps::AllowedApp;
 pub use audit::{ActionOutcome, AuditEntry, UserResponse};
 pub use audit_log::AuditRecord;
+pub use blocked_apps::BlockedApp;
 pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
@@ -51,6 +51,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v4.sql"),
     include_str!("../schema/profile_v5.sql"),
     include_str!("../schema/profile_v6.sql"),
+    include_str!("../schema/profile_v7.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -258,7 +259,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 6);
+        assert_eq!(version, 7);
     }
 
     #[test]

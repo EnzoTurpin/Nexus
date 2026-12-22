@@ -17,4 +17,6 @@ export const tools = {
   "tools.reminders.set": "Programmer un rappel",
   "tools.reminders.list": "Lire les rappels",
   "tools.reminders.cancel": "Annuler un rappel",
+  "tools.apps.search": "Chercher une application",
+  "tools.apps.open": "Ouvrir une application",
 } as const;
