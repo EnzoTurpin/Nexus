@@ -81,7 +81,9 @@ fn record(row: Row) -> Result<AuditRecord, StorageError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::connection;
     use crate::profile_store::AuditEntry;
+    use crate::profile_store::MIGRATIONS;
     use crate::profile_store::tests::now;
 
     fn entry(tool: &'static str) -> AuditEntry {
@@ -153,5 +155,30 @@ mod tests {
                 call_id: Some("toolu_9".to_owned()),
             }]
         );
+    }
+
+    #[test]
+    fn should_keep_actions_when_profile_migrated_from_v6() {
+        // Arrange
+        let dir = tempfile::tempdir().expect("dossier temporaire");
+        let path = dir.path().join("melvyn.sqlite");
+        let mut old = ProfileStore {
+            connection: connection::open_file(&path, &MIGRATIONS[..6]).expect("base v6"),
+            owner: None,
+        };
+        old.record_action(&entry("remember"), now())
+            .expect("action v6");
+        let before = old.audit_log(10).expect("journal v6");
+        drop(old);
+
+        // Act
+        let connection = connection::open_file(&path, MIGRATIONS).expect("base migrée");
+
+        // Assert
+        let migrated = ProfileStore {
+            connection,
+            owner: None,
+        };
+        assert_eq!(migrated.audit_log(10).expect("journal relu"), before);
     }
 }

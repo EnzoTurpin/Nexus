@@ -44,7 +44,7 @@ pub const NAMES: &[&str] = &[
     "set_api_key",
     "delete_api_key",
     "applications",
-    "set_allowed_applications",
+    "set_blocked_applications",
     "autostart_status",
     "set_autostart",
     "emergency_shortcut_status",

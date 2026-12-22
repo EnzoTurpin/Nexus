@@ -56,6 +56,9 @@ pub enum AgentError {
     /// Le stockage du profil a échoué.
     #[error("le stockage du profil a échoué")]
     Storage(#[from] StorageError),
+    /// Le système ne donne pas la liste des applications, ou n'en ouvre pas une.
+    #[error("les applications du PC sont indisponibles")]
+    Applications,
     /// Le stockage du profil n'est plus accessible (tâche interrompue ou verrou empoisonné).
     #[error("le stockage du profil est inaccessible")]
     StoreUnavailable,

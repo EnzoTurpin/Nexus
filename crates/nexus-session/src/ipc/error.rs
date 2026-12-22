@@ -48,7 +48,6 @@ pub enum IpcErrorCode {
     KeyringUnavailable,
     AutostartUnavailable,
     UnknownApplication,
-    TooManyApplications,
     ApplicationsUnavailable,
     Storage,
     Internal,
@@ -117,7 +116,6 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::KeyringUnavailable => IpcErrorCode::KeyringUnavailable,
         SessionError::Autostart(_) => IpcErrorCode::AutostartUnavailable,
         SessionError::UnknownApplication => IpcErrorCode::UnknownApplication,
-        SessionError::TooManyApplications => IpcErrorCode::TooManyApplications,
         SessionError::AppCatalog(_) => IpcErrorCode::ApplicationsUnavailable,
         SessionError::Storage(_) => IpcErrorCode::Storage,
         SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
@@ -179,7 +177,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 38] = [
+    const ALL_CODES: [IpcErrorCode; 37] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -214,7 +212,6 @@ mod tests {
         IpcErrorCode::KeyringUnavailable,
         IpcErrorCode::AutostartUnavailable,
         IpcErrorCode::UnknownApplication,
-        IpcErrorCode::TooManyApplications,
         IpcErrorCode::ApplicationsUnavailable,
         IpcErrorCode::Storage,
         IpcErrorCode::Internal,
@@ -256,7 +253,6 @@ mod tests {
             | IpcErrorCode::KeyringUnavailable
             | IpcErrorCode::AutostartUnavailable
             | IpcErrorCode::UnknownApplication
-            | IpcErrorCode::TooManyApplications
             | IpcErrorCode::ApplicationsUnavailable
             | IpcErrorCode::Storage
             | IpcErrorCode::Internal => true,

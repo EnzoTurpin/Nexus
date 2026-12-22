@@ -81,8 +81,9 @@ Points reportés par la revue de 6a :
 - l'audit pourrait consigner l'identifiant de l'élément visé, sans son texte ;
 7. Lancement d'applications ([ADR-0017](adr/0017-ouverture-applications.md), proposé), en deux
    livraisons :
-   - 7a : liste des applications autorisées dans les réglages du profil, base v6 ;
-   - 7b : outils pour lister et ouvrir ces applications, capacité « Applications » activée.
+   - 7a : lecture des applications de Windows, filtre et liste dans les réglages du profil ;
+   - 7b : outils pour chercher et ouvrir une application, tout étant ouvert sauf ce que le profil
+     bloque, base v7, capacité « Ouvrir des applications » activée.
 8. Fichiers : dossiers autorisés choisis dans les réglages de chaque profil, aucun par défaut.
 9. Recherche web.
 
@@ -127,7 +128,7 @@ Points reportés par la revue de l'étape 4a :
   l'agent ne permet plus rien (aucune capacité, budget nul) ;
 - prochaine version du schéma : index unique sur l'identifiant d'appel du journal d'audit, et
   raison du « non exécuté » (capacité retirée après l'approbation, refus, limite) ;
-- avant les outils qui agissent hors de la base (fichiers, clavier, souris) : distinguer un échec
+- fait en 7b : avant les outils qui agissent hors de la base (fichiers, clavier, souris) : distinguer un échec
   du stockage avant l'action (« non exécuté ») d'un échec après (« échoué »), et dire dans
   `PreparedCall::execute` que seuls les effets sur la base sont annulés ;
 - fait en 4b : les clés des actions à confirmer (`tools.memory.remember`, etc.) ont leur texte

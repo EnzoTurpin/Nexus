@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Agent;
 use super::call_audit::CallAudit;
+use super::outside_call::unrecorded;
 use super::series::Stop;
 use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
@@ -68,10 +69,10 @@ impl Agent {
             let message = denied_message(audit.capability);
             return self.not_run(&audit, None, call, &message).await;
         }
-        if tool
+        let limited = tool
             .per_turn_limit()
-            .is_some_and(|limit| state.executed(audit.tool) >= limit)
-        {
+            .is_some_and(|limit| state.executed(audit.tool) >= limit);
+        if limited || state.is_closed(audit.tool) {
             return self.not_run(&audit, None, call, PER_TURN_LIMIT).await;
         }
         let mut prepared = match tool.prepare(&call.input) {
@@ -98,7 +99,7 @@ impl Agent {
         let tool_name = audit.tool;
         let executed_before = state.executed(tool_name);
         let answer = self
-            .execute_call(audit, user_response, call, prepared, state)
+            .execute_call(audit, user_response, call, prepared, state, cancel)
             .await?;
         if touches_alarms && state.executed(tool_name) > executed_before {
             emit(events, TurnEvent::AlarmsChanged);
@@ -160,7 +161,7 @@ impl Agent {
 
     /// Appel arrêté avant son exécution. Une approbation déjà donnée est consignée ici, avec
     /// l'annulation ; sans elle, la série consigne l'appel avec les autres appels restants.
-    async fn cancelled_call(
+    pub(super) async fn cancelled_call(
         &self,
         audit: &CallAudit,
         user_response: Option<UserResponse>,
@@ -185,16 +186,27 @@ impl Agent {
         })
     }
 
-    /// Exécute l'appel et consigne son issue dans la même transaction : une action réussie
-    /// laisse toujours une entrée d'audit.
+    /// Agit d'abord hors de la base si l'appel le demande, puis exécute l'appel et consigne son
+    /// issue dans la même transaction : une action réussie laisse toujours une entrée d'audit.
     async fn execute_call(
         &self,
         audit: CallAudit,
         user_response: Option<UserResponse>,
         call: &BetaToolUseBlock,
-        prepared: Box<dyn PreparedCall>,
+        mut prepared: Box<dyn PreparedCall>,
         state: &mut TurnState,
+        cancel: &CancellationToken,
     ) -> Result<CallAnswer, AgentError> {
+        let call_audit = (&audit, user_response);
+        let gathered = self.gather(call_audit, call, prepared.as_mut(), cancel);
+        if let ControlFlow::Break(answer) = gathered.await? {
+            return Ok(answer);
+        }
+        let effect = self.act_outside(call_audit, call, prepared.as_ref(), state, cancel);
+        let acted = match effect.await? {
+            ControlFlow::Break(answer) => return Ok(answer),
+            ControlFlow::Continue(acted) => acted,
+        };
         let now = self.clock.now();
         let call_id = call.id.clone();
         let executed = self
@@ -207,8 +219,16 @@ impl Agent {
                 )
             })
             .await;
-        self.settle_execution(audit, user_response, call, executed, state)
-            .await
+        match executed {
+            // Déjà compté comme tentative.
+            Ok(Ok(text)) if acted => Ok(CallAnswer::Answered(call.result(text))),
+            // L'effet a eu lieu : il ne se consigne ni « échoué », ni « non exécuté ».
+            Err(error) if acted => Ok(unrecorded(call, error)),
+            executed => {
+                self.settle_execution(audit, user_response, call, executed, state)
+                    .await
+            }
+        }
     }
 
     /// Rend le résultat de l'appel. Sur une erreur de stockage pendant l'exécution, la
@@ -245,7 +265,7 @@ impl Agent {
     }
 
     /// Consigne un appel non exécuté et rend le résultat d'erreur `message`.
-    async fn not_run(
+    pub(super) async fn not_run(
         &self,
         audit: &CallAudit,
         user_response: Option<UserResponse>,
@@ -257,7 +277,10 @@ impl Agent {
         Ok(CallAnswer::Answered(call.error_result(message)))
     }
 
-    async fn record_action(&self, entry: nexus_storage::AuditEntry) -> Result<(), AgentError> {
+    pub(super) async fn record_action(
+        &self,
+        entry: nexus_storage::AuditEntry,
+    ) -> Result<(), AgentError> {
         let now = self.clock.now();
         self.store
             .run(move |store| store.record_action(&entry, now))

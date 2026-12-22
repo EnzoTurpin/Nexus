@@ -1,4 +1,4 @@
-//! Commandes des applications autorisées, réglées par chaque profil (ADR-0017).
+//! Commandes des applications bloquées, réglées par chaque profil (ADR-0017).
 
 use std::sync::Arc;
 
@@ -19,13 +19,13 @@ pub async fn applications(
 
 /// Remplace la liste par `ids`, PIN redemandé.
 #[tauri::command]
-pub async fn set_allowed_applications(
+pub async fn set_blocked_applications(
     core: State<'_, AppCore>,
     catalog: State<'_, SharedCatalog>,
     pin: Option<SecretString>,
     ids: Vec<String>,
 ) -> Result<Vec<ApplicationDto>, IpcError> {
     Ok(core
-        .set_allowed_applications(Arc::clone(&catalog), pin, ids)
+        .set_blocked_applications(Arc::clone(&catalog), pin, ids)
         .await?)
 }

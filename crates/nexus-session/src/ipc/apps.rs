@@ -1,6 +1,6 @@
-//! Applications à autoriser, montrées dans les réglages du profil (ADR-0017).
+//! Applications que NEXUS peut ouvrir ou que le profil bloque, montrées dans les réglages du profil (ADR-0017).
 
-use nexus_storage::AllowedApp;
+use nexus_storage::BlockedApp;
 use serde::Serialize;
 
 use crate::apps::{AppSource, InstalledApp};
@@ -11,11 +11,11 @@ use crate::apps::{AppSource, InstalledApp};
 pub struct ApplicationDto {
     pub id: String,
     pub name: String,
-    pub allowed: bool,
-    /// Faux si l'application autorisée n'est plus installée ou n'est plus proposée.
+    pub blocked: bool,
+    /// Faux si l'application bloquée n'est plus installée ou n'est plus proposée.
     pub available: bool,
     /// Fichier du programme ouvert, pour distinguer deux applications du même nom ; absent pour
-    /// une application du Store.
+    /// une application du Store ou un dossier de Windows.
     pub program: Option<String>,
     /// Le raccourci passe ses propres arguments au programme.
     pub has_arguments: bool,
@@ -23,30 +23,30 @@ pub struct ApplicationDto {
 
 impl ApplicationDto {
     /// Application proposée par le système.
-    pub(crate) fn offered(app: &InstalledApp, allowed: bool) -> Self {
-        let (program, has_arguments) = match &app.source {
+    pub(crate) fn offered(app: &InstalledApp, blocked: bool) -> Self {
+        let has_arguments = matches!(
+            &app.source,
             AppSource::Shortcut {
-                target,
-                has_arguments,
-            } => (target.rsplit('\\').next(), *has_arguments),
-            AppSource::Package { .. } => (None, false),
-        };
+                has_arguments: true,
+                ..
+            }
+        );
         Self {
             id: app.id.clone(),
             name: app.name.clone(),
-            allowed,
+            blocked,
             available: true,
-            program: program.map(str::to_owned),
+            program: app.program(),
             has_arguments,
         }
     }
 
-    /// Application autorisée que le système ne propose plus.
-    pub(crate) fn unavailable(app: &AllowedApp) -> Self {
+    /// Application bloquée que le système ne propose plus.
+    pub(crate) fn unavailable(app: &BlockedApp) -> Self {
         Self {
             id: app.id.clone(),
             name: app.name.clone(),
-            allowed: true,
+            blocked: true,
             available: false,
             program: None,
             has_arguments: false,

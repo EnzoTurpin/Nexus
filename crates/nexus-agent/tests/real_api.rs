@@ -13,7 +13,7 @@ mod support {
     use nexus_agent::confirmation::{
         ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer,
     };
-    use nexus_agent::{Agent, SecretString, TurnSettings};
+    use nexus_agent::{Agent, AppLauncher, NoApplications, SecretString, TurnSettings};
     use nexus_core::{Autonomy, CapabilitySet, SystemClock};
     use nexus_storage::ProfileStore;
 
@@ -25,12 +25,14 @@ mod support {
         };
         let store = ProfileStore::open_in_memory().expect("stockage en mémoire");
         let (sender, receiver) = tokio::sync::watch::channel(settings());
+        let launcher: Arc<dyn AppLauncher> = Arc::new(NoApplications);
         let agent = Agent::new(
             &SecretString::from(key),
             Arc::new(Mutex::new(store)),
             Arc::new(SystemClock),
             Arc::new(RejectAll),
             receiver,
+            &launcher,
         )
         .expect("agent construit");
         (agent, sender)

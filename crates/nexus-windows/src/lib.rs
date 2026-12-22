@@ -4,4 +4,4 @@
 
 mod apps;
 
-pub use apps::{AppsError, ShellApp, ShellSource, installed_apps};
+pub use apps::{AppsError, ShellApp, ShellSource, installed_apps, open_app};

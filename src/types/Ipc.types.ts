@@ -31,12 +31,12 @@ export interface HistoryEntry {
   readonly truncated: boolean;
 }
 
-/** Application que le profil peut autoriser NEXUS à ouvrir. */
+/** Application que NEXUS peut ouvrir, sauf si le profil la bloque. */
 export interface Application {
   readonly id: string;
   readonly name: string;
-  readonly allowed: boolean;
-  /** Faux si l'application autorisée n'est plus installée ou n'est plus proposée. */
+  readonly blocked: boolean;
+  /** Faux si l'application bloquée n'est plus installée ou n'est plus proposée. */
   readonly available: boolean;
   /** Fichier du programme ouvert ; `null` pour une application du Store. */
   readonly program: string | null;
@@ -140,7 +140,9 @@ export type ConfirmationAction =
   | "tools.tasks.delete"
   | "tools.reminders.set"
   | "tools.reminders.list"
-  | "tools.reminders.cancel";
+  | "tools.reminders.cancel"
+  | "tools.apps.search"
+  | "tools.apps.open";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }
@@ -201,7 +203,6 @@ export type IpcErrorCode =
   | "KEYRING_UNAVAILABLE"
   | "AUTOSTART_UNAVAILABLE"
   | "UNKNOWN_APPLICATION"
-  | "TOO_MANY_APPLICATIONS"
   | "APPLICATIONS_UNAVAILABLE"
   | "STORAGE"
   | "INTERNAL";

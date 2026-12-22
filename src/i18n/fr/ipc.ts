@@ -40,7 +40,6 @@ export const ipc = {
   "ipc.error.KEYRING_UNAVAILABLE": "Le Gestionnaire d'identifiants Windows ne répond pas.",
   "ipc.error.UNKNOWN_APPLICATION":
     "Une application de la liste n'est plus proposée par Windows. Relis la liste, puis recommence.",
-  "ipc.error.TOO_MANY_APPLICATIONS": "Tu peux autoriser 100 applications au plus.",
   "ipc.error.APPLICATIONS_UNAVAILABLE": "Windows ne donne pas la liste des applications.",
   "ipc.error.AUTOSTART_UNAVAILABLE":
     "Windows ne permet pas de lire ou de changer le démarrage automatique de NEXUS.",

@@ -37,6 +37,8 @@ impl UserResponse {
 /// Issue d'une action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionOutcome {
+    /// Intention d'une action hors de la base, consignée avant d'agir ; son issue suit.
+    Started,
     Succeeded,
     Failed,
     /// Interrompue, par exemple par l'arrêt d'urgence.
@@ -48,6 +50,7 @@ pub enum ActionOutcome {
 impl ActionOutcome {
     const fn as_str(self) -> &'static str {
         match self {
+            Self::Started => "started",
             Self::Succeeded => "succeeded",
             Self::Failed => "failed",
             Self::Cancelled => "cancelled",
@@ -57,6 +60,7 @@ impl ActionOutcome {
 
     pub(super) fn from_code(code: &str) -> Result<Self, StorageError> {
         match code {
+            "started" => Ok(Self::Started),
             "succeeded" => Ok(Self::Succeeded),
             "failed" => Ok(Self::Failed),
             "cancelled" => Ok(Self::Cancelled),
@@ -212,6 +216,27 @@ mod tests {
 
         // Act
         let accepted = accepts(decision, None, outcome);
+
+        // Assert
+        assert!(!accepted);
+    }
+
+    #[test]
+    fn should_accept_intention_when_confirm_approved() {
+        // Arrange
+        let response = Some(UserResponse::Approved);
+
+        // Act
+        let accepted = accepts(Decision::Confirm, response, ActionOutcome::Started);
+
+        // Assert
+        assert!(accepted);
+    }
+
+    #[test]
+    fn should_reject_intention_when_confirm_has_no_response() {
+        // Act
+        let accepted = accepts(Decision::Confirm, None, ActionOutcome::Started);
 
         // Assert
         assert!(!accepted);

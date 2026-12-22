@@ -13,17 +13,22 @@ use nexus_core::{Capability, RiskLevel};
 use nexus_storage::ProfileStore;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use tokio_util::sync::CancellationToken;
 
 use crate::confirmation::ConfirmationText;
 use crate::error::AgentError;
 use crate::store::SharedStore;
 
+mod apps;
 mod memory;
 mod notes;
 pub(crate) mod registry;
 mod reminders;
 mod tasks;
 mod text;
+
+#[cfg(test)]
+pub(crate) use apps::tests as test_launcher;
 
 /// Futur renvoyé par un outil : mis en boîte pour que le trait reste utilisable en `dyn`.
 pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -47,6 +52,9 @@ pub(crate) enum ToolError {
     /// L'élément visé a changé depuis qu'il a été montré à l'utilisateur.
     #[error("élément modifié entre-temps")]
     Changed,
+    /// L'utilisateur a refusé l'autorisation que le système lui demandait.
+    #[error("autorisation du système refusée")]
+    Declined,
     /// L'outil a échoué pour une raison système.
     #[error("échec de l'outil")]
     Failed(#[from] AgentError),
@@ -60,6 +68,11 @@ impl ToolError {
             Self::NotFound => "Élément introuvable.".to_owned(),
             Self::Changed => {
                 "L'élément a été modifié entre-temps : relis-le avant de réessayer.".to_owned()
+            }
+            Self::Declined => {
+                "L'utilisateur a refusé l'autorisation demandée par Windows ; ne relance pas \
+                 l'action sans nouvelle demande."
+                    .to_owned()
             }
             Self::Failed(_) => "L'outil a échoué. Réessaie plus tard.".to_owned(),
         }
@@ -97,8 +110,23 @@ pub(crate) trait PreparedCall: Send + Sync {
         &'a mut self,
         context: &'a ToolContext,
     ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>>;
+    /// Lit ce qui vient d'ailleurs que de la base, sans effet, avant `outside` et `execute` : la
+    /// base n'est pas verrouillée pendant ce temps. Un échec laisse l'appel « non exécuté ».
+    fn gather<'a>(&'a mut self, _context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async { Ok(()) })
+    }
+    /// Effet de l'appel hors de la base, s'il en a un, fait avant `execute`. Son intention est
+    /// déjà consignée quand le futur est attendu. L'arrêt d'urgence abandonne le futur : un effet
+    /// lancé sur un autre fil relit `cancel` juste avant d'agir.
+    fn outside<'a>(
+        &'a self,
+        _cancel: &'a CancellationToken,
+    ) -> Option<BoxFuture<'a, Result<(), ToolError>>> {
+        None
+    }
     /// Exécute l'appel dans la transaction de son entrée d'audit et rend le texte renvoyé à
-    /// Claude. Il ne doit pas ouvrir de transaction.
+    /// Claude. Il ne doit pas ouvrir de transaction. Un échec n'annule que les effets sur la base :
+    /// tout autre effet passe par `outside`.
     fn execute(
         self: Box<Self>,
         store: &mut ProfileStore,

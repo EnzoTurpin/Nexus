@@ -4,6 +4,7 @@
 //! et la consommation de chaque requête au tarif du modèle qui l'a servie.
 
 mod agent;
+mod applications;
 mod betas;
 mod budget;
 mod client;
@@ -30,6 +31,7 @@ mod transformations;
 mod usage;
 
 pub use agent::Agent;
+pub use applications::{AppLauncher, LaunchError, NoApplications, OpenableApp};
 pub use error::AgentError;
 pub use events::{RestartReason, TurnEvent, TurnOutcome};
 pub use secrecy::SecretString;

@@ -6,10 +6,10 @@ import { t } from "../../i18n/translate";
 import { fetchApplications } from "../../services/applicationService";
 import type { AsyncValue } from "../../types/AsyncValue.types";
 import type { Application } from "../../types/Ipc.types";
-import { AllowedAppsForm } from "./AllowedAppsForm";
+import { BlockedAppsForm } from "./BlockedAppsForm";
 
-/** Section des applications que NEXUS peut ouvrir pour ce profil (ADR-0017). */
-export function AllowedApps({ hasPin }: { readonly hasPin: boolean }) {
+/** Section des applications que ce profil interdit à NEXUS d'ouvrir (ADR-0017). */
+export function BlockedApps({ hasPin }: { readonly hasPin: boolean }) {
   const [apps, setApps] = useState<AsyncValue<readonly Application[]>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
@@ -40,7 +40,7 @@ export function AllowedApps({ hasPin }: { readonly hasPin: boolean }) {
         </div>
       ) : null}
       {apps.status === "ready" ? (
-        <AllowedAppsForm
+        <BlockedAppsForm
           initial={apps.value}
           hasPin={hasPin}
           labelledBy={titleId}

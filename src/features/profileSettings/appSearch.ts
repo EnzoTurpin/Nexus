@@ -4,19 +4,16 @@ import type { Application } from "../../types/Ipc.types";
 /** Applications montrées d'un coup ; le bouton « Afficher plus » en ajoute autant. */
 export const APPS_PAGE = 50;
 
-/** Limite du cœur (`MAX_ALLOWED_APPS`), signalée ici avant l'envoi. */
-export const MAX_ALLOWED_APPS = 100;
-
 const DIACRITICS = /\p{Diacritic}/gu;
 
 function plain(text: string): string {
-  return text.normalize("NFD").replace(DIACRITICS, "").toLowerCase();
+  return text.normalize("NFD").replace(DIACRITICS, "").replaceAll("’", "'").toLowerCase();
 }
 
-/** Autorisées d'abord, puis par nom : le profil retrouve ses choix sans chercher. */
+/** Bloquées d'abord, puis par nom : le profil retrouve ses choix sans chercher. */
 export function sortApps(apps: readonly Application[]): readonly Application[] {
   return [...apps].sort(
-    (a, b) => Number(b.allowed) - Number(a.allowed) || a.name.localeCompare(b.name, LOCALE),
+    (a, b) => Number(b.blocked) - Number(a.blocked) || a.name.localeCompare(b.name, LOCALE),
   );
 }
 

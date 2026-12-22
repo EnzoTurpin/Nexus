@@ -1,16 +1,16 @@
-//! Tests des applications autorisées, sur une fausse liste d'applications installées.
+//! Tests des applications bloquées, sur une fausse liste d'applications installées.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-use nexus_agent::SecretString;
+use nexus_agent::{CancellationToken, LaunchError, OpenableApp, SecretString};
 
-use crate::apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, MAX_ALLOWED_APPS};
+use crate::apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, app_launcher};
 use crate::error::SessionError;
 use crate::ipc::ApplicationDto;
 use crate::test_support::{Harness, harness, pin, unlocked_harness};
 
 /// PC dont les applications portent ces noms ; l'identifiant est le nom en minuscules.
-struct FakePc(Vec<&'static str>);
+struct FakePc(Vec<&'static str>, Arc<Mutex<Vec<String>>>);
 
 impl AppCatalog for FakePc {
     fn installed(&self) -> Result<Vec<InstalledApp>, AppCatalogError> {
@@ -27,6 +27,11 @@ impl AppCatalog for FakePc {
             })
             .collect())
     }
+
+    fn open(&self, app: &InstalledApp, _cancel: &CancellationToken) -> Result<(), LaunchError> {
+        self.1.lock().expect("verrou libre").push(app.id.clone());
+        Ok(())
+    }
 }
 
 struct RefusingPc;
@@ -35,13 +40,17 @@ impl AppCatalog for RefusingPc {
     fn installed(&self) -> Result<Vec<InstalledApp>, AppCatalogError> {
         Err(AppCatalogError)
     }
+
+    fn open(&self, _app: &InstalledApp, _cancel: &CancellationToken) -> Result<(), LaunchError> {
+        Err(LaunchError::Unavailable)
+    }
 }
 
 fn pc(names: &[&'static str]) -> Arc<dyn AppCatalog> {
-    Arc::new(FakePc(names.to_vec()))
+    Arc::new(FakePc(names.to_vec(), Arc::default()))
 }
 
-async fn allow(
+async fn block(
     harness: &Harness,
     catalog: Arc<dyn AppCatalog>,
     pin: Option<SecretString>,
@@ -50,14 +59,14 @@ async fn allow(
     let ids = ids.iter().map(|id| (*id).to_owned()).collect();
     harness
         .core
-        .set_allowed_applications(catalog, pin, ids)
+        .set_blocked_applications(catalog, pin, ids)
         .await
 }
 
-/// Nom, autorisation et présence de chaque application.
+/// Nom, blocage et présence de chaque application.
 fn summary(apps: &[ApplicationDto]) -> Vec<(&str, bool, bool)> {
     apps.iter()
-        .map(|app| (app.name.as_str(), app.allowed, app.available))
+        .map(|app| (app.name.as_str(), app.blocked, app.available))
         .collect()
 }
 
@@ -67,7 +76,7 @@ fn refusal<T>(result: Result<T, SessionError>) -> Option<SessionError> {
 }
 
 #[tokio::test]
-async fn should_allow_nothing_when_profile_is_new() {
+async fn should_block_nothing_when_profile_is_new() {
     // Arrange
     let harness = unlocked_harness().await;
 
@@ -83,12 +92,12 @@ async fn should_allow_nothing_when_profile_is_new() {
 }
 
 #[tokio::test]
-async fn should_mark_app_allowed_when_chosen() {
+async fn should_mark_app_blocked_when_chosen() {
     // Arrange
     let harness = unlocked_harness().await;
 
     // Act
-    let apps = allow(&harness, pc(&["Calc", "Spotify"]), pin(), &["spotify"])
+    let apps = block(&harness, pc(&["Calc", "Spotify"]), pin(), &["spotify"])
         .await
         .expect("liste enregistrée");
 
@@ -106,7 +115,7 @@ async fn should_refuse_change_when_pin_is_wrong() {
     let wrong = Some(SecretString::from("0000"));
 
     // Act
-    let refused = refusal(allow(&harness, pc(&["Spotify"]), wrong, &["spotify"]).await);
+    let refused = refusal(block(&harness, pc(&["Spotify"]), wrong, &["spotify"]).await);
 
     // Assert
     assert!(matches!(refused, Some(SessionError::PinRejected)));
@@ -117,7 +126,7 @@ async fn should_keep_previous_list_when_change_refused() {
     // Arrange
     let harness = unlocked_harness().await;
     let wrong = Some(SecretString::from("0000"));
-    let refused = refusal(allow(&harness, pc(&["Spotify"]), wrong, &["spotify"]).await);
+    let refused = refusal(block(&harness, pc(&["Spotify"]), wrong, &["spotify"]).await);
     assert!(refused.is_some());
 
     // Act
@@ -137,36 +146,22 @@ async fn should_refuse_app_when_filter_excludes_it() {
     let harness = unlocked_harness().await;
 
     // Act
-    let refused = refusal(allow(&harness, pc(&["cmd"]), pin(), &["cmd"]).await);
+    let refused = refusal(block(&harness, pc(&["cmd"]), pin(), &["cmd"]).await);
 
     // Assert
     assert!(matches!(refused, Some(SessionError::UnknownApplication)));
 }
 
 #[tokio::test]
-async fn should_refuse_list_when_too_long() {
+async fn should_keep_blocked_app_when_uninstalled_since() {
     // Arrange
     let harness = unlocked_harness().await;
-    let ids: Vec<String> = (0..=MAX_ALLOWED_APPS).map(|id| id.to_string()).collect();
-    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
-
-    // Act
-    let refused = refusal(allow(&harness, pc(&[]), pin(), &ids).await);
-
-    // Assert
-    assert!(matches!(refused, Some(SessionError::TooManyApplications)));
-}
-
-#[tokio::test]
-async fn should_keep_allowed_app_when_uninstalled_since() {
-    // Arrange
-    let harness = unlocked_harness().await;
-    allow(&harness, pc(&["Calc", "Spotify"]), pin(), &["spotify"])
+    block(&harness, pc(&["Calc", "Spotify"]), pin(), &["spotify"])
         .await
         .expect("liste enregistrée");
 
     // Act
-    let apps = allow(&harness, pc(&["Calc"]), pin(), &["calc", "spotify"])
+    let apps = block(&harness, pc(&["Calc"]), pin(), &["calc", "spotify"])
         .await
         .expect("liste enregistrée");
 
@@ -178,10 +173,10 @@ async fn should_keep_allowed_app_when_uninstalled_since() {
 }
 
 #[tokio::test]
-async fn should_not_share_allowed_apps_when_another_profile_opens() {
+async fn should_not_share_blocked_apps_when_another_profile_opens() {
     // Arrange
     let harness = unlocked_harness().await;
-    allow(&harness, pc(&["Spotify"]), pin(), &["spotify"])
+    block(&harness, pc(&["Spotify"]), pin(), &["spotify"])
         .await
         .expect("liste enregistrée");
     harness
@@ -231,34 +226,17 @@ async fn should_report_failure_when_system_refuses_list() {
 }
 
 #[tokio::test]
-async fn should_accept_list_when_exactly_at_limit() {
-    // Arrange
-    let harness = unlocked_harness().await;
-    let names: Vec<&'static str> = (0..MAX_ALLOWED_APPS)
-        .map(|index| &*format!("app{index}").leak())
-        .collect();
-
-    // Act
-    let apps = allow(&harness, pc(&names), pin(), &names)
-        .await
-        .expect("liste enregistrée");
-
-    // Assert
-    assert_eq!(apps.iter().filter(|app| app.allowed).count(), names.len());
-}
-
-#[tokio::test]
 async fn should_not_count_pin_attempt_when_list_is_refused() {
     // Arrange
     let harness = unlocked_harness().await;
     let wrong = || Some(SecretString::from("0000"));
     for _ in 0..10 {
-        let refused = refusal(allow(&harness, pc(&[]), wrong(), &["inconnue"]).await);
+        let refused = refusal(block(&harness, pc(&[]), wrong(), &["inconnue"]).await);
         assert!(matches!(refused, Some(SessionError::UnknownApplication)));
     }
 
     // Act
-    let apps = allow(&harness, pc(&["Spotify"]), pin(), &["spotify"]).await;
+    let apps = block(&harness, pc(&["Spotify"]), pin(), &["spotify"]).await;
 
     // Assert
     assert!(apps.is_ok());
@@ -268,12 +246,12 @@ async fn should_not_count_pin_attempt_when_list_is_refused() {
 async fn should_forget_missing_app_when_unchecked() {
     // Arrange
     let harness = unlocked_harness().await;
-    allow(&harness, pc(&["Spotify"]), pin(), &["spotify"])
+    block(&harness, pc(&["Spotify"]), pin(), &["spotify"])
         .await
         .expect("liste enregistrée");
 
     // Act
-    let apps = allow(&harness, pc(&[]), pin(), &[])
+    let apps = block(&harness, pc(&[]), pin(), &[])
         .await
         .expect("liste enregistrée");
 
@@ -297,6 +275,14 @@ async fn should_not_offer_app_when_its_id_is_shared_with_refused_entry() {
             };
             Ok(vec![entry("cmd"), entry("jeu")])
         }
+
+        fn open(
+            &self,
+            _app: &InstalledApp,
+            _cancel: &CancellationToken,
+        ) -> Result<(), LaunchError> {
+            Err(LaunchError::Unavailable)
+        }
     }
     let harness = unlocked_harness().await;
 
@@ -305,4 +291,54 @@ async fn should_not_offer_app_when_its_id_is_shared_with_refused_entry() {
 
     // Assert
     assert!(apps.expect("liste lue").is_empty());
+}
+
+#[test]
+fn should_open_installed_app_when_launcher_asked() {
+    // Arrange
+    let opened = Arc::new(Mutex::new(Vec::new()));
+    let launcher = app_launcher(Arc::new(FakePc(vec!["Spotify"], Arc::clone(&opened))));
+    let spotify = launcher.openable().expect("liste lue").remove(0);
+
+    // Act
+    let result = launcher.open(&spotify, &CancellationToken::new());
+
+    // Assert
+    assert_eq!(result, Ok(()));
+    assert_eq!(*opened.lock().expect("verrou libre"), ["spotify"]);
+}
+
+#[test]
+fn should_open_nothing_when_filter_excludes_app() {
+    // Arrange
+    let opened = Arc::new(Mutex::new(Vec::new()));
+    let launcher = app_launcher(Arc::new(FakePc(vec!["cmd"], Arc::clone(&opened))));
+    let forged = OpenableApp {
+        id: "cmd".to_owned(),
+        name: "cmd".to_owned(),
+        opens: "cmd.exe".to_owned(),
+    };
+
+    // Act
+    let result = launcher.open(&forged, &CancellationToken::new());
+
+    // Assert
+    assert_eq!(result, Err(LaunchError::NotFound));
+    assert!(opened.lock().expect("verrou libre").is_empty());
+}
+
+#[test]
+fn should_open_nothing_when_app_changed_since_shown() {
+    // Arrange
+    let opened = Arc::new(Mutex::new(Vec::new()));
+    let launcher = app_launcher(Arc::new(FakePc(vec!["Spotify"], Arc::clone(&opened))));
+    let mut shown = launcher.openable().expect("liste lue").remove(0);
+    shown.opens = "autre.exe".to_owned();
+
+    // Act
+    let result = launcher.open(&shown, &CancellationToken::new());
+
+    // Assert
+    assert_eq!(result, Err(LaunchError::NotFound));
+    assert!(opened.lock().expect("verrou libre").is_empty());
 }
