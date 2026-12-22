@@ -79,8 +79,8 @@ Points reportés par la revue de 6a :
 - avant les outils web et fichiers : toute création (note, tâche, rappel) faite dans un tour qui a
   lu un contenu extérieur demande confirmation, comme un souvenir ;
 - l'audit pourrait consigner l'identifiant de l'élément visé, sans son texte ;
-7. Lancement d'applications ([ADR-0017](adr/0017-ouverture-applications.md), proposé), en deux
-   livraisons :
+7. Lancement d'applications ([ADR-0017](adr/0017-ouverture-applications.md), accepté), en deux
+   livraisons ; étape 7 livrée le 2026-12-22 :
    - 7a : lecture des applications de Windows, filtre et liste dans les réglages du profil ;
    - 7b : outils pour chercher et ouvrir une application, tout étant ouvert sauf ce que le profil
      bloque, base v7, capacité « Ouvrir des applications » activée.
