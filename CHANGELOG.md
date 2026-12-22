@@ -38,7 +38,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   fichiers texte, sans rien modifier. Un fichier dont le nom annonce des mots de passe ou des clés n'est
   jamais ouvert.
   La capacité est décochée au départ : le contenu lu est envoyé à Anthropic. Après une lecture, toute
-  action du même message demande un accord, même en mode Libre.
+  action demande un accord jusqu'à une nouvelle conversation, même en mode Libre. La base du profil
+  passe en version 9.
 - Ranger des fichiers : dans les dossiers autorisés, NEXUS crée des dossiers et des fichiers texte,
   renomme, déplace, modifie un texte et met à la corbeille. Modifier et mettre à la corbeille
   demandent toujours une confirmation, avec le chemin complet. Rien n'est jamais écrasé ni supprimé

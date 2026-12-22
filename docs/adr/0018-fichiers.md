@@ -1,7 +1,7 @@
 # ADR-0018 : Fichiers
 
 **Date** : 2026-12-22  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
@@ -51,9 +51,11 @@ peut faire perdre un document. Le contenu lu part vers l'API de Claude.
   Windows annonce qu'il supprimerait l'élément pour de bon ; s'il le fait quand même, NEXUS le dit.
   L'élément déplacé ou jeté doit avoir gardé les dates et la taille qu'il avait au moment de la
   demande. L'arrêt d'urgence attend la fin d'un changement déjà commencé, pour en consigner l'issue.
-- **D6. Contenu extérieur.** Dans un tour qui a lu un fichier, la suite se décide comme en mode
-  Prudent : toute action qui change quelque chose (création, déplacement, souvenir, ouverture d'une
+- **D6. Contenu extérieur.** Dans une conversation qui a lu un fichier, la suite se décide comme en mode
+  Prudent, jusqu'à une nouvelle conversation : toute action qui change quelque chose (création, déplacement, souvenir, ouverture d'une
   application) demande un accord, même en mode Libre. Lister et chercher ne le déclenchent pas.
+  La base du profil (v9) garde cette marque : elle survit à un résumé de la conversation et à un
+  redémarrage.
 - **D7. Audit.** Comme pour les applications ([ADR-0017](0017-ouverture-applications.md), D5),
   l'intention puis l'issue pour ce qui modifie le disque (8c) ; une lecture n'a qu'une entrée, son
   issue. Ni chemin ni contenu dans les journaux.
@@ -79,9 +81,9 @@ peut faire perdre un document. Le contenu lu part vers l'API de Claude.
 
 - L'API accepte au plus 20 outils au schéma garanti (`strict`) par requête. Seuls les outils qui
   modifient quelque chose le gardent ; NEXUS valide lui-même l'entrée de tous.
-- La règle D6 vaut pour un message : le texte lu reste dans la conversation, et un piège qui
-  attendrait le message suivant n'est arrêté, en mode Libre, que par la consigne donnée à Claude. Les
-  actions sensibles restent toujours confirmées.
+- En mode Libre, les confirmations sont plus nombreuses après une lecture ; « Nouvelle conversation »
+  rend au mode Libre ses effets. Un souvenir ou une note tirés d'un fichier piégé, une fois acceptés par
+  l'utilisateur, passent dans les conversations suivantes sans la marque.
 - Le texte lu est gardé dans la conversation, dans la base du profil, même si le fichier est supprimé.
 - Le contenu d'un fichier lu est envoyé à Anthropic et compte dans le budget du profil.
 - Le dossier personnel entier (`C:\Users\…`) ne s'ajoute pas : il faut choisir Documents, Images, etc.
@@ -112,4 +114,4 @@ peut faire perdre un document. Le contenu lu part vers l'API de Claude.
   n'affiche pas.
 - Les `.doc`, `.docm`, `.odt`, `.xlsx` et `.pptx` ne sont pas lus, ni les commentaires et la numérotation
   des listes d'un document Word.
-- Une base passée en v8 ne s'ouvre plus avec une version antérieure de NEXUS.
+- Une base passée en v9 ne s'ouvre plus avec une version antérieure de NEXUS.

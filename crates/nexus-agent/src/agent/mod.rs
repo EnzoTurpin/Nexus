@@ -204,7 +204,11 @@ impl Agent {
         // Le résumé a pu durer une minute : la date du message est relue.
         self.append_user_turn(conversation, text, self.clock.now())
             .await?;
-        let mut state = TurnState::default();
+        let has_read_outside = self
+            .store
+            .run(move |store| store.has_outside_content(conversation))
+            .await?;
+        let mut state = TurnState::starting(has_read_outside);
         let outcome = self
             .run_turn(conversation, &mut state, events, cancel)
             .await?;

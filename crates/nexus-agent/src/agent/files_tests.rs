@@ -153,16 +153,27 @@ async fn should_not_ask_when_reading_failed_in_free_mode() {
 }
 
 #[tokio::test]
-async fn should_not_ask_in_next_message_when_file_was_read_before() {
+async fn should_ask_in_next_message_when_file_was_read_before() {
     // Arrange
-    let mock = server(&[read_call(1)]);
-    let (name, input) = remember_call();
-    mock.push_message_stream(calling(&[("toolu_2", name, input)], "tool_use"));
-    mock.push_message_stream(reply("Retenu.", "end_turn"));
     let confirmer = approving();
-    let (mut agent, store) = agent(&mock, FakeFiles::reading("texte"), &confirmer);
-    allow(&store, r"C:\Users\melvyn\Documents");
-    send_with(&mut agent, &free()).await.expect("premier tour");
+    let (mut agent, store) = agent_after_reading(&confirmer).await;
+
+    // Act
+    send_with(&mut agent, &free()).await.expect("second tour");
+
+    // Assert
+    let asked: Vec<_> = confirmer.requests().iter().map(|r| r.tool).collect();
+    assert_eq!(asked, ["remember"]);
+    assert_eq!(last_outcome(&store), ActionOutcome::Succeeded);
+}
+
+#[tokio::test]
+async fn should_not_ask_when_conversation_is_new_after_a_reading() {
+    // Arrange
+    let confirmer = approving();
+    let (mut agent, store) = agent_after_reading(&confirmer).await;
+    let fresh = agent.start_new_conversation().await;
+    fresh.expect("conversation ouverte");
 
     // Act
     send_with(&mut agent, &free()).await.expect("second tour");
@@ -170,6 +181,18 @@ async fn should_not_ask_in_next_message_when_file_was_read_before() {
     // Assert
     assert!(confirmer.requests().is_empty());
     assert_eq!(last_outcome(&store), ActionOutcome::Succeeded);
+}
+
+/// Agent en mode Libre qui a lu un fichier au premier message et retient un souvenir au suivant.
+async fn agent_after_reading(confirmer: &Arc<FakeConfirmer>) -> (Agent, Arc<Mutex<ProfileStore>>) {
+    let mock = server(&[read_call(1)]);
+    let (name, input) = remember_call();
+    mock.push_message_stream(calling(&[("toolu_2", name, input)], "tool_use"));
+    mock.push_message_stream(reply("Retenu.", "end_turn"));
+    let (mut agent, store) = agent(&mock, FakeFiles::reading("texte"), confirmer);
+    allow(&store, r"C:\Users\melvyn\Documents");
+    send_with(&mut agent, &free()).await.expect("premier tour");
+    (agent, store)
 }
 
 #[tokio::test]

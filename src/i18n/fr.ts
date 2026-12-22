@@ -13,6 +13,7 @@ import { tools } from "./fr/tools";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 22 du 2026-12-23 : prudence gardée jusqu'à une nouvelle conversation.
  * Version 21 du 2026-12-22 : lire des PDF et des documents Word.
  * Version 20 du 2026-12-22 : ranger des fichiers.
  * Version 19 du 2026-12-22 : lire des fichiers.
