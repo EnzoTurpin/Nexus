@@ -73,6 +73,10 @@ impl TurnState {
         self.has_read_outside = true;
     }
 
+    pub(super) const fn has_read_outside(&self) -> bool {
+        self.has_read_outside
+    }
+
     /// Réglages à appliquer à la suite de la conversation : après un contenu extérieur, le mode Libre ne
     /// dispense plus de demander (ADR-0018, D6).
     pub(super) const fn guarded(&self, settings: TurnSettings) -> TurnSettings {
@@ -115,27 +119,18 @@ impl Agent {
                 return Ok(TurnOutcome::Cancelled);
             };
             state.last_context_tokens = context_tokens(&message.usage);
-            let calls = match self.settle(conversation, message).await? {
+            let calls = match self.settle(conversation, message, state).await? {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
             };
             if state.iterations == MAX_TOOL_ITERATIONS {
                 tracing::warn!("limite d'appels d'outil atteinte");
-                self.answer_unexecuted(conversation, &calls, Skip::ToolLimit)
+                self.answer_unexecuted(conversation, &calls, Skip::ToolLimit, state)
                     .await?;
                 return Ok(TurnOutcome::ToolLimitReached);
             }
             state.iterations += 1;
             let series = self.answer_calls(&calls, state, events, cancel).await;
-            if state.has_read_outside {
-                // Avant les résultats : un texte extérieur n'entre jamais dans une conversation sans
-                // marque, même si NEXUS s'arrête ici.
-                let now = self.clock.now();
-                let marked = self
-                    .store
-                    .run(move |store| store.mark_outside_content(conversation, now));
-                marked.await?;
-            }
             if let Some(outcome) = self.finish_series(conversation, series, cancel).await? {
                 return Ok(outcome);
             }

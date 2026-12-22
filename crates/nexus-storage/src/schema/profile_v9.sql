@@ -9,11 +9,10 @@ BEGIN SELECT RAISE(ABORT, 'contenu extérieur : marque définitive'); END;
 CREATE TRIGGER outside_content_no_delete BEFORE DELETE ON outside_content
 BEGIN SELECT RAISE(ABORT, 'contenu extérieur : marque définitive'); END;
 
--- La conversation déjà ouverte a pu lire un fichier avant cette version.
+-- La conversation déjà ouverte a pu lire un fichier avant cette version. Elle est marquée dès que le
+-- profil en a lu un : comparer les dates raterait une lecture faite après un recul de l'horloge.
 INSERT INTO outside_content (conversation_id, since_ms)
-SELECT conversations.id, min(audit_log.at_ms)
-FROM conversations
-JOIN audit_log ON audit_log.at_ms >= conversations.opened_at_ms
-WHERE conversations.archived_at_ms IS NULL
-  AND audit_log.tool = 'read_file' AND audit_log.outcome = 'succeeded'
-GROUP BY conversations.id;
+SELECT id, opened_at_ms FROM conversations
+WHERE archived_at_ms IS NULL AND EXISTS (
+    SELECT 1 FROM audit_log WHERE tool = 'read_file' AND outcome = 'succeeded'
+);

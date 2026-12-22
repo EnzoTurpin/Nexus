@@ -7,6 +7,7 @@ use nexus_storage::{ActionOutcome, AuditEntry, ConversationId};
 
 use super::Agent;
 use super::call_audit::CallAudit;
+use super::turn::TurnState;
 use crate::error::AgentError;
 use crate::history::{encode, tool_results_message};
 use crate::settings::TurnSettings;
@@ -65,12 +66,15 @@ impl Skip {
 pub(super) struct Answers {
     pub(super) results: Vec<BetaToolResultBlockParam>,
     pub(super) entries: Vec<AuditEntry>,
+    /// Un contenu extérieur a été lu : la conversation est marquée avant de recevoir les résultats.
+    pub(super) outside_content: bool,
 }
 
 impl Answers {
     pub(super) fn extend(&mut self, other: Self) {
         self.results.extend(other.results);
         self.entries.extend(other.entries);
+        self.outside_content |= other.outside_content;
     }
 }
 
@@ -106,10 +110,14 @@ impl Agent {
             return Ok(());
         }
         let message = encode(&tool_results_message(answers.results))?;
-        let entries = answers.entries;
+        let (entries, outside_content) = (answers.entries, answers.outside_content);
         let now = self.clock.now();
         self.store
             .run(move |store| {
+                // En premier : un texte extérieur n'entre jamais dans une conversation sans marque.
+                if outside_content {
+                    store.mark_outside_content(conversation, now)?;
+                }
                 for entry in &entries {
                     store.record_action(entry, now)?;
                 }
@@ -125,8 +133,9 @@ impl Agent {
         conversation: ConversationId,
         calls: &[BetaToolUseBlock],
         skip: Skip,
+        state: &TurnState,
     ) -> Result<(), AgentError> {
-        let answers = self.unexecuted(calls, skip, &self.settings());
+        let answers = self.unexecuted(calls, skip, &state.guarded(self.settings()));
         self.write_answers(conversation, answers).await
     }
 }
