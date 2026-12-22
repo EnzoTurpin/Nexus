@@ -8,7 +8,7 @@ use nexus_storage::ProfileStore;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{MAX_NAME_CHARS, TOO_LONG, available, checked_text, folded, parse};
+use super::{MAX_NAME_CHARS, TOO_LONG, checked_text, folded, listing, parse};
 use crate::applications::AppLauncher;
 use crate::confirmation::ConfirmationText;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError};
@@ -38,6 +38,9 @@ struct Search {
     query: String,
     /// Libellés trouvés par `gather`.
     found: Vec<String>,
+    /// Le profil bloque une application de ce nom exact. Une recherche partielle ne le dit pas :
+    /// elle permettrait de sonder les blocages.
+    is_blocked: bool,
 }
 
 impl Tool for SearchApplications {
@@ -48,9 +51,11 @@ impl Tool for SearchApplications {
     fn description(&self) -> &'static str {
         "Cherche parmi les applications installées que NEXUS peut ouvrir celles dont le nom ou le \
          programme contient ce texte, sans tenir compte des accents ni de la casse. Rend au plus \
-         20 applications, chacune avec ce qu'elle ouvre entre parenthèses, et 5 recherches par message. À utiliser quand open_application ne trouve pas une application, ou \
+         20 applications, chacune avec ce qu'elle ouvre entre parenthèses, et 5 recherches par \
+         message. À utiliser quand open_application ne trouve pas une application, ou \
          quand tu ne connais pas son nom exact ; essaie un mot plus court si rien ne correspond. \
-         Une application absente peut être bloquée par le profil ou exclue par sécurité."
+         Le résultat dit si le profil bloque une application de ce nom exact ; une application \
+         absente peut aussi être exclue par sécurité."
     }
 
     fn input_schema(&self) -> Value {
@@ -89,6 +94,7 @@ impl Tool for SearchApplications {
             launcher: Arc::clone(&self.0),
             query,
             found: Vec::new(),
+            is_blocked: false,
         }))
     }
 }
@@ -110,8 +116,13 @@ impl PreparedCall for Search {
     fn gather<'a>(&'a mut self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
             let wanted = folded(&self.query);
-            self.found = available(&self.launcher, context)
-                .await?
+            let listing = listing(&self.launcher, context).await?;
+            self.is_blocked = listing
+                .blocked
+                .iter()
+                .any(|app| folded(&app.app.name) == wanted);
+            self.found = listing
+                .allowed
                 .into_iter()
                 .map(|app| app.label)
                 .filter(|label| folded(label).contains(&wanted))
@@ -126,7 +137,12 @@ impl PreparedCall for Search {
         _store: &mut ProfileStore,
         _now: Timestamp,
     ) -> Result<String, ToolError> {
-        Ok(json!({ "note": UNTRUSTED, "applications": self.found }).to_string())
+        Ok(json!({
+            "note": UNTRUSTED,
+            "applications": self.found,
+            "bloquee_par_le_profil": self.is_blocked,
+        })
+        .to_string())
     }
 }
 
@@ -141,6 +157,18 @@ mod tests {
 
     async fn found(apps: Vec<OpenableApp>, query: &str) -> Vec<String> {
         let store = ProfileStore::open_in_memory().expect("base ouverte");
+        let json = searched(store, apps, query).await;
+        serde_json::from_value(json["applications"].clone()).expect("liste")
+    }
+
+    /// Résultat d'une recherche dans un profil qui bloque Steam.
+    async fn blocked_result(query: &str) -> Value {
+        let mut store = ProfileStore::open_in_memory().expect("base ouverte");
+        store.block_app_for_tests("steam", "Steam");
+        searched(store, vec![app("steam", "Steam")], query).await
+    }
+
+    async fn searched(store: ProfileStore, apps: Vec<OpenableApp>, query: &str) -> Value {
         let store = Arc::new(Mutex::new(store));
         let context = ToolContext {
             store: SharedStore::new(Arc::clone(&store)),
@@ -153,8 +181,7 @@ mod tests {
         call.gather(&context).await.expect("liste lue");
         let mut store = store.lock().expect("verrou libre");
         let text = call.execute(&mut store, now()).expect("recherche");
-        let json: Value = serde_json::from_str(&text).expect("JSON");
-        serde_json::from_value(json["applications"].clone()).expect("liste")
+        serde_json::from_str(&text).expect("JSON")
     }
 
     #[tokio::test]
@@ -187,6 +214,25 @@ mod tests {
 
         // Assert
         assert_eq!(names.len(), MAX_RESULTS);
+    }
+
+    #[tokio::test]
+    async fn should_report_block_when_exact_name_is_blocked() {
+        // Act
+        let result = blocked_result("steam").await;
+
+        // Assert
+        assert_eq!(result["bloquee_par_le_profil"], json!(true));
+        assert_eq!(result["applications"], json!([]));
+    }
+
+    #[tokio::test]
+    async fn should_not_report_block_when_query_is_only_part_of_name() {
+        // Act
+        let result = blocked_result("stea").await;
+
+        // Assert
+        assert_eq!(result["bloquee_par_le_profil"], json!(false));
     }
 
     #[test]

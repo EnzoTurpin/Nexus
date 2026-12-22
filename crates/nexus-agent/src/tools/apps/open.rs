@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    ListedApp, MAX_NAME_CHARS, TOO_LONG, available, checked_text, folded, launch_error, parse,
+    ListedApp, Listing, MAX_NAME_CHARS, TOO_LONG, checked_text, folded, launch_error, listing,
+    parse,
 };
 use crate::applications::{AppLauncher, OpenableApp};
 use crate::confirmation::ConfirmationText;
@@ -93,10 +94,7 @@ impl Tool for OpenApplication {
 impl Open {
     /// Relit les applications et retrouve celle qui porte le nom demandé.
     async fn find(&self, context: &ToolContext) -> Result<ListedApp, ToolError> {
-        pick(
-            available(&self.launcher, context).await?,
-            &folded(&self.name),
-        )
+        find_in(listing(&self.launcher, context).await?, &folded(&self.name))
     }
 
     async fn launch(&self, cancel: &CancellationToken) -> Result<(), ToolError> {
@@ -108,6 +106,17 @@ impl Open {
             .await
             .map_err(|_| ToolError::Failed(AgentError::Applications))?
             .map_err(launch_error)
+    }
+}
+
+/// Application ouvrable de nom `name` ; si elle n'existe que parmi les bloquées, le dit.
+fn find_in(listing: Listing, name: &str) -> Result<ListedApp, ToolError> {
+    match pick(listing.allowed, name) {
+        Err(ToolError::NotFound) => match pick(listing.blocked, name) {
+            Err(ToolError::NotFound) => Err(ToolError::NotFound),
+            _ => Err(ToolError::Blocked),
+        },
+        found => found,
     }
 }
 
@@ -223,6 +232,36 @@ mod tests {
 
         // Assert
         assert!(matches!(picked, Err(ToolError::NotFound)));
+    }
+
+    #[test]
+    fn should_say_app_is_blocked_when_profile_blocks_it() {
+        // Arrange
+        let listing = Listing {
+            allowed: vec![],
+            blocked: listed(vec![app("steam", "Steam")]),
+        };
+
+        // Act
+        let found = find_in(listing, &folded("Steam"));
+
+        // Assert
+        assert!(matches!(found, Err(ToolError::Blocked)));
+    }
+
+    #[test]
+    fn should_open_allowed_app_when_blocked_one_shares_its_name() {
+        // Arrange
+        let listing = Listing {
+            allowed: listed(vec![app("olk", "Outlook")]),
+            blocked: listed(vec![app("outlook", "Outlook")]),
+        };
+
+        // Act
+        let found = find_in(listing, &folded("Outlook"));
+
+        // Assert
+        assert!(found.is_ok_and(|found| found.app.id == "olk"));
     }
 
     #[test]
