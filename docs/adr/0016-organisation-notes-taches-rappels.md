@@ -1,7 +1,7 @@
 # ADR-0016 : Organisation : notes, tâches et rappels
 
 **Date** : 2026-12-21  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 

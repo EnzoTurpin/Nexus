@@ -60,7 +60,7 @@ Ordre choisi le 2026-12-21 : organisation, puis applications, puis fichiers, pui
 (outils serveur d'Anthropic).
 
 6. Organisation : notes, tâches et rappels ([ADR-0016](adr/0016-organisation-notes-taches-rappels.md),
-   proposé), en quatre livraisons :
+   accepté), en quatre livraisons ; étape 6 livrée le 2026-12-22 :
    - 6a : notes (écrire, lire ou chercher, modifier, supprimer), migration v2 de la base du
      profil ; capacité « Notes, tâches et rappels » accordée aux nouveaux profils ;
    - 6b : tâches (ajouter, lister, marquer faites ou à faire, modifier, supprimer), migration
