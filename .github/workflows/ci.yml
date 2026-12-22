@@ -64,8 +64,9 @@ jobs:
         with:
           tool: cargo-llvm-cov@0.9.4
       # L'application Tauri (crate nexus) est exclue du seuil : elle ne fait que relier les
-      # crates métier à Tauri et à Windows, et se vérifie au lancement.
-      - run: cargo llvm-cov --workspace --exclude nexus --locked --fail-under-lines 80
+      # crates métier à Tauri et à Windows, et se vérifie au lancement. `nexus-windows`, qui ne
+      # contient que des appels à Win32, l'est aussi ; ses tests tournent dans `cargo test`.
+      - run: cargo llvm-cov --workspace --exclude nexus --exclude nexus-windows --locked --fail-under-lines 80
 
   deny:
     name: Dépendances Rust
