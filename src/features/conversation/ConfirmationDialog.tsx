@@ -14,6 +14,7 @@ import { useCountdown } from "../../hooks/useCountdown";
 import type { TranslationKey } from "../../i18n/fr";
 import { t } from "../../i18n/translate";
 import { answerConfirmation } from "../../services/turnService";
+import type { ConfirmationAction } from "../../types/Ipc.types";
 import type { ConfirmationRequest } from "./conversationReducer";
 
 const MS_PER_SECOND = 1000;
@@ -182,15 +183,27 @@ function Answers({ rejectRef, onAnswer, approveReady }: AnswersProps) {
   );
 }
 
-/** Texte concerné ; un texte remplacé s'affiche à part, pour que le nouveau ne s'y fasse pas passer. */
+/** Ce que contient le détail, quand ce n'est pas simplement l'élément concerné. */
+const DETAIL_LABELS: Readonly<Partial<Record<ConfirmationAction, TranslationKey>>> = {
+  "tools.files.createFile": "confirmation.dialog.content",
+  "tools.files.move": "confirmation.dialog.destination",
+  "tools.files.moveFolder": "confirmation.dialog.destination",
+  "tools.files.append": "confirmation.dialog.added",
+};
+
+/**
+ * Texte concerné. L'emplacement et le texte remplacé s'affichent à part, pour que le nouveau texte
+ * ne s'y fasse pas passer.
+ */
 function RequestText({ request }: { readonly request: ConfirmationRequest }) {
-  if (request.replaced === undefined) {
-    return <Quote label="confirmation.dialog.detail" text={request.detail} />;
-  }
+  const { action, place, replaced, detail } = request;
+  const usual =
+    replaced === undefined ? "confirmation.dialog.detail" : "confirmation.dialog.newText";
   return (
     <>
-      <Quote label="confirmation.dialog.replaced" text={request.replaced} />
-      <Quote label="confirmation.dialog.newText" text={request.detail} />
+      {place !== undefined && <Quote label="confirmation.dialog.place" text={place} />}
+      {replaced !== undefined && <Quote label="confirmation.dialog.replaced" text={replaced} />}
+      <Quote label={DETAIL_LABELS[action] ?? usual} text={detail} />
     </>
   );
 }
@@ -200,11 +213,25 @@ interface QuoteProps {
   readonly text: string;
 }
 
+/** Au-delà, le texte dépasse sans doute de son cadre : la suite pourrait passer inaperçue. */
+const VISIBLE_LINES = 8;
+const VISIBLE_CHARACTERS = 500;
+
 function Quote({ label, text }: QuoteProps) {
+  const lines = text.split("\n").length;
+  const isLong = lines > VISIBLE_LINES || text.length > VISIBLE_CHARACTERS;
   return (
     <div className="confirmation__quote">
       <p className="confirmation__label">{t(label)}</p>
-      <p className="confirmation__text">{text}</p>
+      {isLong && (
+        <p className="confirmation__label">
+          {t("confirmation.dialog.length", {
+            lines: String(lines),
+            characters: String(text.length),
+          })}
+        </p>
+      )}
+      <p className="confirmation__text">{text === "" ? t("confirmation.dialog.empty") : text}</p>
     </div>
   );
 }

@@ -1,7 +1,12 @@
 //! Faux dossiers de l'agent, et tests de la désignation des chemins.
 
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use super::*;
-use crate::files::{FileEntry, FolderContent, FoundFiles, FoundPlace};
+use crate::files::{
+    CheckedChange, FileChange, FileEntry, FileError, FolderContent, FoundFiles, FoundPlace,
+};
 use tokio_util::sync::CancellationToken;
 
 /// Dossiers dont chaque fichier contient `text`, et dont chaque liste rend `entries`.
@@ -13,6 +18,14 @@ pub(crate) struct FakeFiles {
     pub(crate) found: usize,
     /// Ce qui arrive pendant une lecture.
     pub(crate) during_read: Option<Box<dyn Fn() + Send + Sync>>,
+    /// Ce qui arrive pendant un changement.
+    pub(crate) during_apply: Option<Box<dyn Fn() + Send + Sync>>,
+    /// Chemins réels rendus par les prochaines vérifications, le dernier d'abord.
+    pub(crate) paths: Mutex<Vec<String>>,
+    /// Issue de chaque changement.
+    pub(crate) change: Result<(), FileError>,
+    /// Nombre de changements exécutés.
+    pub(crate) applied: Arc<AtomicUsize>,
 }
 
 impl FakeFiles {
@@ -23,6 +36,10 @@ impl FakeFiles {
             is_complete: true,
             found: 1,
             during_read: None,
+            during_apply: None,
+            paths: Mutex::new(Vec::new()),
+            change: Ok(()),
+            applied: Arc::default(),
         }
     }
 }
@@ -67,6 +84,31 @@ impl FileLibrary for FakeFiles {
         }
         self.text.clone()
     }
+
+    fn check(&self, _change: &FileChange) -> Result<CheckedChange, FileError> {
+        let next = self.paths.lock().expect("verrou libre").pop();
+        let path = next.unwrap_or_else(|| r"C:\Users\melvyn\Documents\courses.txt".to_owned());
+        Ok(CheckedChange {
+            path,
+            destination: None,
+            is_folder: false,
+            stamp: None,
+            before: None,
+        })
+    }
+
+    fn apply(
+        &self,
+        _change: &FileChange,
+        _shown: &CheckedChange,
+        _cancel: &CancellationToken,
+    ) -> Result<(), FileError> {
+        self.applied.fetch_add(1, Ordering::Relaxed);
+        if let Some(during) = &self.during_apply {
+            during();
+        }
+        self.change
+    }
 }
 
 fn folder(id: i64, path: &str) -> AllowedFolder {
@@ -84,7 +126,7 @@ fn labels(folders: Vec<AllowedFolder>) -> Vec<String> {
 }
 
 #[test]
-fn should_name_folder_by_its_last_part_when_unique() {
+fn should_name_folder_by_its_last_part_and_identifier_when_listed() {
     // Arrange
     let folders = vec![folder(1, r"C:\Users\a\Documents"), folder(2, r"D:\Photos")];
 
@@ -92,11 +134,11 @@ fn should_name_folder_by_its_last_part_when_unique() {
     let labels = labels(folders);
 
     // Assert
-    assert_eq!(labels, ["Documents", "Photos"]);
+    assert_eq!(labels, ["Documents#1", "Photos#2"]);
 }
 
 #[test]
-fn should_add_identifier_when_two_folders_share_a_name() {
+fn should_give_distinct_names_when_two_folders_share_a_name() {
     // Arrange
     let folders = vec![
         folder(3, r"C:\Users\a\Documents"),
@@ -107,7 +149,7 @@ fn should_add_identifier_when_two_folders_share_a_name() {
     let labels = labels(folders);
 
     // Assert
-    assert_eq!(labels, ["Documents (3)", "documents (7)"]);
+    assert_eq!(labels, ["Documents#3", "documents#7"]);
 }
 
 #[test]
@@ -116,7 +158,7 @@ fn should_give_folder_and_names_when_path_uses_either_separator() {
     let roots = labelled(vec![folder(1, r"C:\Users\a\Documents")]);
 
     // Act
-    let place = place(roots, r"documents/Factures\edf.txt");
+    let place = place(roots, r"documents#1/Factures\edf.txt");
 
     // Assert
     let place = place.expect("endroit trouvé");

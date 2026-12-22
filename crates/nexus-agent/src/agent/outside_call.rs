@@ -68,14 +68,18 @@ impl Agent {
         self.record_action(audit.entry(&call.id, user_response, ActionOutcome::Started))
             .await?;
         state.record_execution(audit.tool);
-        let done = tokio::select! {
-            biased;
-            () = cancel.cancelled() => None,
-            done = effect => Some(done),
+        let done = if prepared.settles() {
+            Some(effect.await)
+        } else {
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => None,
+                done = effect => Some(done),
+            }
         };
         let (outcome, answer) = match done {
             Some(Ok(())) => return Ok(ControlFlow::Continue(true)),
-            Some(Err(error)) => {
+            Some(Err(error)) if !matches!(error, ToolError::Cancelled) => {
                 tracing::warn!(tool = audit.tool, %error, "échec d'un outil");
                 if matches!(error, ToolError::Declined) {
                     state.close(audit.tool);
@@ -83,7 +87,7 @@ impl Agent {
                 let result = call.error_result(error.message_for_model());
                 (ActionOutcome::Failed, CallAnswer::Answered(result))
             }
-            None => (
+            Some(Err(_)) | None => (
                 ActionOutcome::Cancelled,
                 CallAnswer::Halted {
                     result: call.error_result(INTERRUPTED_CALL),

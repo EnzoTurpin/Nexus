@@ -3,6 +3,7 @@
 mod apps;
 mod autostart;
 mod commands;
+mod disk;
 mod emergency;
 mod folders;
 mod install;
@@ -92,7 +93,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let folders: folders::SharedFolders = Arc::new(folders::WindowsFolders(app.handle().clone()));
     let computer = Computer {
         apps: app_launcher(Arc::clone(&catalog)),
-        files: file_library(Arc::clone(&folders)),
+        files: file_library(Arc::clone(&folders), Arc::new(disk::WindowsDisk)),
     };
     app.manage(open_core(app, computer)?);
     app.manage(catalog);

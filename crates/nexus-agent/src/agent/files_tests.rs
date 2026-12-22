@@ -20,7 +20,7 @@ use crate::tools::test_files::FakeFiles;
 use crate::tools::test_launcher::{FakeLauncher, app};
 
 /// Serveur où Claude appelle les outils `calls` un par un, puis conclut.
-fn server(calls: &[(&str, Value)]) -> MockHttpClient {
+pub(super) fn server(calls: &[(&str, Value)]) -> MockHttpClient {
     let mock = MockHttpClient::new();
     for (name, input) in calls {
         mock.push_message_stream(calling(&[("toolu_1", name, input.clone())], "tool_use"));
@@ -29,7 +29,7 @@ fn server(calls: &[(&str, Value)]) -> MockHttpClient {
     mock
 }
 
-fn agent(
+pub(super) fn agent(
     mock: &MockHttpClient,
     files: FakeFiles,
     confirmer: &Arc<FakeConfirmer>,
@@ -42,14 +42,14 @@ fn agent(
     agent_with_tools(mock_client(mock), tools, confirmer.clone())
 }
 
-fn allow(store: &Mutex<ProfileStore>, path: &str) {
+pub(super) fn allow(store: &Mutex<ProfileStore>, path: &str) {
     let mut store = store.lock().expect("verrou libre");
     store
         .allow_folder_for_tests(path)
         .expect("dossier autorisé");
 }
 
-fn free() -> TurnSettings {
+pub(super) fn free() -> TurnSettings {
     TurnSettings {
         autonomy: Autonomy::Free,
         capabilities: settings().capabilities.with(Capability::Files),
@@ -57,8 +57,8 @@ fn free() -> TurnSettings {
     }
 }
 
-fn read_call(part: usize) -> (&'static str, Value) {
-    let input = json!({ "path": "Documents/lettre.txt", "part": part });
+pub(super) fn read_call(part: usize) -> (&'static str, Value) {
+    let input = json!({ "path": "Documents#1/lettre.txt", "part": part });
     ("read_file", input)
 }
 
@@ -259,7 +259,7 @@ async fn should_hide_full_path_when_listing_allowed_folders() {
 
     // Assert
     let content = json_content(&result);
-    assert_eq!(content["dossiers_autorises"], json!(["Documents"]));
+    assert_eq!(content["dossiers_autorises"], json!(["Documents#1"]));
     assert!(!result.to_string().contains("melvyn"));
 }
 
@@ -278,7 +278,7 @@ async fn should_give_second_page_when_folder_is_large() {
         is_complete: false,
         ..FakeFiles::reading("")
     };
-    let call = ("list_folder", json!({ "path": "Documents", "page": 2 }));
+    let call = ("list_folder", json!({ "path": "Documents#1", "page": 2 }));
 
     // Act
     let result = first_result(&[call], files).await;
@@ -307,7 +307,7 @@ async fn should_give_path_usable_by_reading_when_file_found() {
     let content = json_content(&result);
     assert_eq!(
         content["chemins"],
-        json!(["Documents/2026/facture edf.txt"])
+        json!(["Documents#1/2026/facture edf.txt"])
     );
     assert_eq!(content["complet"], true);
 }
@@ -316,7 +316,7 @@ async fn should_give_path_usable_by_reading_when_file_found() {
 async fn should_not_ask_when_folder_was_only_listed_and_searched() {
     // Arrange
     let mock = server(&[
-        ("list_folder", json!({ "path": "Documents", "page": 1 })),
+        ("list_folder", json!({ "path": "Documents#1", "page": 1 })),
         ("search_files", json!({ "query": "facture" })),
         remember_call(),
     ]);

@@ -26,6 +26,26 @@ pub(crate) fn checked_text(
     Ok(text.to_owned())
 }
 
+/// Texte à écrire dans un fichier : ses lignes et ses tabulations sont gardées, les fins de ligne
+/// deviennent `\n`, et il peut être vide. Il n'a ni caractère invisible, ni plus de `max` caractères.
+pub(crate) fn checked_lines(
+    text: &str,
+    max: usize,
+    too_long: &'static str,
+) -> Result<String, ToolError> {
+    let text = text.replace("\r\n", "\n");
+    let is_hidden = |character| is_forbidden(character) && !matches!(character, '\n' | '\t');
+    if text.chars().any(is_hidden) || has_repeated_selector(&text) {
+        return Err(ToolError::InvalidInput(
+            "le texte contient un caractère invisible",
+        ));
+    }
+    if text.chars().count() > max {
+        return Err(ToolError::InvalidInput(too_long));
+    }
+    Ok(text)
+}
+
 fn is_forbidden(character: char) -> bool {
     character.is_control() || is_hidden_character(character)
 }

@@ -83,6 +83,7 @@ impl PreparedCall for Marking {
                     "tools.tasks.reopen"
                 },
                 detail: draft_text(&task.draft),
+                place: None,
                 replaced: None,
             })
         })

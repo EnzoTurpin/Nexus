@@ -153,7 +153,15 @@ export type ConfirmationAction =
   | "tools.apps.open"
   | "tools.files.list"
   | "tools.files.search"
-  | "tools.files.read";
+  | "tools.files.read"
+  | "tools.files.createFolder"
+  | "tools.files.createFile"
+  | "tools.files.move"
+  | "tools.files.moveFolder"
+  | "tools.files.append"
+  | "tools.files.edit"
+  | "tools.files.trashFile"
+  | "tools.files.trashFolder";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }
@@ -167,6 +175,8 @@ export type TurnEvent =
       readonly risk: RiskLevel;
       readonly action: ConfirmationAction;
       readonly detail: string;
+      /** Où l'action a lieu, affiché à part du détail. */
+      readonly place?: string;
       /** Texte remplacé, affiché à part du nouveau. */
       readonly replaced?: string;
       readonly expiresInSeconds: number;

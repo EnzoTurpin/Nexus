@@ -7,9 +7,10 @@
 
 use nexus_agent::confirmation::{is_hidden_character, is_variation_selector};
 
-/// Longueur maximale d'un texte de confirmation, en caractères : au-delà, la demande est
+/// Longueur maximale d'un texte de confirmation, en caractères, celle d'un texte écrit dans un
+/// fichier ; la boîte le fait défiler en entier. Au-delà, la demande est
 /// refusée sans être posée, plutôt que de faire approuver un texte coupé.
-pub(crate) const MAX_CONFIRMATION_TEXT_CHARS: usize = 2_000;
+pub(crate) const MAX_CONFIRMATION_TEXT_CHARS: usize = 8_000;
 
 /// Marque visible d'un caractère retiré : l'utilisateur voit que le texte a été modifié.
 const REPLACEMENT: char = '\u{FFFD}';

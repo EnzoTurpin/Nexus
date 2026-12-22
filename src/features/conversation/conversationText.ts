@@ -33,6 +33,11 @@ const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
   list_folder: "conversation.activity.listFolder",
   search_files: "conversation.activity.searchFiles",
   read_file: "conversation.activity.readFile",
+  create_folder: "conversation.activity.createFolder",
+  create_file: "conversation.activity.createFile",
+  move_item: "conversation.activity.moveItem",
+  edit_file: "conversation.activity.editFile",
+  trash_item: "conversation.activity.trashItem",
 };
 
 /** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */

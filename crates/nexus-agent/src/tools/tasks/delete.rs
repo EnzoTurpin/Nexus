@@ -78,6 +78,7 @@ impl PreparedCall for Deleting {
             let text = ConfirmationText {
                 action: "tools.tasks.delete",
                 detail: draft_text(&task.draft),
+                place: None,
                 replaced: None,
             };
             self.shown = Some(task.draft);

@@ -23,6 +23,7 @@ const EVENT_FIELDS: Readonly<Record<TurnEvent["kind"], Readonly<Record<string, G
       risk: isOneOf(RISK_LEVELS),
       action: isOneOf(CONFIRMATION_ACTIONS),
       detail: isString,
+      place: isOptional(isString),
       replaced: isOptional(isString),
       expiresInSeconds: isCount,
     },

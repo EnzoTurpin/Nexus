@@ -106,6 +106,7 @@ describe("isTurnEvent", () => {
     ["an event without fields", { kind: "compacting" }],
     ["a confirmation without replaced text", CONFIRMATION],
     ["a confirmation with replaced text", { ...CONFIRMATION, replaced: "ancien" }],
+    ["a confirmation with a place", { ...CONFIRMATION, place: "C:\\Documents\\a.txt" }],
     ["a restart", { kind: "conversationRestarted", reason: "historyUnreadable" }],
   ])("should accept %s when it follows the contract", (_case, value) => {
     // Act

@@ -81,6 +81,7 @@ impl PreparedCall for Listing {
             Ok(ConfirmationText {
                 action: "tools.tasks.list",
                 detail: String::new(),
+                place: None,
                 replaced: None,
             })
         })

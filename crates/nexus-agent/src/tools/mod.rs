@@ -64,6 +64,9 @@ pub(crate) enum ToolError {
     /// L'utilisateur a refusé l'autorisation que le système lui demandait.
     #[error("autorisation du système refusée")]
     Declined,
+    /// L'arrêt d'urgence est arrivé avant l'effet : rien n'a été fait.
+    #[error("action annulée")]
+    Cancelled,
     /// L'outil a échoué pour une raison système.
     #[error("échec de l'outil")]
     Failed(#[from] AgentError),
@@ -89,6 +92,7 @@ impl ToolError {
                  l'action sans nouvelle demande."
                     .to_owned()
             }
+            Self::Cancelled => "Action annulée : rien n'a été fait.".to_owned(),
             Self::Failed(_) => "L'outil a échoué. Réessaie plus tard.".to_owned(),
         }
     }
@@ -143,6 +147,11 @@ pub(crate) trait PreparedCall: Send + Sync {
         _cancel: &'a CancellationToken,
     ) -> Option<BoxFuture<'a, Result<(), ToolError>>> {
         None
+    }
+    /// Vrai si l'arrêt d'urgence attend la fin de l'effet au lieu de l'abandonner : le journal
+    /// donne alors la vraie issue. L'effet doit relire `cancel` et être court.
+    fn settles(&self) -> bool {
+        false
     }
     /// Exécute l'appel dans la transaction de son entrée d'audit et rend le texte renvoyé à
     /// Claude. Il ne doit pas ouvrir de transaction. Un échec n'annule que les effets sur la base :

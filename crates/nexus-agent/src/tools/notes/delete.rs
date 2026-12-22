@@ -78,6 +78,7 @@ impl PreparedCall for Deleting {
             let text = ConfirmationText {
                 action: "tools.notes.delete",
                 detail: note.body.clone(),
+                place: None,
                 replaced: None,
             };
             self.shown = Some(note.body);

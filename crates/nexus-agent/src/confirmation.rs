@@ -27,6 +27,9 @@ pub struct ConfirmationText {
     pub action: &'static str,
     /// Données concernées, citées telles quelles.
     pub detail: String,
+    /// Où l'action a lieu, quand `detail` est un texte ou une destination : l'interface l'affiche à
+    /// part, pour qu'un texte ne puisse pas se faire passer pour un chemin.
+    pub place: Option<String>,
     /// Texte remplacé par l'action, s'il y en a un : l'interface l'affiche à part, pour qu'un
     /// nouveau texte ne puisse pas se faire passer pour l'ancien.
     pub replaced: Option<String>,
@@ -148,6 +151,7 @@ mod tests {
             text: ConfirmationText {
                 action: "tools.memory.forget",
                 detail: "Code du portail : 1234".to_owned(),
+                place: None,
                 replaced: None,
             },
         };

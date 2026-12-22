@@ -1,6 +1,6 @@
-//! Outils des fichiers (ADR-0018) : lister un dossier, chercher par nom, lire un texte. Les
+//! Outils des fichiers (ADR-0018) : lister un dossier, chercher par nom, lire un texte, ranger. Les
 //! dossiers autorisés sont relus à chaque appel. Claude ne voit que des chemins qui partent du nom
-//! d'un dossier autorisé (`Documents/Factures`), jamais le chemin complet.
+//! d'un dossier autorisé (`Documents#1/Factures`), jamais le chemin complet.
 
 use std::sync::Arc;
 
@@ -9,11 +9,16 @@ use nexus_storage::AllowedFolder;
 use super::text::{checked_text, folded};
 use super::{Tool, ToolContext, ToolError, agent_error, parse};
 use crate::error::AgentError;
-use crate::files::{FileError, FileLibrary, FilePlace};
+use crate::files::{FileLibrary, FilePlace};
 
+mod change;
+mod errors;
 mod list;
+mod organize;
 mod read;
 mod search;
+
+use errors::file_error;
 
 /// Longueur maximale d'un chemin ou d'une recherche, en caractères.
 const MAX_PATH_CHARS: usize = 1_000;
@@ -31,23 +36,12 @@ pub(crate) fn file_tools(files: &Arc<dyn FileLibrary>) -> Vec<Box<dyn Tool>> {
         Box::new(list::ListFolder(Arc::clone(files))),
         Box::new(search::SearchFiles(Arc::clone(files))),
         Box::new(read::ReadFile(Arc::clone(files))),
+        Box::new(organize::CreateFolder(Arc::clone(files))),
+        Box::new(organize::CreateFile(Arc::clone(files))),
+        Box::new(organize::MoveItem(Arc::clone(files))),
+        Box::new(organize::EditFile(Arc::clone(files))),
+        Box::new(organize::TrashItem(Arc::clone(files))),
     ]
-}
-
-fn file_error(error: FileError) -> ToolError {
-    match error {
-        FileError::NotFound => ToolError::NotFound,
-        FileError::NotText => ToolError::Refused(
-            "NEXUS ne lit que les fichiers texte (txt, md, csv, code…) : ce fichier n'en est pas \
-             un. Les PDF et les documents Word ne sont pas encore pris en charge.",
-        ),
-        FileError::TooLarge => ToolError::Refused("Ce fichier dépasse 5 Mo : NEXUS ne le lit pas."),
-        FileError::Secret => ToolError::Refused(
-            "D'après son nom, ce fichier peut contenir des mots de passe ou des clés : NEXUS ne le \
-             lit jamais. Dis-le à l'utilisateur, sans chercher une autre façon de le lire.",
-        ),
-        FileError::Unavailable => ToolError::Failed(AgentError::Files),
-    }
 }
 
 /// Dossier autorisé, avec le nom que Claude lui donne.
@@ -66,27 +60,13 @@ async fn roots(context: &ToolContext) -> Result<Vec<Root>, ToolError> {
     Ok(roots)
 }
 
-/// Nomme chaque dossier par la fin de son chemin. Deux dossiers de même nom prennent aussi leur
-/// identifiant. Un nom peut changer quand la liste des dossiers change : un outil qui modifie doit
-/// donc montrer le chemin complet à l'utilisateur.
+/// Nomme chaque dossier par la fin de son chemin et son identifiant, qui n'est jamais réutilisé : un
+/// nom désigne toujours le même dossier, même quand la liste change pendant une conversation.
 fn labelled(folders: Vec<AllowedFolder>) -> Vec<Root> {
-    let names: Vec<String> = folders.iter().map(last_name).collect();
-    let is_shared = |name: &str| {
-        names
-            .iter()
-            .filter(|other| other.to_lowercase() == name.to_lowercase())
-            .count()
-            > 1
-    };
     folders
         .into_iter()
-        .zip(&names)
-        .map(|(folder, name)| Root {
-            label: if is_shared(name) {
-                format!("{name} ({})", folder.id)
-            } else {
-                name.clone()
-            },
+        .map(|folder| Root {
+            label: format!("{}#{}", last_name(&folder), folder.id),
             folder,
         })
         .collect()

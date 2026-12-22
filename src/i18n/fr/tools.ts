@@ -22,4 +22,12 @@ export const tools = {
   "tools.files.list": "Lire la liste d'un dossier",
   "tools.files.search": "Chercher un fichier",
   "tools.files.read": "Lire un fichier",
+  "tools.files.createFolder": "Créer un dossier",
+  "tools.files.createFile": "Créer un fichier",
+  "tools.files.move": "Déplacer ou renommer un fichier",
+  "tools.files.moveFolder": "Déplacer ou renommer un dossier et tout son contenu",
+  "tools.files.append": "Ajouter du texte à la fin d'un fichier",
+  "tools.files.edit": "Modifier un fichier",
+  "tools.files.trashFile": "Mettre un fichier à la corbeille",
+  "tools.files.trashFolder": "Mettre un dossier et tout son contenu à la corbeille",
 } as const;

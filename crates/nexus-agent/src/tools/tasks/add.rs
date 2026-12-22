@@ -76,6 +76,7 @@ impl PreparedCall for Adding {
             Ok(ConfirmationText {
                 action: "tools.tasks.add",
                 detail: draft_text(&self.draft),
+                place: None,
                 replaced: None,
             })
         })

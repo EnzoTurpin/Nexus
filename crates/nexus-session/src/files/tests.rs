@@ -1,118 +1,9 @@
-//! Tests de la lecture, sur un vrai dossier placé dans `target` : le dossier temporaire de Windows
-//! est dans `AppData`, que le filtre refuse partout.
+//! Tests de la lecture, sur un vrai dossier.
 
 use std::fs;
-use std::process::Command;
 
-use nexus_storage::AllowedFolder;
-use tempfile::TempDir;
-
+use super::bench::{Fixture, RealDisk, TestDisk};
 use super::*;
-use crate::folder_filter::ordinary;
-use crate::folders::FolderSystemError;
-
-/// Chemins réels du PC ; `protected` est refusé comme le dossier de NEXUS.
-#[derive(Default)]
-struct RealDisk {
-    protected: Vec<PathBuf>,
-}
-
-impl FolderSystem for RealDisk {
-    fn pick(&self) -> Result<Option<PathBuf>, FolderSystemError> {
-        Ok(None)
-    }
-
-    fn resolve(&self, path: &Path) -> Result<PathBuf, FolderSystemError> {
-        fs::canonicalize(path).map_err(|_| FolderSystemError)
-    }
-
-    fn protected(&self) -> Vec<PathBuf> {
-        self.protected.clone()
-    }
-}
-
-/// Dossier autorisé `Documents`, à côté d'un dossier `ailleurs` qui ne l'est pas.
-struct Fixture {
-    dir: TempDir,
-    folder: AllowedFolder,
-}
-
-impl Fixture {
-    fn new() -> Self {
-        let target = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
-        fs::create_dir_all(&target).expect("dossier target");
-        let dir = tempfile::Builder::new()
-            .prefix("essai-fichiers-")
-            .tempdir_in(target)
-            .expect("dossier d'essai");
-        fs::create_dir(dir.path().join("Documents")).expect("dossier autorisé");
-        fs::create_dir(dir.path().join("ailleurs")).expect("dossier voisin");
-        let real = fs::canonicalize(dir.path().join("Documents")).expect("chemin réel");
-        let path = ordinary(&real).expect("chemin lisible");
-        Self {
-            dir,
-            folder: AllowedFolder { id: 1, path },
-        }
-    }
-
-    /// Écrit `text` dans `path`, à partir du dossier d'essai.
-    fn write(&self, path: &str, text: &str) {
-        let path = self.dir.path().join(path);
-        fs::create_dir_all(path.parent().expect("dossier parent")).expect("dossiers créés");
-        fs::write(path, text).expect("fichier écrit");
-    }
-
-    /// Crée une jonction de `link` vers `target`, comme le ferait un raccourci piégé.
-    fn junction(&self, link: &str, target: &str) {
-        let root = fs::canonicalize(self.dir.path()).expect("chemin réel");
-        let root = PathBuf::from(ordinary(&root).expect("chemin lisible"));
-        let made = Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .args([root.join(link), root.join(target)])
-            .output()
-            .expect("commande lancée");
-        assert!(made.status.success(), "jonction créée");
-    }
-
-    /// Cache `name`, dans le dossier autorisé.
-    fn hide(&self, name: &str) {
-        let hidden = self.dir.path().join("Documents").join(name);
-        let set = Command::new("attrib").arg("+h").arg(hidden).status();
-        assert!(set.is_ok_and(|status| status.success()), "attribut posé");
-    }
-
-    fn place(&self, inside: &[&str]) -> FilePlace {
-        FilePlace {
-            folder: self.folder.clone(),
-            inside: inside.iter().map(|name| (*name).to_owned()).collect(),
-        }
-    }
-
-    fn read(&self, inside: &[&str]) -> Result<String, FileError> {
-        file_library(Arc::new(RealDisk::default())).read(&self.place(inside))
-    }
-
-    fn names(&self, inside: &[&str]) -> Vec<String> {
-        let entries = file_library(Arc::new(RealDisk::default()))
-            .list(&self.place(inside), &CancellationToken::new());
-        let content = entries.unwrap_or_else(|error| panic!("liste lue : {error}"));
-        content
-            .entries
-            .into_iter()
-            .map(|entry| entry.name)
-            .collect()
-    }
-
-    fn search(&self, words: &[&str]) -> FoundFiles {
-        self.search_until(words, &CancellationToken::new())
-    }
-
-    fn search_until(&self, words: &[&str], cancel: &CancellationToken) -> FoundFiles {
-        let words: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
-        let folders = [self.folder.clone()];
-        file_library(Arc::new(RealDisk::default())).search(&folders, &words, cancel)
-    }
-}
 
 fn found_names(found: &FoundFiles) -> Vec<String> {
     let mut names: Vec<String> = found
@@ -240,7 +131,8 @@ fn should_refuse_file_when_system_protects_its_folder() {
     };
 
     // Act
-    let text = file_library(Arc::new(disk)).read(&fixture.place(&["nexus", "profil.txt"]));
+    let text = file_library(Arc::new(disk), Arc::new(TestDisk))
+        .read(&fixture.place(&["nexus", "profil.txt"]));
 
     // Assert
     assert_eq!(text, Err(FileError::NotFound));
@@ -377,7 +269,7 @@ fn should_say_list_is_partial_when_cancelled() {
     cancel.cancel();
 
     // Act
-    let content = file_library(Arc::new(RealDisk::default())).list(&fixture.place(&[]), &cancel);
+    let content = Fixture::library().list(&fixture.place(&[]), &cancel);
 
     // Assert
     assert!(content.is_ok_and(|content| !content.is_complete));
@@ -390,8 +282,7 @@ fn should_describe_file_when_listing() {
     fixture.write("Documents/scan.pdf", "12345");
 
     // Act
-    let entries = file_library(Arc::new(RealDisk::default()))
-        .list(&fixture.place(&[]), &CancellationToken::new());
+    let entries = Fixture::library().list(&fixture.place(&[]), &CancellationToken::new());
 
     // Assert
     let entry = entries.map(|mut content| content.entries.remove(0));

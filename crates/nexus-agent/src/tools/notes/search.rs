@@ -78,6 +78,7 @@ impl PreparedCall for Search {
             Ok(ConfirmationText {
                 action: "tools.notes.search",
                 detail: self.query.clone().unwrap_or_default(),
+                place: None,
                 replaced: None,
             })
         })
