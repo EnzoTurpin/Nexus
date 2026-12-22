@@ -12,6 +12,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::Agent;
 use super::call_audit::CallAudit;
 use super::repair::{Repair, repair_messages};
+use super::turn::TurnState;
 use crate::configuration::current_configuration;
 use crate::date_message::date_message;
 use crate::error::AgentError;
@@ -28,7 +29,14 @@ impl Agent {
         now: Timestamp,
         events: &UnboundedSender<TurnEvent>,
     ) -> Result<ConversationId, AgentError> {
-        let settings = self.settings();
+        let has_read_outside = self
+            .store
+            .run(|store| match store.current_conversation()? {
+                Some(open) => store.has_outside_content(open),
+                None => Ok(false),
+            })
+            .await?;
+        let settings = TurnState::starting(has_read_outside).guarded(self.settings());
         let policies: BTreeMap<&'static str, CallAudit> = self
             .tools
             .tools()

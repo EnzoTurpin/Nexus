@@ -99,9 +99,9 @@ mod tests {
         assert!(removed.is_err());
     }
 
-    /// Nombre de marques après la mise à jour d'une base v8, ouverte à l'instant 100, où un fichier
-    /// a été lu à l'instant `read_at`.
-    fn marks_after_migration(read_at: i64) -> i64 {
+    /// Nombre de marques après la mise à jour d'une base v8, avec une conversation ouverte à
+    /// l'instant 100 et une lecture de fichier consignée à l'instant 50, d'issue `outcome`.
+    fn marks_after_migration(outcome: &str) -> i64 {
         let dir = tempfile::tempdir().expect("dossier temporaire");
         let path = dir.path().join("profil.sqlite");
         let old = crate::connection::open_file(&path, &MIGRATIONS[..8]).expect("base v8");
@@ -109,8 +109,8 @@ mod tests {
             .expect("conversation écrite");
         old.execute(
             "INSERT INTO audit_log (at_ms, tool, capability, risk, decision, outcome) \
-             VALUES (?1, 'read_file', 2, 'read', 'allow', 'succeeded')",
-            [read_at],
+             VALUES (50, 'read_file', 2, 'read', 'allow', ?1)",
+            [outcome],
         )
         .expect("lecture consignée");
         drop(old);
@@ -121,18 +121,18 @@ mod tests {
     }
 
     #[test]
-    fn should_mark_open_conversation_when_file_was_read_before_migration() {
+    fn should_mark_open_conversation_when_clock_went_back_before_reading() {
         // Act
-        let marks = marks_after_migration(150);
+        let marks = marks_after_migration("succeeded");
 
         // Assert
         assert_eq!(marks, 1);
     }
 
     #[test]
-    fn should_not_mark_open_conversation_when_file_was_read_in_an_older_one() {
+    fn should_not_mark_open_conversation_when_no_reading_succeeded() {
         // Act
-        let marks = marks_after_migration(50);
+        let marks = marks_after_migration("failed");
 
         // Assert
         assert_eq!(marks, 0);

@@ -31,6 +31,8 @@ mod audit_tests;
 mod call_audit;
 #[cfg(test)]
 mod cancel_tests;
+#[cfg(test)]
+mod caution_tests;
 mod compact;
 #[cfg(test)]
 mod compact_tests;

@@ -6,6 +6,7 @@ use anthropic::types::beta::messages::{
 use nexus_storage::{ConversationId, UsageRecord};
 
 use super::Agent;
+use super::turn::TurnState;
 use super::unexecuted::Skip;
 use crate::client::Partial;
 use crate::error::AgentError;
@@ -28,6 +29,7 @@ impl Agent {
         &self,
         conversation: ConversationId,
         mut message: BetaMessage,
+        state: &TurnState,
     ) -> Result<Step, AgentError> {
         self.save_reply_usage(&message).await?;
         let stop_reason = message.stop_reason.clone();
@@ -46,13 +48,13 @@ impl Agent {
                 Ok(Step::Done(TurnOutcome::Completed))
             }
             Some(BetaStopReason::MaxTokens) => {
-                self.answer_unexecuted(conversation, &calls, Skip::Truncated)
+                self.answer_unexecuted(conversation, &calls, Skip::Truncated, state)
                     .await?;
                 Ok(Step::Done(TurnOutcome::Truncated))
             }
             other => {
                 tracing::warn!(stop_reason = ?other, calls = calls.len(), "raison d'arrêt inattendue");
-                self.answer_unexecuted(conversation, &calls, Skip::UnexpectedStop)
+                self.answer_unexecuted(conversation, &calls, Skip::UnexpectedStop, state)
                     .await?;
                 Err(AgentError::InvalidResponse)
             }
