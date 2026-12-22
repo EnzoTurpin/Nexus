@@ -52,6 +52,9 @@ pub(crate) enum ToolError {
     /// L'élément visé a changé depuis qu'il a été montré à l'utilisateur.
     #[error("élément modifié entre-temps")]
     Changed,
+    /// Le profil interdit l'application visée dans ses réglages.
+    #[error("application bloquée par le profil")]
+    Blocked,
     /// L'utilisateur a refusé l'autorisation que le système lui demandait.
     #[error("autorisation du système refusée")]
     Declined,
@@ -68,6 +71,11 @@ impl ToolError {
             Self::NotFound => "Élément introuvable.".to_owned(),
             Self::Changed => {
                 "L'élément a été modifié entre-temps : relis-le avant de réessayer.".to_owned()
+            }
+            Self::Blocked => {
+                "Le profil bloque cette application dans ses réglages. Dis-le à l'utilisateur, sans \
+                 chercher une autre façon de l'ouvrir."
+                    .to_owned()
             }
             Self::Declined => {
                 "L'utilisateur a refusé l'autorisation demandée par Windows ; ne relance pas \

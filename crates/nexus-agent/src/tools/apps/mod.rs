@@ -41,24 +41,33 @@ struct ListedApp {
     label: String,
 }
 
-/// Applications que le profil peut ouvrir. La liste du système se lit hors du verrou de la base.
-async fn available(
+/// Applications proposées par le système, selon ce que le profil en fait.
+struct Listing {
+    allowed: Vec<ListedApp>,
+    /// Bloquées : elles servent seulement à dire pourquoi une demande est refusée.
+    blocked: Vec<ListedApp>,
+}
+
+/// Applications proposées. La liste du système se lit hors du verrou de la base.
+async fn listing(
     launcher: &Arc<dyn AppLauncher>,
     context: &ToolContext,
-) -> Result<Vec<ListedApp>, ToolError> {
+) -> Result<Listing, ToolError> {
     let blocked = context.store.run(|store| store.blocked_apps()).await;
-    let blocked: BTreeSet<String> = blocked
+    let blocked_ids: BTreeSet<String> = blocked
         .map_err(agent_error)?
         .into_iter()
         .map(|app| app.id)
         .collect();
     let launcher = Arc::clone(launcher);
-    let mut apps = tokio::task::spawn_blocking(move || launcher.openable())
+    let apps = tokio::task::spawn_blocking(move || launcher.openable())
         .await
         .map_err(|_| ToolError::Failed(AgentError::Applications))?
         .map_err(launch_error)?;
-    apps.retain(|app| !blocked.contains(&app.id));
-    Ok(listed(apps))
+    let (blocked, allowed) = listed(apps)
+        .into_iter()
+        .partition(|listed| blocked_ids.contains(&listed.app.id));
+    Ok(Listing { allowed, blocked })
 }
 
 /// Donne à chaque application un libellé unique : deux entrées identiques sont numérotées.
