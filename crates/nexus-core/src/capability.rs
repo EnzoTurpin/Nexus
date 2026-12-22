@@ -2,8 +2,8 @@
 //!
 //! Chaque outil appartient à une capacité. Une capacité que le profil n'a pas consentie est
 //! refusée, même pour une simple lecture : une capture d'écran ne change rien au PC, mais touche à
-//! la vie privée. Un nouveau profil ne consent qu'à la mémoire et à l'organisation ; les autres
-//! capacités s'activent dans ses réglages, protégés par son PIN s'il en a un.
+//! la vie privée. Un nouveau profil consent à la mémoire, à l'organisation et aux applications ; les
+//! autres capacités s'activent dans ses réglages, protégés par son PIN s'il en a un.
 
 use crate::stored_code::UnknownCode;
 
@@ -76,8 +76,8 @@ impl CapabilitySet {
     }
 
     /// Consentement d'un nouveau profil : la mémoire, l'organisation et les applications, les
-    /// capacités qui ont déjà leurs outils. Les autres se demandent quand leur outil arrive
-    /// (ADR-0015, D2 ; ADR-0016 ; ADR-0017).
+    /// capacités dont l'usage courant ne sort rien du PC sans demande. Les fichiers restent à
+    /// cocher : leur contenu lu part vers l'API (ADR-0015, D2 ; ADR-0016 à 0018).
     #[must_use]
     pub const fn new_profile_default() -> Self {
         Self::empty()
@@ -139,7 +139,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn should_contain_every_tooled_capability_when_profile_is_new() {
+    fn should_leave_files_unchecked_when_profile_is_new() {
         // Arrange
         let set = CapabilitySet::new_profile_default();
 

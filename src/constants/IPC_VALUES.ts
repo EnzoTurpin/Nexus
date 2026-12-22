@@ -81,6 +81,9 @@ export const CONFIRMATION_ACTIONS = [
   "tools.reminders.cancel",
   "tools.apps.search",
   "tools.apps.open",
+  "tools.files.list",
+  "tools.files.search",
+  "tools.files.read",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [

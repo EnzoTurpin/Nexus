@@ -168,7 +168,7 @@ async fn described(
 }
 
 /// Vrai si `path` mène toujours au dossier choisi : remplacé par un raccourci, il ne vaut plus.
-fn is_unchanged(system: &dyn FolderSystem, protected: &[PathBuf], path: &str) -> bool {
+pub(crate) fn is_unchanged(system: &dyn FolderSystem, protected: &[PathBuf], path: &str) -> bool {
     match system.resolve(Path::new(path)) {
         Ok(resolved) => accepted(&resolved, protected)
             .is_some_and(|resolved| covers(path, &resolved) && covers(&resolved, path)),

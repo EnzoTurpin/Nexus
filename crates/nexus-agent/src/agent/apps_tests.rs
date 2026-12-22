@@ -14,6 +14,7 @@ use super::test_helpers::{approving, audit_records, calling, send_with, sent_res
 use crate::applications::{AppLauncher, LaunchError, OpenableApp};
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::events::TurnOutcome;
+use crate::files::Computer;
 use crate::settings::TurnSettings;
 use crate::test_support::{FakeConfirmer, agent_with_tools, mock_client, reply, settings};
 use crate::tools::registry::ToolRegistry;
@@ -37,8 +38,15 @@ fn agent(
     confirmer: Arc<dyn Confirmer>,
 ) -> (Agent, Arc<Mutex<ProfileStore>>) {
     let launcher: Arc<dyn AppLauncher> = launcher.clone();
-    let tools = ToolRegistry::standard(&launcher).expect("registre standard");
+    let tools = ToolRegistry::standard(&with_apps(launcher)).expect("registre standard");
     agent_with_tools(mock_client(mock), tools, confirmer)
+}
+
+fn with_apps(apps: Arc<dyn AppLauncher>) -> Computer {
+    Computer {
+        apps,
+        ..Computer::none()
+    }
 }
 
 fn steam(result: Result<(), LaunchError>) -> Arc<FakeLauncher> {
@@ -266,7 +274,7 @@ async fn should_record_cancellation_when_stopped_during_opening() {
         saw_stop: Mutex::new(None),
     });
     let shared: Arc<dyn AppLauncher> = launcher.clone();
-    let tools = ToolRegistry::standard(&shared).expect("registre standard");
+    let tools = ToolRegistry::standard(&with_apps(shared)).expect("registre standard");
     let (mut agent, store) = agent_with_tools(mock_client(&mock), tools, approving());
     agent.use_settings(free());
     let (sender, _receiver) = unbounded_channel();

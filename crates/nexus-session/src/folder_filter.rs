@@ -66,12 +66,12 @@ fn parts(path: &str) -> Option<Vec<String>> {
 
 /// Un nom en `.` (`.ssh`, `.aws`) est un dossier de configuration. Un point ou une espace à la fin
 /// désigne un autre dossier une fois le préfixe `\\?\` retiré.
-fn has_plain_name(folder: &str) -> bool {
+pub(crate) fn has_plain_name(folder: &str) -> bool {
     !folder.is_empty()
         && !folder.starts_with('.')
         && !folder.ends_with(['.', ' '])
         && !folder.chars().any(|character| {
-            ":/".contains(character) || character.is_control() || is_hidden_character(character)
+            r":/\".contains(character) || character.is_control() || is_hidden_character(character)
         })
 }
 

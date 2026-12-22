@@ -29,11 +29,13 @@ export const profileSettings = {
     "NEXUS demande ton accord avant toute action qui modifie quelque chose.",
   "profileSettings.autonomy.free": "Libre",
   "profileSettings.autonomy.freeHint":
-    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique.",
+    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier dans le même message.",
   "profileSettings.capabilities.legend": "Ce que NEXUS peut faire",
   "profileSettings.capabilities.memory": "Retenir des souvenirs",
   "profileSettings.capabilities.organization": "Notes, tâches et rappels",
-  "profileSettings.capabilities.files": "Fichiers",
+  "profileSettings.capabilities.files": "Lire des fichiers",
+  "profileSettings.capabilities.filesHint":
+    "Fichiers : NEXUS lit seulement les fichiers texte des dossiers autorisés plus bas. Le nom et le contenu de ce qu'il consulte sont envoyés à Anthropic et comptent dans ton budget.",
   "profileSettings.capabilities.applications": "Ouvrir des applications",
   "profileSettings.capabilities.web": "Recherche sur le web",
   "profileSettings.capabilities.screen": "Lecture de l'écran",
@@ -55,7 +57,7 @@ export const profileSettings = {
   "profileSettings.apps.saved": "Blocages enregistrés.",
   "profileSettings.folders.title": "Dossiers autorisés",
   "profileSettings.folders.note":
-    "NEXUS ne pourra lire et ranger que les fichiers de ces dossiers. Il ne s'en sert pas encore : la capacité « Fichiers » arrive bientôt.",
+    "Si « Lire des fichiers » est coché plus haut, NEXUS peut lire les fichiers texte de ces dossiers et de leurs sous-dossiers. Il voit le nom de tous les fichiers visibles, mais ne lit pas ceux dont le nom annonce des mots de passe ou des clés.",
   "profileSettings.folders.loading": "Lecture des dossiers…",
   "profileSettings.folders.retry": "Relire les dossiers",
   "profileSettings.folders.empty": "Aucun dossier autorisé.",

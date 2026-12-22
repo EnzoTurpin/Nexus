@@ -86,10 +86,14 @@ Points reportés par la revue de 6a :
      bloque, base v7, capacité « Ouvrir des applications » activée.
 8. Fichiers ([ADR-0018](adr/0018-fichiers.md), proposé), en quatre livraisons :
    - 8a : dossiers autorisés dans les réglages de chaque profil, aucun par défaut, base v8 ;
-   - 8b : lister, chercher et lire des fichiers texte ;
+   - 8b : lister, chercher et lire des fichiers texte, capacité « Lire des fichiers » décochée au
+     départ ;
+   - avant 8c (audit de 8b) : vérifier le chemin réel du fichier une fois ouvert, traiter les liens
+     physiques, et désigner un dossier autorisé par un nom qui ne change jamais ;
    - 8c : créer, renommer, déplacer, modifier et mettre à la corbeille ;
    - 8d : PDF et Word, après une analyse de sécurité de leurs dépendances.
-9. Recherche web.
+9. Recherche web. À décider avant : une recherche faite après la lecture d'un fichier peut faire
+   sortir son contenu dans l'adresse ou les mots cherchés ; elle doit demander un accord.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 

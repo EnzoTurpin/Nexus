@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anthropic::types::beta::messages::BetaMessage;
+use nexus_core::Autonomy;
 use nexus_storage::ConversationId;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
@@ -16,6 +17,7 @@ use crate::compaction::context_tokens;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::request::build_request;
+use crate::settings::TurnSettings;
 
 /// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
 pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
@@ -27,6 +29,8 @@ pub(super) struct TurnState {
     iterations: usize,
     executed: BTreeMap<&'static str, usize>,
     closed: BTreeSet<&'static str>,
+    /// Un outil a rendu un texte écrit par n'importe qui.
+    has_read_outside: bool,
     last_context_tokens: u64,
 }
 
@@ -53,6 +57,24 @@ impl TurnState {
 
     pub(super) fn record_execution(&mut self, tool: &'static str) {
         *self.executed.entry(tool).or_default() += 1;
+    }
+
+    /// Le tour a lu un contenu extérieur, qui peut contenir un texte piégé.
+    pub(super) const fn record_outside_content(&mut self) {
+        self.has_read_outside = true;
+    }
+
+    /// Réglages à appliquer à la suite du tour : après un contenu extérieur, le mode Libre ne
+    /// dispense plus de demander (ADR-0018, D6).
+    pub(super) const fn guarded(&self, settings: TurnSettings) -> TurnSettings {
+        if self.has_read_outside {
+            TurnSettings {
+                autonomy: Autonomy::Cautious,
+                ..settings
+            }
+        } else {
+            settings
+        }
     }
 
     /// Ferme `tool` jusqu'à la fin du tour : l'utilisateur a refusé l'autorisation du système.

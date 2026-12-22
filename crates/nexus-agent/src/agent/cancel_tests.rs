@@ -117,7 +117,7 @@ async fn should_cancel_before_budget_check_when_stopped_during_last_call() {
         events: Mutex::new(receiver),
         cancel: cancel.clone(),
     });
-    let tools = ToolRegistry::without_apps();
+    let tools = ToolRegistry::without_computer();
     let (mut agent, store) = agent_with_clock(mock_client(&mock), tools, approving(), clock);
     let free = TurnSettings {
         autonomy: Autonomy::Free,

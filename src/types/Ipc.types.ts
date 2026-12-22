@@ -150,7 +150,10 @@ export type ConfirmationAction =
   | "tools.reminders.list"
   | "tools.reminders.cancel"
   | "tools.apps.search"
-  | "tools.apps.open";
+  | "tools.apps.open"
+  | "tools.files.list"
+  | "tools.files.search"
+  | "tools.files.read";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }
