@@ -84,6 +84,14 @@ export const CONFIRMATION_ACTIONS = [
   "tools.files.list",
   "tools.files.search",
   "tools.files.read",
+  "tools.files.createFolder",
+  "tools.files.createFile",
+  "tools.files.move",
+  "tools.files.moveFolder",
+  "tools.files.append",
+  "tools.files.edit",
+  "tools.files.trashFile",
+  "tools.files.trashFolder",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [

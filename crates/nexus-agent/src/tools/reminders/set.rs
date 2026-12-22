@@ -86,6 +86,7 @@ impl PreparedCall for Setting {
             Ok(ConfirmationText {
                 action: "tools.reminders.set",
                 detail: draft_text(&self.draft),
+                place: None,
                 replaced: None,
             })
         })

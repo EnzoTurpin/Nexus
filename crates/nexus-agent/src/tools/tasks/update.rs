@@ -82,6 +82,7 @@ impl PreparedCall for Updating {
             let text = ConfirmationText {
                 action: "tools.tasks.update",
                 detail: draft_text(&self.draft),
+                place: None,
                 replaced: Some(draft_text(&task.draft)),
             };
             self.shown = Some(task.draft);

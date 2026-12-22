@@ -116,6 +116,7 @@ impl ConfirmationBroker {
             risk: request.risk.as_str(),
             action: request.text.action,
             detail: display_text(&request.text.detail),
+            place: request.text.place.as_deref().map(display_text),
             replaced: request.text.replaced.as_deref().map(display_text),
             expires_in_seconds: self.ttl.as_secs(),
         });
@@ -149,11 +150,10 @@ impl ConfirmationBroker {
 /// Le texte de la demande tient dans la boîte : sinon l'utilisateur approuverait sans tout voir.
 fn fits(request: &ConfirmationRequest) -> bool {
     fits_confirmation(&request.text.detail)
-        && request
-            .text
-            .replaced
-            .as_deref()
-            .is_none_or(fits_confirmation)
+        && [&request.text.place, &request.text.replaced]
+            .into_iter()
+            .flatten()
+            .all(|text| fits_confirmation(text))
 }
 
 /// Ferme la demande si l'attente est abandonnée : arrêt d'urgence ou fin du tour.
@@ -220,6 +220,7 @@ mod tests {
             text: ConfirmationText {
                 action: "tools.memory.update",
                 detail,
+                place: None,
                 replaced,
             },
         }

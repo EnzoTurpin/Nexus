@@ -39,6 +39,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   jamais ouvert.
   La capacité est décochée au départ : le contenu lu est envoyé à Anthropic. Après une lecture, toute
   action du même message demande un accord, même en mode Libre.
+- Ranger des fichiers : dans les dossiers autorisés, NEXUS crée des dossiers et des fichiers texte,
+  renomme, déplace, modifie un texte et met à la corbeille. Modifier et mettre à la corbeille
+  demandent toujours une confirmation, avec le chemin complet. Rien n'est jamais écrasé ni supprimé
+  pour de bon, et aucun programme ni script n'est créé.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 
 ### Changed

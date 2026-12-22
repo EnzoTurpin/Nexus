@@ -47,9 +47,10 @@ impl Tool for ListFolder {
         "Liste un dossier que le profil autorise : dossiers d'abord, puis fichiers par nom, avec \
          leur taille en octets, leur date de modification à Paris et si NEXUS peut les lire. Un \
          chemin vide donne les dossiers autorisés ; les autres chemins commencent par le nom de \
-         l'un d'eux, par exemple « Documents/Factures ». Rend 50 éléments par page ; complet \
-         vaut faux si le disque n'a pas tout donné. Les fichiers cachés et les raccourcis de dossier ne sont pas listés. Pour trouver un fichier dont tu \
-         connais une partie du nom, préfère search_files."
+         l'un d'eux, avec son numéro, par exemple « Documents#1/Factures » ; ne montre pas ce \
+         numéro à l'utilisateur. Rend 50 éléments par page ; complet \
+         vaut faux si le disque n'a pas tout donné. Les fichiers cachés et les raccourcis de dossier ne \
+         sont pas listés. Pour trouver un fichier dont tu connais une partie du nom, préfère search_files."
     }
 
     fn input_schema(&self) -> Value {
@@ -104,6 +105,7 @@ impl PreparedCall for Listing {
             Ok(ConfirmationText {
                 action: "tools.files.list",
                 detail: self.path.clone(),
+                place: None,
                 replaced: None,
             })
         })

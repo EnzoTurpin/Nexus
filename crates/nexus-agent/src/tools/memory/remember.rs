@@ -80,6 +80,7 @@ impl PreparedCall for Remembering {
             Ok(ConfirmationText {
                 action: "tools.memory.remember",
                 detail: self.content.clone(),
+                place: None,
                 replaced: None,
             })
         })

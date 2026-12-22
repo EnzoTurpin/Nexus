@@ -14,6 +14,13 @@ const TEXT_EXTENSIONS: &[&str] = &[
     "sql", "sh", "bat", "cmd", "ps1",
 ];
 
+/// Extensions que NEXUS crée et modifie : du texte que Windows n'exécute pas. Ni script, ni page web,
+/// ni code, ni réglage de programme.
+const WRITABLE_EXTENSIONS: &[&str] = &[
+    "txt", "text", "md", "markdown", "rst", "tex", "csv", "tsv", "log", "json", "xml", "yaml",
+    "yml", "toml", "srt", "vtt", "ics", "vcf", "css",
+];
+
 /// Morceaux de nom, de dossier ou de fichier, qui annoncent un secret. Ils sont comparés sans
 /// accent, sans casse, au singulier, et les signes de ponctuation y valent une espace. Une espace au
 /// début ou à la fin exige un début ou une fin de mot ; une espace au milieu est facultative.
@@ -64,21 +71,90 @@ const SECRET_MARKS: &[&str] = &[
 /// secret de la licorne.txt » se lit.
 const SECRET_NAMES: &[&str] = &["secret", "secrets"];
 
+/// Extensions des coffres de mots de passe et des clés.
+const SECRET_EXTENSIONS: &[&str] = &[
+    "kdbx",
+    "kdb",
+    "pem",
+    "key",
+    "pfx",
+    "p12",
+    "ppk",
+    "jks",
+    "keystore",
+    "asc",
+    "gpg",
+    "wallet",
+    "opvault",
+    "1pif",
+    "1pux",
+    "agilekeychain",
+];
+
+/// Fichiers et dossiers de clés ou de réglages sensibles, et données des applications.
+const SECRET_ITEMS: &[&str] = &[
+    ".env", ".ssh", ".aws", ".gnupg", ".netrc", ".npmrc", "appdata",
+];
+
 /// Dit si NEXUS peut lire le fichier `path`, d'après son chemin résolu.
 ///
 /// # Errors
 ///
 /// [`FileError::Secret`] ou [`FileError::NotText`].
 pub(super) fn check(path: &str) -> Result<(), FileError> {
-    if path.split('\\').any(is_secret) {
-        return Err(FileError::Secret);
-    }
-    let extension = Path::new(path).extension().and_then(|text| text.to_str());
-    if extension.is_some_and(|text| TEXT_EXTENSIONS.contains(&text.to_lowercase().as_str())) {
+    check_name(path)?;
+    if has_extension(path, TEXT_EXTENSIONS) {
         Ok(())
     } else {
         Err(FileError::NotText)
     }
+}
+
+/// Dit si NEXUS peut créer ou modifier le fichier `path`, d'après son chemin.
+///
+/// # Errors
+///
+/// [`FileError::Secret`] ou [`FileError::NotWritable`].
+pub(super) fn check_writable(path: &str) -> Result<(), FileError> {
+    check_name(path)?;
+    if has_extension(path, WRITABLE_EXTENSIONS) {
+        Ok(())
+    } else {
+        Err(FileError::NotWritable)
+    }
+}
+
+/// Refuse un chemin dont un nom annonce des mots de passe ou des clés.
+///
+/// # Errors
+///
+/// [`FileError::Secret`].
+pub(super) fn check_name(path: &str) -> Result<(), FileError> {
+    if path.split('\\').any(is_secret) {
+        return Err(FileError::Secret);
+    }
+    Ok(())
+}
+
+/// Refuse un chemin qui ne se déplace pas et ne se jette pas : mots de passe, clés et coffres.
+///
+/// # Errors
+///
+/// [`FileError::Secret`].
+pub(super) fn check_movable(path: &str) -> Result<(), FileError> {
+    let is_known = |name: &str| {
+        let name = name.to_lowercase();
+        SECRET_ITEMS.contains(&name.as_str()) || name.starts_with(".env.")
+    };
+    if has_extension(path, SECRET_EXTENSIONS) || path.split('\\').any(is_known) {
+        return Err(FileError::Secret);
+    }
+    check_name(path)
+}
+
+fn has_extension(path: &str, extensions: &[&str]) -> bool {
+    let extension = Path::new(path).extension().and_then(|text| text.to_str());
+    extension.is_some_and(|text| extensions.contains(&text.to_lowercase().as_str()))
 }
 
 fn is_secret(name: &str) -> bool {

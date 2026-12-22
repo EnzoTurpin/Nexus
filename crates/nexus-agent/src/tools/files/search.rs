@@ -104,6 +104,7 @@ impl PreparedCall for Search {
             Ok(ConfirmationText {
                 action: "tools.files.search",
                 detail: self.query.clone(),
+                place: None,
                 replaced: None,
             })
         })

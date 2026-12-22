@@ -60,6 +60,7 @@ impl PreparedCall for Listing {
             Ok(ConfirmationText {
                 action: "tools.reminders.list",
                 detail: String::new(),
+                place: None,
                 replaced: None,
             })
         })

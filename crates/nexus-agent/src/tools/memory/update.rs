@@ -84,6 +84,7 @@ impl PreparedCall for Updating {
             let text = ConfirmationText {
                 action: "tools.memory.update",
                 detail: self.content.clone(),
+                place: None,
                 replaced: Some(memory.content.clone()),
             };
             self.shown = Some(memory.content);

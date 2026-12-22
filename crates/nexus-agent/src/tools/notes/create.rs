@@ -78,6 +78,7 @@ impl PreparedCall for Creating {
             Ok(ConfirmationText {
                 action: "tools.notes.create",
                 detail: self.text.clone(),
+                place: None,
                 replaced: None,
             })
         })

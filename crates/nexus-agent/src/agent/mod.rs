@@ -36,6 +36,8 @@ mod compact;
 mod compact_tests;
 #[cfg(test)]
 mod files_tests;
+#[cfg(test)]
+mod organize_tests;
 mod outcome;
 mod outside_call;
 mod reconfigure;

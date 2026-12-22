@@ -148,6 +148,7 @@ impl PreparedCall for Open {
             Ok(ConfirmationText {
                 action: "tools.apps.open",
                 detail: label,
+                place: None,
                 replaced: None,
             })
         })

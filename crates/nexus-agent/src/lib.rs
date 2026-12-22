@@ -36,7 +36,8 @@ pub use applications::{AppLauncher, LaunchError, NoApplications, OpenableApp};
 pub use error::AgentError;
 pub use events::{RestartReason, TurnEvent, TurnOutcome};
 pub use files::{
-    Computer, FileEntry, FileError, FileLibrary, FilePlace, FolderContent, FoundFiles, FoundPlace,
+    CheckedChange, Computer, FileChange, FileEntry, FileError, FileLibrary, FilePlace, FileStamp,
+    FolderContent, FoundFiles, FoundPlace,
 };
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;

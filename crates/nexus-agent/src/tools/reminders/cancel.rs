@@ -87,6 +87,7 @@ impl PreparedCall for Cancelling {
             let text = ConfirmationText {
                 action: "tools.reminders.cancel",
                 detail: draft_text(&reminder.draft),
+                place: None,
                 replaced: None,
             };
             self.shown = Some(reminder.draft);

@@ -13,19 +13,41 @@ const WINDOWS_1252: [char; 32] = [
     'ž', 'Ÿ',
 ];
 
+/// Façon dont un fichier texte est écrit.
+#[derive(Clone, Copy)]
+pub(super) enum Encoding {
+    Utf8,
+    /// UTF-8 précédé d'une marque d'ordre.
+    Utf8Marked,
+    Utf16Little,
+    Utf16Big,
+    Windows1252,
+}
+
 /// Texte de `bytes`, ou rien si ce n'en est pas. Les caractères invisibles sont retirés : ils
 /// permettraient de donner à Claude un texte que l'utilisateur ne voit pas.
 pub(super) fn decoded(bytes: &[u8]) -> Option<String> {
-    let text = match bytes {
-        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
-        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
+    raw(bytes).map(|(_encoding, text)| cleaned(&text))
+}
+
+/// Encodage et texte de `bytes` tel qu'il est écrit, ou rien si ce n'en est pas.
+pub(super) fn raw(bytes: &[u8]) -> Option<(Encoding, String)> {
+    let (encoding, text) = match bytes {
+        [0xEF, 0xBB, 0xBF, rest @ ..] => (
+            Encoding::Utf8Marked,
+            String::from_utf8_lossy(rest).into_owned(),
+        ),
+        [0xFF, 0xFE, rest @ ..] => (Encoding::Utf16Little, utf16(rest, u16::from_le_bytes)),
+        [0xFE, 0xFF, rest @ ..] => (Encoding::Utf16Big, utf16(rest, u16::from_be_bytes)),
         _ => match std::str::from_utf8(bytes) {
-            Ok(text) => text.to_owned(),
-            Err(_not_utf8) => bytes.iter().copied().map(windows_1252).collect(),
+            Ok(text) => (Encoding::Utf8, text.to_owned()),
+            Err(_not_utf8) => (
+                Encoding::Windows1252,
+                bytes.iter().copied().map(windows_1252).collect(),
+            ),
         },
     };
-    is_text(&text).then(|| cleaned(&text))
+    is_text(&text).then_some((encoding, text))
 }
 
 fn utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> String {
@@ -40,6 +62,14 @@ fn windows_1252(byte: u8) -> char {
         0x80..=0x9F => WINDOWS_1252[usize::from(byte - 0x80)],
         _ => char::from(byte),
     }
+}
+
+/// Octet de `character` en Windows-1252, s'il y existe.
+pub(super) fn windows_1252_byte(character: char) -> Option<u8> {
+    if character == char::REPLACEMENT_CHARACTER {
+        return None;
+    }
+    (0..=u8::MAX).find(|&byte| windows_1252(byte) == character)
 }
 
 fn is_text(text: &str) -> bool {

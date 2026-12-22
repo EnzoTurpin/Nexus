@@ -27,6 +27,9 @@ pub enum TurnEventDto {
         /// Clé i18n de l'action.
         action: &'static str,
         detail: String,
+        /// Où l'action a lieu, affiché à part du détail.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        place: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         replaced: Option<String>,
         expires_in_seconds: u64,
@@ -162,6 +165,7 @@ mod tests {
             risk: "reversible",
             action: "tools.memory.remember",
             detail: "Maman aime le thé".to_owned(),
+            place: None,
             replaced: None,
             expires_in_seconds: 120,
         };
@@ -183,6 +187,7 @@ mod tests {
             risk: "sensitive",
             action: "tools.memory.update",
             detail: "Le dentiste est jeudi".to_owned(),
+            place: None,
             replaced: Some("Le dentiste est mardi".to_owned()),
             expires_in_seconds: 120,
         };

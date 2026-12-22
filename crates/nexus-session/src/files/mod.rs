@@ -9,30 +9,45 @@ use std::sync::Arc;
 
 use jiff::Timestamp;
 use nexus_agent::{
-    CancellationToken, FileEntry, FileError, FileLibrary, FilePlace, FolderContent, FoundFiles,
-    folded,
+    CancellationToken, CheckedChange, FileChange, FileEntry, FileError, FileLibrary, FilePlace,
+    FolderContent, FoundFiles, folded,
 };
 use nexus_storage::AllowedFolder;
 
 use crate::folder_filter::{accepted, has_plain_name};
 use crate::folders::{FolderSystem, is_unchanged};
 
+mod change;
+mod disk;
+mod edit;
+mod names;
 mod readable;
 mod text;
 mod walk;
 
+pub use disk::{DiskSystem, OpenedPath};
 use walk::Limits;
 
 /// Taille maximale d'un fichier lu, en octets.
 const MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
 
+/// Codes de Windows quand un autre programme utilise le fichier.
+const SHARING_VIOLATION: i32 = 32;
+const LOCK_VIOLATION: i32 = 33;
+
 /// Fichiers donnés à l'agent, dans les limites des dossiers autorisés.
 #[must_use]
-pub fn file_library(system: Arc<dyn FolderSystem>) -> Arc<dyn FileLibrary> {
-    Arc::new(GuardedFiles(system))
+pub fn file_library(
+    folders: Arc<dyn FolderSystem>,
+    disk: Arc<dyn DiskSystem>,
+) -> Arc<dyn FileLibrary> {
+    Arc::new(GuardedFiles { folders, disk })
 }
 
-struct GuardedFiles(Arc<dyn FolderSystem>);
+struct GuardedFiles {
+    folders: Arc<dyn FolderSystem>,
+    disk: Arc<dyn DiskSystem>,
+}
 
 /// Chemin vérifié : l'original résolu, pour ouvrir, et sa forme ordinaire, pour comparer.
 struct Checked {
@@ -42,14 +57,14 @@ struct Checked {
 
 impl GuardedFiles {
     /// Chemin réel de `place`, s'il est toujours permis.
-    fn check(&self, place: &FilePlace, protected: &[PathBuf]) -> Result<Checked, FileError> {
+    fn check_place(&self, place: &FilePlace, protected: &[PathBuf]) -> Result<Checked, FileError> {
         let folder = &place.folder.path;
         let is_plain = place.inside.iter().all(|name| has_plain_name(name));
-        if !is_plain || !is_unchanged(self.0.as_ref(), protected, folder) {
+        if !is_plain || !is_unchanged(self.folders.as_ref(), protected, folder) {
             return Err(FileError::NotFound);
         }
         let mut target = self
-            .0
+            .folders
             .resolve(Path::new(folder))
             .map_err(|_already_logged| FileError::NotFound)?;
         for name in &place.inside {
@@ -75,6 +90,48 @@ impl GuardedFiles {
         }
         Ok(Checked { resolved, ordinary })
     }
+
+    /// Octets du fichier vérifié `checked`.
+    fn bytes(&self, checked: &Checked) -> Result<Vec<u8>, FileError> {
+        let metadata = std::fs::metadata(&checked.resolved).map_err(|error| disk_error(&error))?;
+        // Windows refuse d'ouvrir un dossier : sans ce contrôle, ce serait une erreur système.
+        if !metadata.is_file() {
+            return Err(FileError::NotText);
+        }
+        // Refusé avant l'ouverture : lire un fichier gardé en ligne le téléchargerait.
+        if metadata.len() > MAX_FILE_BYTES {
+            return Err(FileError::TooLarge);
+        }
+        let file = File::open(&checked.resolved).map_err(|error| disk_error(&error))?;
+        self.content(&file, &checked.resolved)
+    }
+
+    /// Octets de `file`, si c'est bien `path` qui est ouvert.
+    fn content(&self, file: &File, path: &Path) -> Result<Vec<u8>, FileError> {
+        if self.ensure_opened(file, path)? > 1 {
+            return Err(FileError::Linked);
+        }
+        let mut bytes = Vec::new();
+        // La taille annoncée peut changer pendant la lecture : c'est la lecture qui est bornée.
+        file.take(MAX_FILE_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|error| disk_error(&error))?;
+        if bytes.len() as u64 > MAX_FILE_BYTES {
+            return Err(FileError::TooLarge);
+        }
+        Ok(bytes)
+    }
+
+    /// Vérifie que `file` est l'élément `path` : un dossier du chemin a pu être remplacé par une
+    /// jonction entre la vérification et l'ouverture. Rend son nombre de liens physiques.
+    fn ensure_opened(&self, file: &File, path: &Path) -> Result<u32, FileError> {
+        let opened = self.disk.opened(file).map_err(|error| disk_error(&error))?;
+        if opened.path == path {
+            Ok(opened.links)
+        } else {
+            Err(FileError::NotFound)
+        }
+    }
 }
 
 impl FileLibrary for GuardedFiles {
@@ -83,8 +140,8 @@ impl FileLibrary for GuardedFiles {
         place: &FilePlace,
         cancel: &CancellationToken,
     ) -> Result<FolderContent, FileError> {
-        let protected = self.0.protected();
-        let checked = self.check(place, &protected)?;
+        let protected = self.folders.protected();
+        let checked = self.check_place(place, &protected)?;
         let children = walk::children(&checked.resolved, &mut Limits::new(&protected, cancel))
             .map_err(|error| disk_error(&error))?;
         let mut entries: Vec<FileEntry> = children.items.iter().map(entry).collect();
@@ -101,14 +158,14 @@ impl FileLibrary for GuardedFiles {
         words: &[String],
         cancel: &CancellationToken,
     ) -> FoundFiles {
-        let protected = self.0.protected();
+        let protected = self.folders.protected();
         let mut walk = walk::Walk::new(words, Limits::new(&protected, cancel));
         for folder in folders {
             let root = FilePlace {
                 folder: folder.clone(),
                 inside: Vec::new(),
             };
-            match self.check(&root, &protected) {
+            match self.check_place(&root, &protected) {
                 Ok(checked) => walk.visit(root, checked.resolved),
                 // Clé débranchée ou dossier remplacé : la recherche le signale comme partielle.
                 Err(_) => walk.skip(),
@@ -118,27 +175,22 @@ impl FileLibrary for GuardedFiles {
     }
 
     fn read(&self, place: &FilePlace) -> Result<String, FileError> {
-        let checked = self.check(place, &self.0.protected())?;
+        let checked = self.check_place(place, &self.folders.protected())?;
         readable::check(&checked.ordinary)?;
-        let metadata = std::fs::metadata(&checked.resolved).map_err(|error| disk_error(&error))?;
-        // Windows refuse d'ouvrir un dossier : sans ce contrôle, ce serait une erreur système.
-        if !metadata.is_file() {
-            return Err(FileError::NotText);
-        }
-        // Refusé avant l'ouverture : lire un fichier gardé en ligne le téléchargerait.
-        if metadata.len() > MAX_FILE_BYTES {
-            return Err(FileError::TooLarge);
-        }
-        let file = File::open(&checked.resolved).map_err(|error| disk_error(&error))?;
-        let mut bytes = Vec::new();
-        // La taille annoncée peut changer pendant la lecture : c'est la lecture qui est bornée.
-        file.take(MAX_FILE_BYTES + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|error| disk_error(&error))?;
-        if bytes.len() as u64 > MAX_FILE_BYTES {
-            return Err(FileError::TooLarge);
-        }
-        text::decoded(&bytes).ok_or(FileError::NotText)
+        text::decoded(&self.bytes(&checked)?).ok_or(FileError::NotText)
+    }
+
+    fn check(&self, change: &FileChange) -> Result<CheckedChange, FileError> {
+        self.check_change(change)
+    }
+
+    fn apply(
+        &self,
+        change: &FileChange,
+        shown: &CheckedChange,
+        cancel: &CancellationToken,
+    ) -> Result<(), FileError> {
+        self.apply_change(change, shown, cancel)
     }
 }
 
@@ -169,12 +221,26 @@ fn disk_error(error: &std::io::Error) -> FileError {
         ErrorKind::NotFound | ErrorKind::NotADirectory | ErrorKind::InvalidFilename => {
             FileError::NotFound
         }
+        ErrorKind::AlreadyExists => FileError::Exists,
+        ErrorKind::CrossesDevices => FileError::OtherDisk,
         kind => {
-            tracing::warn!(?kind, "fichier illisible");
-            FileError::Unavailable
+            tracing::warn!(
+                ?kind,
+                code = error.raw_os_error(),
+                "opération refusée par le disque"
+            );
+            match error.raw_os_error() {
+                Some(SHARING_VIOLATION | LOCK_VIOLATION) => FileError::Busy,
+                _ if kind == ErrorKind::PermissionDenied => FileError::Denied,
+                _ => FileError::Unavailable,
+            }
         }
     }
 }
 
+#[cfg(test)]
+mod bench;
+#[cfg(test)]
+mod change_tests;
 #[cfg(test)]
 mod tests;

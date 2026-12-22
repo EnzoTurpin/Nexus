@@ -24,6 +24,7 @@ windows-native-keyring-store.workspace = true
 
 [dev-dependencies]
 nexus-agent = { workspace = true, features = ["test-util"] }
+nexus-windows.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "time", "test-util"] }

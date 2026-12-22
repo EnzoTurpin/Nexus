@@ -83,6 +83,7 @@ impl PreparedCall for Updating {
             let text = ConfirmationText {
                 action: "tools.notes.update",
                 detail: self.text.clone(),
+                place: None,
                 replaced: Some(note.body.clone()),
             };
             self.shown = Some(note.body);

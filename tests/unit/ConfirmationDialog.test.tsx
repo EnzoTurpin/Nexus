@@ -128,6 +128,65 @@ describe("ConfirmationDialog content", () => {
     expect(labels).toEqual(["Texte actuel :", "Nouveau texte :"]);
   });
 
+  it("should show both places when an element is moved", async () => {
+    // Arrange
+    const { turn } = await runningTurn();
+    const move = {
+      ...FORGET,
+      tool: "move_item",
+      action: "tools.files.move",
+      place: "C:\\Documents\\a.txt",
+      detail: "C:\\Documents\\b.txt",
+    };
+
+    // Act
+    const dialog = ask(turn, move);
+
+    // Assert
+    const quotes = [...dialog.querySelectorAll(".confirmation__quote")].map((q) => q.textContent);
+    expect(quotes).toEqual([
+      "Emplacement :C:\\Documents\\a.txt",
+      "Nouvel emplacement :C:\\Documents\\b.txt",
+    ]);
+  });
+
+  it.each([
+    ["tools.files.createFile", "Contenu :"],
+    ["tools.files.append", "Texte ajouté :"],
+  ])("should name the written text when the action is %s", async (action, label) => {
+    // Arrange
+    const { turn } = await runningTurn();
+
+    // Act
+    const dialog = ask(turn, { ...FORGET, action, place: "C:\\Documents\\a.txt" });
+
+    // Assert
+    expect(within(dialog).getByText(label)).toBeTruthy();
+  });
+
+  it("should announce the length when a text overflows its frame", async () => {
+    // Arrange
+    const { turn } = await runningTurn();
+    const detail = `début${"\n".repeat(300)}fin`;
+
+    // Act
+    const dialog = ask(turn, { ...FORGET, action: "tools.files.createFile", detail });
+
+    // Assert
+    expect(within(dialog).getByText(/301 lignes/)).toBeTruthy();
+  });
+
+  it("should say the new text is empty when a passage is removed", async () => {
+    // Arrange
+    const { turn } = await runningTurn();
+
+    // Act
+    const dialog = ask(turn, { ...UPDATE, action: "tools.files.edit", detail: "" });
+
+    // Assert
+    expect(within(dialog).getByText("(vide)")).toBeTruthy();
+  });
+
   it("should describe the request to screen readers when the dialog opens", async () => {
     // Arrange
     const { turn } = await runningTurn();

@@ -72,7 +72,7 @@ describe("SettingsForm", () => {
     await screen.findByRole("button", SAVE);
 
     // Assert
-    const files = field("Lire des fichiers");
+    const files = field("Lire et ranger des fichiers");
     expect([files.disabled, files.checked]).toEqual([false, false]);
     expect(screen.getByText(/envoyés à Anthropic/).id).toBe(files.getAttribute("aria-describedby"));
   });
