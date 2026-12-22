@@ -6,6 +6,7 @@
 pub mod api_key;
 pub mod autostart;
 pub mod profile;
+pub mod reminders;
 pub mod turn;
 
 use tauri::{AppHandle, Runtime};
@@ -35,6 +36,8 @@ pub const NAMES: &[&str] = &[
     "answer_confirmation",
     "new_conversation",
     "conversation_history",
+    "missed_reminders",
+    "acknowledge_missed_reminders",
     "monthly_usage",
     "api_key_status",
     "set_api_key",

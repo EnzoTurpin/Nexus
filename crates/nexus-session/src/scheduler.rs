@@ -1,6 +1,7 @@
 //! Ordonnanceur des rappels (ADR-0016, D5 et D6). Il lit l'index commun des échéances, qui ne
 //! contient aucun texte : pour le profil ouvert, la notification montre le texte du rappel, lu
-//! dans sa base ; pour un profil verrouillé, seulement « Rappel pour <nom> ».
+//! dans sa base ; pour un profil verrouillé, seulement « Rappel pour <nom> ». Les rappels manqués
+//! sont annoncés ensemble, une notification par profil.
 //!
 //! L'index n'est pas une source de confiance : la lecture est bornée, et un rappel du profil
 //! ouvert qui n'est plus en attente dans sa base ne sonne pas.
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use jiff::{SignedDuration, Timestamp};
+use nexus_core::ProfileId;
 use nexus_storage::{Alarm, AlarmState, ProfileStore, ReminderState, StorageError};
 
 use crate::core::{AppCore, Session, blocking, lock};
@@ -33,6 +35,9 @@ impl AppCore {
     /// au plus [`MAX_SLEEP`], ou jusqu'à ce qu'un rappel change.
     pub async fn run_scheduler(&self, notifier: Arc<dyn Notifier>) {
         self.attach_notifier(Arc::clone(&notifier)).await;
+        if let Err(error) = self.announce_interrupted(&notifier).await {
+            tracing::warn!(%error, "sonneries interrompues non reprises");
+        }
         loop {
             let next = match self.tick(&notifier).await {
                 Ok(next) => next,
@@ -75,20 +80,48 @@ impl AppCore {
         let due = self
             .with_registry(move |registry| Ok(registry.due_alarms(now, MAX_PER_TICK)?))
             .await?;
-        for alarm in due {
-            let open = active
-                .as_ref()
-                .filter(|session| session.profile == alarm.profile);
-            if let Err(error) = self.ring(&alarm, open, notifier, now).await {
-                tracing::warn!(%error, "sonnerie d'un rappel en échec");
-                self.fail_alarm(&alarm).await;
-            }
-        }
+        self.ring_all(&due, active.as_ref(), notifier, now).await;
         let next = self
             .with_registry(|registry| Ok(registry.next_alarm()?))
             .await;
         drop(slot);
         next
+    }
+
+    /// Fait sonner chaque échéance de `due`, puis annonce en une fois les rappels manqués de chaque
+    /// profil.
+    async fn ring_all(
+        &self,
+        due: &[Alarm],
+        active: Option<&Arc<Session>>,
+        notifier: &Arc<dyn Notifier>,
+        now: Timestamp,
+    ) {
+        let open_for = |profile: &ProfileId| active.filter(|session| session.profile == *profile);
+        let mut missed: Vec<&ProfileId> = Vec::new();
+        for alarm in due {
+            match self
+                .ring(alarm, open_for(&alarm.profile), notifier, now)
+                .await
+            {
+                Ok(Some(AlarmState::Missed)) if !missed.contains(&&alarm.profile) => {
+                    missed.push(&alarm.profile);
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    tracing::warn!(%error, "sonnerie d'un rappel en échec");
+                    self.fail_alarm(alarm).await;
+                }
+            }
+        }
+        for profile in missed {
+            if let Err(error) = self
+                .notify_missed(profile, open_for(profile), notifier)
+                .await
+            {
+                tracing::warn!(%error, "rappels manqués non annoncés");
+            }
+        }
     }
 
     /// Note en échec une sonnerie restée « en cours » après une erreur : elle sera signalée comme
@@ -103,35 +136,39 @@ impl AppCore {
     }
 
     /// Fait sonner `alarm` : l'intention est notée avant d'appeler Windows, puis l'issue. L'appel
-    /// à Windows se fait sous le verrou des rappels : une recopie attend au plus son retour.
+    /// à Windows se fait sous le verrou des rappels : une recopie attend au plus son retour. Rend
+    /// l'issue, ou rien si le rappel ne devait plus sonner.
     async fn ring(
         &self,
         alarm: &Alarm,
         open: Option<&Arc<Session>>,
         notifier: &Arc<dyn Notifier>,
         now: Timestamp,
-    ) -> Result<(), SessionError> {
+    ) -> Result<Option<AlarmState>, SessionError> {
         if !self
             .move_alarm(alarm, AlarmState::Pending, AlarmState::Firing)
             .await?
         {
-            return Ok(());
+            return Ok(None);
         }
         let outcome = match self.notice_for(alarm, open, now).await? {
-            None => return self.drop_alarm(alarm).await,
+            None => {
+                self.drop_alarm(alarm).await?;
+                return Ok(None);
+            }
             Some(None) => AlarmState::Missed,
             Some(Some(notice)) => show(notifier, notice, NoticeTag::of(alarm)).await?,
         };
         match open {
             Some(session) => {
                 record_in_profile(session, alarm, outcome, self.clock.now()).await?;
-                self.drop_alarm(alarm).await
+                self.drop_alarm(alarm).await?;
             }
             None => {
                 self.move_alarm(alarm, AlarmState::Firing, outcome).await?;
-                Ok(())
             }
         }
+        Ok(Some(outcome))
     }
 
     /// Notification à montrer : `None` si le rappel ne doit plus sonner, `Some(None)` s'il est
@@ -181,7 +218,7 @@ impl AppCore {
 }
 
 /// Affiche `notice` hors du fil asynchrone, et rend l'issue à noter.
-async fn show(
+pub(crate) async fn show(
     notifier: &Arc<dyn Notifier>,
     notice: Notice,
     tag: NoticeTag,

@@ -92,9 +92,9 @@ pub struct Reminder {
     pub state: ReminderState,
 }
 
-const REMINDER_COLUMNS: &str = "id, text, due_at_ms, state";
+pub(super) const REMINDER_COLUMNS: &str = "id, text, due_at_ms, state";
 
-fn reminder_from_row(row: &Row<'_>) -> Result<Reminder, StorageError> {
+pub(super) fn reminder_from_row(row: &Row<'_>) -> Result<Reminder, StorageError> {
     let state: String = row.get(3)?;
     Ok(Reminder {
         id: ReminderId(row.get(0)?),

@@ -1,23 +1,17 @@
 import { useState } from "react";
 
 import { Banner } from "../../components/Banner";
-import { LOCALE, TIME_ZONE } from "../../i18n/locale";
+import { formatDateTime } from "../../i18n/formatDateTime";
 import { t } from "../../i18n/translate";
 import type { PinReset, ProfileSummary } from "../../types/Ipc.types";
-
-const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: TIME_ZONE,
-});
 
 /** Phrase d'une réinitialisation, avec le nom du profil qui l'a faite et sa date. */
 export function pinResetText(reset: PinReset, profiles: readonly ProfileSummary[]): string {
   const author = profiles.find((profile) => profile.id === reset.resetBy);
   const name = author?.displayName ?? t("main.pinReset.unknownProfile");
-  const at = new Date(reset.at);
-  if (Number.isNaN(at.getTime())) return t("main.pinReset.noticeNoDate", { name });
-  return t("main.pinReset.notice", { name, date: DATE_FORMAT.format(at) });
+  const date = formatDateTime(reset.at);
+  if (date === null) return t("main.pinReset.noticeNoDate", { name });
+  return t("main.pinReset.notice", { name, date });
 }
 
 interface PinResetNoticeProps {

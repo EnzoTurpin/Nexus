@@ -25,14 +25,24 @@ pub(crate) const fn settled_reminder_state(alarm: AlarmState) -> ReminderState {
 }
 
 /// Note dans la base du profil l'issue `alarm` du rappel `id` : son état, puis l'audit. Un
-/// rappel annulé ou disparu entre-temps garde son état, mais la sonnerie est consignée.
+/// rappel annulé ou disparu entre-temps garde son état, mais la sonnerie est consignée. Le rappel
+/// du profil ouvert est marqué sonné avant l'appel à Windows : si l'appel a été interrompu ou
+/// refusé, il redevient manqué.
 pub(crate) fn settle_reminder(
     store: &mut ProfileStore,
     id: ReminderId,
     alarm: AlarmState,
     at: Timestamp,
 ) -> Result<(), SessionError> {
-    match store.set_reminder_state(id, settled_reminder_state(alarm), at) {
+    let settled = match store.set_reminder_state(id, settled_reminder_state(alarm), at) {
+        Err(StorageError::ReminderChanged)
+            if matches!(alarm, AlarmState::Firing | AlarmState::Failed) =>
+        {
+            store.mark_reminder_unnotified(id, at)
+        }
+        other => other,
+    };
+    match settled {
         Ok(()) => {}
         Err(StorageError::ReminderChanged | StorageError::ReminderNotFound) => {
             tracing::debug!("sonnerie d'un rappel qui n'était plus en attente");

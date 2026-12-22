@@ -12,6 +12,7 @@ mod core;
 mod error;
 mod history;
 pub mod ipc;
+mod missed;
 mod notice;
 mod profiles;
 mod reminder_audit;
@@ -26,6 +27,8 @@ mod api_key_tests;
 mod autostart_tests;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod missed_tests;
 #[cfg(test)]
 mod profiles_tests;
 #[cfg(test)]
@@ -42,6 +45,7 @@ pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};
 pub use error::SessionError;
 pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
+pub use missed::MISSED_LIMIT;
 pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
 pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
 pub use turn::MAX_MESSAGE_CHARS;

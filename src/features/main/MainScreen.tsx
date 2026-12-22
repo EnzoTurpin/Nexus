@@ -8,6 +8,7 @@ import { lockProfile } from "../../services/profileService";
 import type { ActiveProfile } from "../../types/Ipc.types";
 import { ConversationView } from "../conversation/ConversationView";
 import { ProfileSettingsView } from "../profileSettings/ProfileSettingsView";
+import { MissedRemindersNotice } from "./MissedRemindersNotice";
 import { PinResetNotice } from "./PinResetNotice";
 import "./main.css";
 
@@ -55,6 +56,7 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
       </header>
       <FormError error={action.error} />
       <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
+      <MissedRemindersNotice profileId={profile.id} />
       <div hidden={view !== "chat"}>
         <ConversationView />
       </div>

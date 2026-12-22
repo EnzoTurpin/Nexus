@@ -31,6 +31,21 @@ export interface HistoryEntry {
   readonly truncated: boolean;
 }
 
+/** Rappel manqué, pas encore vu. */
+export interface MissedReminder {
+  readonly id: number;
+  readonly text: string;
+  /** Instant prévu, RFC 3339, en UTC. */
+  readonly dueAt: string;
+}
+
+export interface MissedReminders {
+  /** Nombre total, qui peut dépasser celui des rappels reçus. */
+  readonly total: number;
+  /** Du plus récent au plus ancien. */
+  readonly reminders: readonly MissedReminder[];
+}
+
 export interface PinReset {
   readonly resetBy: string;
   /** Instant RFC 3339, en UTC. */

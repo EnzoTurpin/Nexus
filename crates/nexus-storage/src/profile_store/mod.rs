@@ -12,6 +12,7 @@ mod memory;
 mod memory_guarded;
 mod memory_search;
 mod messages;
+mod missed_reminders;
 mod notes;
 mod notes_search;
 mod reminders;
@@ -45,6 +46,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v2.sql"),
     include_str!("../schema/profile_v3.sql"),
     include_str!("../schema/profile_v4.sql"),
+    include_str!("../schema/profile_v5.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -244,7 +246,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 4);
+        assert_eq!(version, 5);
     }
 
     #[test]

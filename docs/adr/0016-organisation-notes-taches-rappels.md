@@ -71,18 +71,26 @@ que sa base ne s'ouvre qu'avec la preuve de son déverrouillage ([ADR-0013](0013
   l'effacement vise l'identifiant de PowerShell et touche aussi ses autres notifications. La notification rappelle l'heure
   prévue (« Programmé pour le … »). Un ordonnanceur
   du cœur Rust se réveille à la prochaine échéance, et au moins chaque minute pour suivre un saut
-  d'horloge ou une sortie de veille. Une échéance dépassée de plus de cinq minutes est manquée,
-  sans notification ; les rappels manqués seront signalés ensemble avec 6d (D7).
+  d'horloge ou une sortie de veille. Une échéance dépassée de plus de cinq minutes est manquée :
+  elle n'a pas sa propre notification, mais une annonce groupée par profil (« 3 rappels manqués
+  pour <nom> »), sans aucun texte même si le profil est ouvert. Le nombre
+  couvre tous les rappels non vus du profil ouvert ; pour un profil verrouillé, ceux manqués
+  depuis sa dernière ouverture. Une annonce remplace la précédente ; elle n'est pas refaite au lancement suivant, la bannière (D7) prend le relais.
 - **D6. Audit des notifications**, qui précise l'amendement du 2026-12-18 de l'ADR-0009 : l'index
   note l'intention avant d'appeler Windows, puis l'issue ; l'entrée d'audit du profil est écrite
   tout de suite s'il est ouvert, sinon à son ouverture, avant de recopier l'index : un rappel
   ne sonne jamais deux fois. Pour le profil ouvert, le rappel est marqué sonné avant d'appeler
   Windows : une annulation simultanée apprend qu'il a déjà sonné. Une sonnerie restée « en
-  cours » (application arrêtée pendant l'appel) compte comme manquée. L'entrée d'audit porte
+  cours » (application arrêtée pendant l'appel) compte comme manquée, et est annoncée au lancement suivant. L'entrée d'audit porte
   l'identifiant du rappel. L'index commun reste modifiable par quiconque ouvre le fichier : ce
   qu'il rapporte d'un profil verrouillé n'est pas une preuve.
 - **D7. Interface.** Aucun nouvel événement global ([ADR-0014](0014-session-et-contrat-ipc.md)) :
-  l'interface demande les rappels manqués par une commande, à l'ouverture du profil.
+  l'interface demande les rappels manqués par une commande, à l'ouverture du profil et quand la
+  fenêtre reprend le focus. Une bannière montre le texte et l'heure des 20 plus récents, avec le
+  total, y compris ceux dont Windows a refusé la notification. « J'ai vu » est noté dans la base
+  du profil (v5) pour les seuls rappels montrés : les suivants apparaissent ensuite. Limite : un
+  rappel manqué pendant que la fenêtre garde le focus n'apparaît qu'au prochain retour sur elle ;
+  l'annonce de Windows le signale entre-temps.
 - **D8. Dépendances.** La crate `windows` (notifications WinRT, que le plugin de Tauri ne sait
   pas effacer par groupe) et la crate `auto-launch` (démarrage avec Windows), appelées seulement
   depuis Rust : aucune permission n'est ouverte à la fenêtre. `tauri-plugin-autostart` est

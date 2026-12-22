@@ -11,10 +11,20 @@ use crate::test_support::{Harness, now, unlocked_harness};
 
 /// Notificateur de test : garde les notifications et les effacements, ou refuse tout.
 #[derive(Default)]
-struct Recorder {
+pub(crate) struct Recorder {
     shown: Mutex<Vec<Notice>>,
     cleared: Mutex<Vec<ProfileId>>,
     refuse: bool,
+}
+
+impl Recorder {
+    /// Notificateur dont Windows refuse chaque notification.
+    pub(crate) fn refusing() -> Self {
+        Self {
+            refuse: true,
+            ..Self::default()
+        }
+    }
 }
 
 impl Notifier for Recorder {
@@ -47,7 +57,7 @@ fn melvyn() -> ProfileId {
 }
 
 /// Rappel « appeler Maman » échu depuis `ago`, recopié dans l'index.
-async fn due_since(harness: &Harness, ago: SignedDuration) -> ReminderId {
+pub(crate) async fn due_since(harness: &Harness, ago: SignedDuration) -> ReminderId {
     let session = harness.core.active().await.expect("session ouverte");
     let draft = ReminderDraft {
         text: "appeler Maman".to_owned(),
@@ -63,12 +73,12 @@ async fn due_since(harness: &Harness, ago: SignedDuration) -> ReminderId {
     id
 }
 
-async fn tick(harness: &Harness, recorder: &Arc<Recorder>) {
+pub(crate) async fn tick(harness: &Harness, recorder: &Arc<Recorder>) {
     let notifier: Arc<dyn Notifier> = Arc::clone(recorder) as Arc<dyn Notifier>;
     harness.core.tick(&notifier).await.expect("réveil fait");
 }
 
-fn shown(recorder: &Recorder) -> Vec<Notice> {
+pub(crate) fn shown(recorder: &Recorder) -> Vec<Notice> {
     recorder.shown.lock().expect("verrou libre").clone()
 }
 
@@ -243,7 +253,7 @@ async fn should_not_ring_twice_when_ticked_again() {
 }
 
 #[tokio::test]
-async fn should_miss_reminder_without_notification_when_more_than_five_minutes_late() {
+async fn should_mark_reminder_missed_when_more_than_five_minutes_late() {
     // Arrange
     let harness = unlocked_harness().await;
     let id = due_since(&harness, SignedDuration::from_mins(6)).await;
@@ -253,10 +263,7 @@ async fn should_miss_reminder_without_notification_when_more_than_five_minutes_l
     tick(&harness, &recorder).await;
 
     // Assert
-    assert_eq!(
-        (shown(&recorder), reminder_state(&harness, id).await),
-        (vec![], ReminderState::Missed)
-    );
+    assert_eq!(reminder_state(&harness, id).await, ReminderState::Missed);
 }
 
 #[tokio::test]
