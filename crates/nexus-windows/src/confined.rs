@@ -316,25 +316,44 @@ mod tests {
         assert!(matches!(finished, Err(ConfinedError::System(_))));
     }
 
+    /// Programme lancé par `asks_400_mb`, et non un test : il attend ses données, demande 400 Mo et
+    /// dit s'il les a eus.
     #[test]
-    fn should_deny_memory_when_program_asks_too_much() {
-        // Arrange
-        let script = "$ErrorActionPreference = 'Stop'; $line = [Console]::In.ReadLine(); \
-                      [Console]::Out.Write($line); $a = New-Object byte[] 400MB; \
-                      [Console]::Out.Write('obtenu')";
-        let args = ["-NoProfile", "-NonInteractive", "-Command", script];
+    #[ignore = "programme lancé par les tests de la limite de mémoire"]
+    fn memory_probe() {
+        let mut line = String::new();
+        io::stdin().read_line(&mut line).expect("données reçues");
+        let is_given = Vec::<u8>::new().try_reserve_exact(400 << 20).is_ok();
+        writeln!(io::stdout(), "mémoire accordée : {is_given}").expect("réponse écrite");
+    }
 
+    /// Réponse de [`memory_probe`], lancé avec `memory_bytes`.
+    fn asks_400_mb(memory_bytes: usize) -> String {
+        let limits = Limits {
+            memory_bytes,
+            ..LIMITS
+        };
+        let program = std::env::current_exe().expect("programme de test");
+        let args = ["--exact", "confined::tests::memory_probe", "--ignored"].map(OsStr::new);
+        let finished = run_confined(&program, &args, b"a\n".to_vec(), limits, || false);
+        String::from_utf8(finished.expect("programme fini").output).expect("texte")
+    }
+
+    #[test]
+    fn should_deny_memory_when_program_asks_more_than_limit() {
         // Act
-        let finished = run(
-            r"WindowsPowerShell\v1.0\powershell.exe",
-            &args,
-            b"lancement\r\n",
-            LIMITS,
-            false,
-        );
+        let answer = asks_400_mb(256 << 20);
 
         // Assert
-        let output = finished.map(|finished| finished.output);
-        assert_eq!(output.ok().as_deref(), Some(b"lancement".as_slice()));
+        assert!(answer.contains("mémoire accordée : false"));
+    }
+
+    #[test]
+    fn should_give_memory_when_program_stays_under_limit() {
+        // Act
+        let answer = asks_400_mb(1024 << 20);
+
+        // Assert
+        assert!(answer.contains("mémoire accordée : true"));
     }
 }
