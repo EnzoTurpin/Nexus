@@ -37,6 +37,33 @@ fn has_repeated_selector(text: &str) -> bool {
         .any(|(first, second)| is_variation_selector(first) && is_variation_selector(second))
 }
 
+/// Texte comparé sans tenir compte de la casse, des accents ni de la forme de
+/// l'apostrophe : « Outil Capture d’écran » se retrouve en tapant « capture d'ecran ».
+#[must_use]
+pub fn folded(text: &str) -> String {
+    text.trim()
+        .to_lowercase()
+        .chars()
+        // Un nom venu d'un Mac porte ses accents à part, après la lettre.
+        .filter(|character| !('\u{300}'..='\u{36F}').contains(character))
+        .map(fold)
+        .collect()
+}
+
+const fn fold(character: char) -> char {
+    match character {
+        'à' | 'â' | 'ä' | 'á' | 'ã' => 'a',
+        'ç' => 'c',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'î' | 'ï' | 'í' => 'i',
+        'ô' | 'ö' | 'ó' | 'õ' => 'o',
+        'ù' | 'û' | 'ü' | 'ú' => 'u',
+        'ñ' => 'n',
+        '\u{2019}' => '\'',
+        other => other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

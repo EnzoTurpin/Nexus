@@ -30,6 +30,9 @@ const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
   cancel_reminder: "conversation.activity.cancelReminder",
   search_applications: "conversation.activity.searchApplications",
   open_application: "conversation.activity.openApplication",
+  list_folder: "conversation.activity.listFolder",
+  search_files: "conversation.activity.searchFiles",
+  read_file: "conversation.activity.readFile",
 };
 
 /** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */

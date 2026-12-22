@@ -17,7 +17,7 @@ use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
-use crate::tools::{PreparedCall, ToolContext, ToolError};
+use crate::tools::{PreparedCall, Tool, ToolContext, ToolError};
 
 const UNKNOWN_TOOL: &str = "Cet outil n'existe pas. Utilise seulement les outils proposés.";
 
@@ -50,6 +50,16 @@ fn denied_message(capability: Capability) -> String {
     )
 }
 
+/// Suites d'une exécution réussie de `tool` : prudence après un contenu extérieur, rappels à relire.
+fn follow_execution(tool: &dyn Tool, state: &mut TurnState, events: &UnboundedSender<TurnEvent>) {
+    if tool.reads_outside_content() {
+        state.record_outside_content();
+    }
+    if tool.touches_alarms() {
+        emit(events, TurnEvent::AlarmsChanged);
+    }
+}
+
 impl Agent {
     /// Décide, confirme si besoin, exécute et consigne l'appel `call`.
     pub(super) async fn answer_call(
@@ -64,7 +74,7 @@ impl Agent {
             tracing::warn!("appel d'un outil inconnu");
             return Ok(CallAnswer::Answered(call.error_result(UNKNOWN_TOOL)));
         };
-        let audit = CallAudit::for_tool(tool, &self.settings());
+        let audit = CallAudit::for_tool(tool, &state.guarded(self.settings()));
         if audit.decision == Decision::Deny {
             let message = denied_message(audit.capability);
             return self.not_run(&audit, None, call, &message).await;
@@ -95,14 +105,12 @@ impl Agent {
             return self.cancelled_call(&audit, user_response, call).await;
         }
         emit(events, TurnEvent::ToolCall(audit.tool));
-        let touches_alarms = tool.touches_alarms();
-        let tool_name = audit.tool;
-        let executed_before = state.executed(tool_name);
+        let executed_before = state.executed(tool.name());
         let answer = self
             .execute_call(audit, user_response, call, prepared, state, cancel)
             .await?;
-        if touches_alarms && state.executed(tool_name) > executed_before {
-            emit(events, TurnEvent::AlarmsChanged);
+        if state.executed(tool.name()) > executed_before {
+            follow_execution(tool, state, events);
         }
         Ok(answer)
     }
@@ -201,6 +209,11 @@ impl Agent {
         let gathered = self.gather(call_audit, call, prepared.as_mut(), cancel);
         if let ControlFlow::Break(answer) = gathered.await? {
             return Ok(answer);
+        }
+        // Lire a pu durer : une capacité retirée entre-temps l'emporte.
+        if self.capability_withdrawn(&audit) {
+            let message = denied_message(audit.capability);
+            return self.not_run(&audit, user_response, call, &message).await;
         }
         let effect = self.act_outside(call_audit, call, prepared.as_ref(), state, cancel);
         let acted = match effect.await? {

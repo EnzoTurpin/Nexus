@@ -19,4 +19,7 @@ export const tools = {
   "tools.reminders.cancel": "Annuler un rappel",
   "tools.apps.search": "Chercher une application",
   "tools.apps.open": "Ouvrir une application",
+  "tools.files.list": "Lire la liste d'un dossier",
+  "tools.files.search": "Chercher un fichier",
+  "tools.files.read": "Lire un fichier",
 } as const;

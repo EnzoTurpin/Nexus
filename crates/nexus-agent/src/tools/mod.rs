@@ -20,15 +20,18 @@ use crate::error::AgentError;
 use crate::store::SharedStore;
 
 mod apps;
+mod files;
 mod memory;
 mod notes;
 pub(crate) mod registry;
 mod reminders;
 mod tasks;
-mod text;
+pub(crate) mod text;
 
 #[cfg(test)]
 pub(crate) use apps::tests as test_launcher;
+#[cfg(test)]
+pub(crate) use files::tests as test_files;
 
 /// Futur renvoyé par un outil : mis en boîte pour que le trait reste utilisable en `dyn`.
 pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -55,6 +58,9 @@ pub(crate) enum ToolError {
     /// Le profil interdit l'application visée dans ses réglages.
     #[error("application bloquée par le profil")]
     Blocked,
+    /// NEXUS ne traite pas cet élément ; la raison est renvoyée à Claude.
+    #[error("demande refusée : {0}")]
+    Refused(&'static str),
     /// L'utilisateur a refusé l'autorisation que le système lui demandait.
     #[error("autorisation du système refusée")]
     Declined,
@@ -77,6 +83,7 @@ impl ToolError {
                  chercher une autre façon de l'ouvrir."
                     .to_owned()
             }
+            Self::Refused(reason) => (*reason).to_owned(),
             Self::Declined => {
                 "L'utilisateur a refusé l'autorisation demandée par Windows ; ne relance pas \
                  l'action sans nouvelle demande."
@@ -102,6 +109,11 @@ pub(crate) trait Tool: Send + Sync {
     /// Nombre maximal d'exécutions réussies dans un tour, s'il y en a un.
     fn per_turn_limit(&self) -> Option<usize> {
         None
+    }
+    /// Vrai si le résultat contient un texte écrit par n'importe qui : le reste du tour demande
+    /// alors un accord avant toute action, même en mode Libre (ADR-0018, D6).
+    fn reads_outside_content(&self) -> bool {
+        false
     }
     /// Vrai si une exécution réussie change les rappels en attente : la session recopie alors
     /// l'index commun sans attendre la fin du tour.

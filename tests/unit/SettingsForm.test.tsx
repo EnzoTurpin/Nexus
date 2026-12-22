@@ -58,8 +58,23 @@ describe("SettingsForm", () => {
     await screen.findByRole("button", SAVE);
 
     // Assert
-    expect(field("Fichiers (bientôt)").disabled).toBe(true);
+    expect(field("Recherche sur le web (bientôt)").disabled).toBe(true);
     expect(field("Retenir des souvenirs").disabled).toBe(false);
+  });
+
+  it("should offer files unchecked and say where they go when their tools exist", async () => {
+    // Arrange
+    const opened = openSettings();
+    render(<App />);
+
+    // Act
+    await showSettings(opened.user);
+    await screen.findByRole("button", SAVE);
+
+    // Assert
+    const files = field("Lire des fichiers");
+    expect([files.disabled, files.checked]).toEqual([false, false]);
+    expect(screen.getByText(/envoyés à Anthropic/).id).toBe(files.getAttribute("aria-describedby"));
   });
 
   it("should offer notes, tasks and reminders when their tools exist", async () => {

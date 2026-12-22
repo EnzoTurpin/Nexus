@@ -8,6 +8,7 @@ import type { Autonomy, Capability } from "../../types/Ipc.types";
 export const AVAILABLE_CAPABILITIES: readonly Capability[] = [
   "memory",
   "organization",
+  "files",
   "applications",
 ];
 
@@ -79,6 +80,7 @@ function capabilityLabel(capability: Capability): string {
 
 /** Capacités consenties ; une capacité sans outil garde sa valeur et ne se coche pas encore. */
 export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetProps) {
+  const filesHintId = useId();
   const toggle = (capability: Capability, checked: boolean) => {
     const others = value.filter((known) => known !== capability);
     onChange(checked ? [...others, capability] : others);
@@ -93,6 +95,7 @@ export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetPr
             type="checkbox"
             checked={value.includes(capability)}
             disabled={!AVAILABLE_CAPABILITIES.includes(capability)}
+            aria-describedby={capability === "files" ? filesHintId : undefined}
             onChange={(event) => {
               toggle(capability, event.target.checked);
             }}
@@ -100,6 +103,9 @@ export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetPr
           {capabilityLabel(capability)}
         </label>
       ))}
+      <p id={filesHintId} className="field__hint">
+        {t("profileSettings.capabilities.filesHint")}
+      </p>
     </fieldset>
   );
 }

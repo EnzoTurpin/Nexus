@@ -19,7 +19,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use nexus_core::SystemClock;
-use nexus_session::{AppCore, KeyVault, app_launcher};
+use nexus_session::{AppCore, Computer, KeyVault, app_launcher, file_library};
 use tauri::{App, Manager as _, RunEvent};
 
 /// Démarre NEXUS et rend la main quand l'application se termine.
@@ -89,9 +89,13 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let guard = logging::init(app.handle())?;
     app.manage(guard);
     let catalog: apps::SharedCatalog = Arc::new(apps::WindowsApps);
-    app.manage(open_core(app, Arc::clone(&catalog))?);
-    app.manage(catalog);
     let folders: folders::SharedFolders = Arc::new(folders::WindowsFolders(app.handle().clone()));
+    let computer = Computer {
+        apps: app_launcher(Arc::clone(&catalog)),
+        files: file_library(Arc::clone(&folders)),
+    };
+    app.manage(open_core(app, computer)?);
+    app.manage(catalog);
     app.manage(folders);
     notifier::start(app.handle());
     autostart::install(app.handle());
@@ -107,10 +111,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
 /// Ouvre l'état de l'application : registre des profils dans le dossier de données, clé d'API
 /// dans le Gestionnaire d'identifiants.
-fn open_core(
-    app: &App,
-    catalog: apps::SharedCatalog,
-) -> Result<AppCore, Box<dyn std::error::Error>> {
+fn open_core(app: &App, computer: Computer) -> Result<AppCore, Box<dyn std::error::Error>> {
     let data_dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data_dir)?;
     let vault = KeyVault::windows()?;
@@ -118,7 +119,7 @@ fn open_core(
         &data_dir,
         vault,
         Arc::new(SystemClock),
-        AppCore::real_agents(app_launcher(catalog)),
+        AppCore::real_agents(computer),
     )?;
     Ok(core)
 }

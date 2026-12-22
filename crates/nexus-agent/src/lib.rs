@@ -18,6 +18,7 @@ pub mod confirmation;
 mod date_message;
 mod error;
 mod events;
+mod files;
 mod history;
 mod model;
 mod pricing;
@@ -34,10 +35,14 @@ pub use agent::Agent;
 pub use applications::{AppLauncher, LaunchError, NoApplications, OpenableApp};
 pub use error::AgentError;
 pub use events::{RestartReason, TurnEvent, TurnOutcome};
+pub use files::{
+    Computer, FileEntry, FileError, FileLibrary, FilePlace, FolderContent, FoundFiles, FoundPlace,
+};
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;
 pub use tokio_util::sync::CancellationToken;
 pub use tools::registry::tooled_capabilities;
+pub use tools::text::folded;
 
 /// Faux serveur de l'API et réponse type, pour les tests des crates qui pilotent l'agent.
 #[cfg(feature = "test-util")]

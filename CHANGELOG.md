@@ -32,9 +32,13 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Les nouveaux profils reçoivent la capacité « Notes, tâches et rappels » avec la mémoire ; un profil
   existant la coche dans ses réglages.
 - Dossiers autorisés : chaque profil choisit dans ses réglages, avec la fenêtre de Windows et PIN
-  redemandé, les dossiers où NEXUS pourra lire et ranger des fichiers. Aucun au départ ; NEXUS ne
-  s'en sert pas encore. La base du profil passe en version 8. Nouvelle dépendance :
+  redemandé, les dossiers où NEXUS peut lire des fichiers. Aucun au départ. La base du profil passe en version 8. Nouvelle dépendance :
   `tauri-plugin-dialog`, appelée seulement depuis Rust.
+- Lire des fichiers : NEXUS liste un dossier autorisé, cherche un fichier par son nom et lit les
+  fichiers texte, sans rien modifier. Un fichier dont le nom annonce des mots de passe ou des clés n'est
+  jamais ouvert.
+  La capacité est décochée au départ : le contenu lu est envoyé à Anthropic. Après une lecture, toute
+  action du même message demande un accord, même en mode Libre.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 
 ### Changed

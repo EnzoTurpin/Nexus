@@ -9,7 +9,6 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
-use crate::applications::AppLauncher;
 use crate::budget::check_budget;
 use crate::client::ModelClient;
 use crate::compaction::COMPACT_AT_INPUT_TOKENS;
@@ -17,6 +16,7 @@ use crate::configuration::current_configuration;
 use crate::confirmation::Confirmer;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
+use crate::files::Computer;
 use crate::settings::TurnSettings;
 use crate::store::SharedStore;
 use crate::tools::registry::ToolRegistry;
@@ -34,6 +34,8 @@ mod cancel_tests;
 mod compact;
 #[cfg(test)]
 mod compact_tests;
+#[cfg(test)]
+mod files_tests;
 mod outcome;
 mod outside_call;
 mod reconfigure;
@@ -75,8 +77,8 @@ impl Agent {
     /// `confirmer` d'autoriser les actions qui l'exigent. `settings` porte les réglages du profil :
     /// l'agent les relit avant chaque requête et chaque appel d'outil, si bien qu'un budget baissé
     /// ou une capacité retirée s'applique au milieu d'un tour. La session garde l'émetteur tant
-    /// que l'agent existe : sans lui, l'agent ne permet plus rien. `launcher` liste et ouvre les
-    /// applications du PC.
+    /// que l'agent existe : sans lui, l'agent ne permet plus rien. `computer` donne accès
+    /// aux applications et aux fichiers du PC.
     ///
     /// # Errors
     ///
@@ -87,13 +89,13 @@ impl Agent {
         clock: Arc<dyn Clock>,
         confirmer: Arc<dyn Confirmer>,
         settings: watch::Receiver<TurnSettings>,
-        launcher: &Arc<dyn AppLauncher>,
+        computer: &Computer,
     ) -> Result<Self, AgentError> {
         Ok(Self::with_client(
             ModelClient::new(api_key)?,
             store,
             clock,
-            ToolRegistry::standard(launcher)?,
+            ToolRegistry::standard(computer)?,
             confirmer,
             settings,
         ))
@@ -134,7 +136,7 @@ impl Agent {
         clock: Arc<dyn Clock>,
         confirmer: Arc<dyn Confirmer>,
         settings: watch::Receiver<TurnSettings>,
-        launcher: &Arc<dyn AppLauncher>,
+        computer: &Computer,
     ) -> Result<Self, AgentError> {
         let client = anthropic::Client::builder()
             .api_key("test-key")
@@ -147,7 +149,7 @@ impl Agent {
             ModelClient::from_client(client),
             store,
             clock,
-            ToolRegistry::standard(launcher)?,
+            ToolRegistry::standard(computer)?,
             confirmer,
             settings,
         ))
@@ -247,7 +249,6 @@ mod tests {
 
     use super::test_helpers::{send, sent_json, sent_messages, stored_roles};
     use super::*;
-    use crate::applications::NoApplications;
     use crate::confirmation::ConfirmationAnswer;
     use crate::test_support::{
         FakeConfirmer, mock_agent, now, reply, settings, settings_with_budget,
@@ -447,8 +448,7 @@ mod tests {
 
         // Act
         let (_settings, receiver) = tokio::sync::watch::channel(settings());
-        let launcher: Arc<dyn AppLauncher> = Arc::new(NoApplications);
-        let agent = Agent::new(&key, store, clock, confirmer, receiver, &launcher);
+        let agent = Agent::new(&key, store, clock, confirmer, receiver, &Computer::none());
 
         // Assert
         assert!(agent.is_ok());

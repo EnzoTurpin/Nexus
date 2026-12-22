@@ -81,7 +81,7 @@ pub(super) fn tool_agent(
     mock: &MockHttpClient,
     confirmer: Arc<dyn Confirmer>,
 ) -> (Agent, Arc<Mutex<ProfileStore>>) {
-    let tools = ToolRegistry::without_apps();
+    let tools = ToolRegistry::without_computer();
     agent_with_tools(mock_client(mock), tools, confirmer)
 }
 

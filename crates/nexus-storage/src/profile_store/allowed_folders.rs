@@ -86,6 +86,31 @@ impl ProfileStore {
             .execute("DELETE FROM allowed_folders WHERE id = ?1", params![id])?;
         Ok(())
     }
+
+    /// Retire tous les dossiers sans preuve de PIN, pour les tests de l'agent.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError`] si la base échoue.
+    #[cfg(any(test, feature = "test-util"))]
+    pub fn forbid_folders_for_tests(&mut self) -> Result<(), StorageError> {
+        self.connection.execute("DELETE FROM allowed_folders", [])?;
+        Ok(())
+    }
+
+    /// Autorise `path` sans preuve de PIN, pour les tests de l'agent.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError`] si la base échoue.
+    #[cfg(any(test, feature = "test-util"))]
+    pub fn allow_folder_for_tests(&mut self, path: &str) -> Result<(), StorageError> {
+        self.connection.execute(
+            "INSERT INTO allowed_folders (path, added_at_ms) VALUES (?1, 0)",
+            params![path],
+        )?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

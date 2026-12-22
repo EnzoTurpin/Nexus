@@ -54,7 +54,7 @@ impl Agent {
         let mut series = self.answer_in_order(kept, state, events, cancel).await;
         // Une seule lecture des réglages : tous les appels laissés de côté par un même arrêt
         // reçoivent la même décision.
-        let settings = self.settings();
+        let settings = state.guarded(self.settings());
         if let Some(stop) = &series.stop {
             let rest = kept.get(series.answers.results.len()..).unwrap_or_default();
             let skipped = self.unexecuted(rest, stop.skip(), &settings);
@@ -161,7 +161,7 @@ mod tests {
             "tool_use",
         );
         let calls: Vec<BetaToolUseBlock> = reply.tool_uses().cloned().collect();
-        let configuration = current_configuration(&ToolRegistry::without_apps());
+        let configuration = current_configuration(&ToolRegistry::without_computer());
         let conversation = {
             let mut store = store.lock().expect("verrou libre");
             let conversation = store

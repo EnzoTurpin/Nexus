@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use super::text::checked_text;
+use super::text::{checked_text, folded};
 use super::{Tool, ToolContext, ToolError, agent_error, parse};
 use crate::applications::{AppLauncher, LaunchError, OpenableApp};
 use crate::error::AgentError;
@@ -86,26 +86,6 @@ fn listed(apps: Vec<OpenableApp>) -> Vec<ListedApp> {
             ListedApp { app, label }
         })
         .collect()
-}
-
-/// Texte comparé sans tenir compte de la casse, des accents français ni de la forme de
-/// l'apostrophe : « Outil Capture d’écran » se retrouve en tapant « capture d'ecran ».
-fn folded(text: &str) -> String {
-    text.trim().to_lowercase().chars().map(fold).collect()
-}
-
-const fn fold(character: char) -> char {
-    match character {
-        'à' | 'â' | 'ä' | 'á' | 'ã' => 'a',
-        'ç' => 'c',
-        'é' | 'è' | 'ê' | 'ë' => 'e',
-        'î' | 'ï' | 'í' => 'i',
-        'ô' | 'ö' | 'ó' | 'õ' => 'o',
-        'ù' | 'û' | 'ü' | 'ú' => 'u',
-        'ñ' => 'n',
-        '\u{2019}' => '\'',
-        other => other,
-    }
 }
 
 #[cfg(test)]
