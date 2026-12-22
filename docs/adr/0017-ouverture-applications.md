@@ -1,7 +1,7 @@
 # ADR-0017 : Ouverture d'applications
 
 **Date** : 2026-12-22  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
