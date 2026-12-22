@@ -5,9 +5,7 @@ use std::ops::ControlFlow;
 
 use windows::Win32::Foundation::{ERROR_CANCELLED, ERROR_NOT_FOUND, PROPERTYKEY};
 use windows::Win32::Storage::EnhancedStorage::{PKEY_Link_Arguments, PKEY_Link_TargetParsingPath};
-use windows::Win32::System::Com::{
-    COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree, CoUninitialize,
-};
+use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::PropertiesSystem::PSGetPropertyKeyFromName;
 use windows::Win32::UI::Shell::{
     BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, IShellItem2, KF_FLAG_DEFAULT,
@@ -17,6 +15,8 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{HRESULT, Interface as _, PWSTR, w};
+
+use crate::com::{Interrupted, on_com_thread};
 
 /// Application listée par Windows. Ce qui est installé est personnel : pas de `Debug`.
 #[derive(Clone, PartialEq, Eq)]
@@ -62,6 +62,12 @@ impl From<windows::core::Error> for AppsError {
             return Self::Declined;
         }
         Self::Windows(error.code())
+    }
+}
+
+impl From<Interrupted> for AppsError {
+    fn from(Interrupted: Interrupted) -> Self {
+        Self::Interrupted
     }
 }
 
@@ -113,19 +119,6 @@ pub fn open_app(
     })
 }
 
-/// Exécute `work` sur un fil dédié : COM y est réglé à notre convenance, sans toucher au fil de
-/// l'appelant.
-fn on_com_thread<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, AppsError> + Send + 'static,
-) -> Result<T, AppsError> {
-    std::thread::spawn(move || {
-        let _com = Com::start()?;
-        work()
-    })
-    .join()
-    .map_err(|_| AppsError::Interrupted)?
-}
-
 /// Lance l'élément du menu Démarrer `item`, désigné par son identifiant interne : aucun texte
 /// n'est interprété comme une commande.
 fn launch(item: &IShellItem) -> Result<(), AppsError> {
@@ -145,26 +138,6 @@ fn launch(item: &IShellItem) -> Result<(), AppsError> {
     // SAFETY: `id_list` vient de l'allocateur COM et n'est plus utilisée ensuite.
     unsafe { CoTaskMemFree(Some(id_list.cast_const().cast())) };
     Ok(launched?)
-}
-
-/// COM ouvert sur le fil courant, refermé à la fin.
-struct Com;
-
-impl Com {
-    fn start() -> windows::core::Result<Self> {
-        // SAFETY: appel sans pointeur ; `Drop` l'équilibre sur le même fil, seulement après un
-        // succès.
-        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok()?;
-        Ok(Self)
-    }
-}
-
-impl Drop for Com {
-    fn drop(&mut self) {
-        // SAFETY: équilibre le `CoInitializeEx` réussi de `start`, sur le même fil ; les objets COM
-        // du fil sont déjà libérés.
-        unsafe { CoUninitialize() };
-    }
 }
 
 /// Donne chaque application lisible et son élément à `visit`, jusqu'à ce qu'elle dise d'arrêter.
