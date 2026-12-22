@@ -18,15 +18,20 @@ auto-launch = "=0.6.1"
 anthropic = { version = "=0.2.0", default-features = false, features = ["rustls"] }
 argon2 = "=0.6.0"
 futures-util = { version = "0.3.34", default-features = false }
+# Lecture des PDF (ADR-0018, D10), entièrement en Rust.
+hayro-interpret = "=0.10.0"
 http = "1.6.0"
 jiff = "1.1.1"
 # Clé d'API dans le Gestionnaire d'identifiants Windows (ADR-0008).
 keyring-core = "1.1.0"
 nexus-agent = { path = "crates/nexus-agent" }
 nexus-core = { path = "crates/nexus-core" }
+nexus-documents = { path = "crates/nexus-documents" }
 nexus-session = { path = "crates/nexus-session" }
 nexus-storage = { path = "crates/nexus-storage" }
 nexus-windows = { path = "crates/nexus-windows" }
+# Contenu XML des documents Word.
+quick-xml = "=0.42.0"
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
 secrecy = "0.10.3"
 serde = { version = "1.0.230", features = ["derive"] }
@@ -50,6 +55,8 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 windows = { version = "0.62.2", features = ["Data_Xml_Dom", "UI_Notifications"] }
 windows-core = "0.62.2"
 windows-native-keyring-store = "1.1.0"
+# Enveloppe des documents Word : décompression en mémoire seulement, sans chiffrement ni extraction.
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [workspace.lints.rust]
 # deny et non forbid : nexus-windows l'autorise localement.

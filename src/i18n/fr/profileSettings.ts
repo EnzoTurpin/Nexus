@@ -57,7 +57,7 @@ export const profileSettings = {
   "profileSettings.apps.saved": "Blocages enregistrés.",
   "profileSettings.folders.title": "Dossiers autorisés",
   "profileSettings.folders.note":
-    "Si « Lire et ranger des fichiers » est coché plus haut, NEXUS peut lire les fichiers texte de ces dossiers et de leurs sous-dossiers, et y créer, renommer, déplacer, modifier ou mettre à la corbeille des éléments. Il voit le nom de tous les fichiers visibles, mais ne touche pas à ceux dont le nom annonce des mots de passe ou des clés.",
+    "Si « Lire et ranger des fichiers » est coché plus haut, NEXUS peut lire les fichiers texte, les PDF et les documents Word de ces dossiers et de leurs sous-dossiers, et y créer, renommer, déplacer, modifier ou mettre à la corbeille des éléments. Il voit le nom de tous les fichiers visibles, mais ne touche pas à ceux dont le nom annonce des mots de passe ou des clés.",
   "profileSettings.folders.loading": "Lecture des dossiers…",
   "profileSettings.folders.retry": "Relire les dossiers",
   "profileSettings.folders.empty": "Aucun dossier autorisé.",

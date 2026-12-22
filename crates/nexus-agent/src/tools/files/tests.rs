@@ -9,6 +9,8 @@ use crate::files::{
 };
 use tokio_util::sync::CancellationToken;
 
+type DuringRead = Box<dyn Fn(&CancellationToken) + Send + Sync>;
+
 /// Dossiers dont chaque fichier contient `text`, et dont chaque liste rend `entries`.
 pub(crate) struct FakeFiles {
     pub(crate) text: Result<String, FileError>,
@@ -16,8 +18,8 @@ pub(crate) struct FakeFiles {
     pub(crate) is_complete: bool,
     /// Nombre de fichiers trouvés par dossier.
     pub(crate) found: usize,
-    /// Ce qui arrive pendant une lecture.
-    pub(crate) during_read: Option<Box<dyn Fn() + Send + Sync>>,
+    /// Ce qui arrive pendant une lecture, avec ce qui peut l'annuler.
+    pub(crate) during_read: Option<DuringRead>,
     /// Ce qui arrive pendant un changement.
     pub(crate) during_apply: Option<Box<dyn Fn() + Send + Sync>>,
     /// Chemins réels rendus par les prochaines vérifications, le dernier d'abord.
@@ -78,9 +80,9 @@ impl FileLibrary for FakeFiles {
         }
     }
 
-    fn read(&self, _place: &FilePlace) -> Result<String, FileError> {
+    fn read(&self, _place: &FilePlace, cancel: &CancellationToken) -> Result<String, FileError> {
         if let Some(during) = &self.during_read {
-            during();
+            during(cancel);
         }
         self.text.clone()
     }

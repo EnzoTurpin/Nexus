@@ -1,6 +1,7 @@
 //! Tests des fichiers dans la boucle d'outils : accès, présentation, et prudence après une lecture.
 
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{Autonomy, Capability, Decision};
@@ -368,7 +369,7 @@ async fn should_say_search_is_partial_when_too_many_files_found() {
 /// Fichiers où `during` arrive pendant la lecture.
 fn interrupted_by(during: impl Fn() + Send + Sync + 'static) -> FakeFiles {
     FakeFiles {
-        during_read: Some(Box::new(during)),
+        during_read: Some(Box::new(move |_cancel| during())),
         ..FakeFiles::reading("privé")
     }
 }
@@ -417,4 +418,36 @@ async fn should_give_nothing_when_capability_removed_during_reading() {
     // Assert
     assert!(sent.is_ok());
     assert!(!sent_results(&mock, 1)[0].to_string().contains("privé"));
+}
+
+#[tokio::test]
+async fn should_stop_reading_when_turn_is_cancelled() {
+    // Arrange
+    let mock = server(&[read_call(1)]);
+    let turn = CancellationToken::new();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let stop = turn.clone();
+    let files = FakeFiles {
+        during_read: Some(Box::new(move |reading| {
+            stop.cancel();
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while !reading.is_cancelled() && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            sender.send(reading.is_cancelled()).expect("issue reçue");
+        })),
+        ..FakeFiles::reading("privé")
+    };
+    let (mut agent, store) = agent(&mock, files, &approving());
+    allow(&store, r"C:\Users\melvyn\Documents");
+    let (_settings, receiver_settings) = watch::channel(free());
+    agent.settings = receiver_settings;
+    let (events, _received) = unbounded_channel();
+
+    // Act
+    let sent = agent.send("Lis", &events, &turn).await;
+
+    // Assert
+    assert!(sent.is_ok());
+    assert_eq!(receiver.recv_timeout(Duration::from_secs(6)), Ok(true));
 }

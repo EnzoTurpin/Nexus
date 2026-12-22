@@ -43,6 +43,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   renomme, déplace, modifie un texte et met à la corbeille. Modifier et mettre à la corbeille
   demandent toujours une confirmation, avec le chemin complet. Rien n'est jamais écrasé ni supprimé
   pour de bon, et aucun programme ni script n'est créé.
+- Lire des PDF et des documents Word (`.docx`) : NEXUS en lit le texte, sans les images, jusqu'à 20 Mo.
+  Un document protégé par un mot de passe ou fait de pages scannées est signalé. La lecture se fait
+  dans un processus à part, limité en mémoire et en durée. Nouvelles dépendances : `hayro-interpret`,
+  `zip` et `quick-xml`.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 
 ### Changed

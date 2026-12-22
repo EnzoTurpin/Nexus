@@ -36,7 +36,7 @@ impl GuardedFiles {
             FileChange::Edit { place, old, new } => {
                 let checked = self.check_place(place, &protected)?;
                 readable::check_writable(&checked.ordinary)?;
-                let before = self.bytes(&checked)?;
+                let before = self.bytes(&checked, MAX_FILE_BYTES)?;
                 new_content(&before, old, new)?;
                 Ok(CheckedChange {
                     before: Some(before.into()),
@@ -187,7 +187,7 @@ impl GuardedFiles {
     ) -> Result<(), FileError> {
         let opened = self.disk.open_alone(path);
         let mut file = opened.map_err(|error| disk_error(&error))?;
-        let before = self.content(&file, path)?;
+        let before = self.content(&file, path, MAX_FILE_BYTES)?;
         if shown.before.as_deref() != Some(before.as_slice()) {
             return Err(FileError::Changed);
         }

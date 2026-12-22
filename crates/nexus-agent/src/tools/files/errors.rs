@@ -9,10 +9,9 @@ pub(super) fn file_error(error: FileError) -> ToolError {
     match error {
         FileError::NotFound => ToolError::NotFound,
         FileError::NotText => ToolError::Refused(
-            "NEXUS ne lit que les fichiers texte (txt, md, csv, code…) : ce fichier n'en est pas \
-             un. Les PDF et les documents Word ne sont pas encore pris en charge.",
+            "NEXUS ne lit que les fichiers texte (txt, md, csv, code…), les PDF et les documents \
+             Word récents (docx) : ce fichier n'en est pas un.",
         ),
-        FileError::TooLarge => ToolError::Refused("Ce fichier dépasse 5 Mo : NEXUS ne le lit pas."),
         FileError::Secret => ToolError::Refused(
             "D'après son nom, ce fichier peut contenir des mots de passe ou des clés : NEXUS n'y \
              touche jamais. Dis-le à l'utilisateur, sans chercher une autre façon de faire.",
@@ -63,6 +62,29 @@ const fn refusal(error: FileError) -> &'static str {
         FileError::Unverified => {
             "Ce dossier est trop grand ou en partie illisible : NEXUS n'a pas pu vérifier tout son \
              contenu, et n'a rien fait."
+        }
+        other => content_refusal(other),
+    }
+}
+
+/// Raison pour laquelle un contenu ne se lit pas.
+const fn content_refusal(error: FileError) -> &'static str {
+    match error {
+        FileError::TooLarge => {
+            "Ce fichier est trop gros : NEXUS lit un texte de 5 Mo au plus, un PDF ou un document \
+             Word de 20 Mo au plus, et 8 Mo de texte."
+        }
+        FileError::Protected => {
+            "Ce document est protégé par un mot de passe, ou c'est un ancien fichier Word renommé : \
+             NEXUS ne le lit pas. Ne demande jamais le mot de passe à l'utilisateur."
+        }
+        FileError::NoText => {
+            "Ce document ne contient pas de texte : ce sont sans doute des pages scannées ou des \
+             images, que NEXUS ne sait pas lire."
+        }
+        FileError::Unreadable => {
+            "Ce document est abîmé, ou trop complexe : sa lecture a été arrêtée. L'utilisateur peut \
+             essayer de l'ouvrir lui-même."
         }
         other => disk_refusal(other),
     }

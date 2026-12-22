@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use super::bench::{Fixture, RealDisk, TestDisk};
+use super::bench::{Fixture, RealDisk, TestDisk, TestReader};
 use super::*;
 
 fn found_names(found: &FoundFiles) -> Vec<String> {
@@ -131,8 +131,10 @@ fn should_refuse_file_when_system_protects_its_folder() {
     };
 
     // Act
-    let text = file_library(Arc::new(disk), Arc::new(TestDisk))
-        .read(&fixture.place(&["nexus", "profil.txt"]));
+    let text = file_library(Arc::new(disk), Arc::new(TestDisk), Arc::new(TestReader)).read(
+        &fixture.place(&["nexus", "profil.txt"]),
+        &CancellationToken::new(),
+    );
 
     // Assert
     assert_eq!(text, Err(FileError::NotFound));
@@ -287,8 +289,21 @@ fn should_describe_file_when_listing() {
     // Assert
     let entry = entries.map(|mut content| content.entries.remove(0));
     assert!(entry.is_ok_and(|entry| {
-        entry.size == 5 && entry.modified.is_some() && !entry.is_readable && !entry.is_folder
+        entry.size == 5 && entry.modified.is_some() && entry.is_readable && !entry.is_folder
     }));
+}
+
+#[test]
+fn should_mark_file_unreadable_when_listing_an_image() {
+    // Arrange
+    let fixture = Fixture::new();
+    fixture.write("Documents/photo.jpg", "12345");
+
+    // Act
+    let entries = Fixture::library().list(&fixture.place(&[]), &CancellationToken::new());
+
+    // Assert
+    assert!(entries.is_ok_and(|content| content.entries.iter().all(|entry| !entry.is_readable)));
 }
 
 #[test]
@@ -362,4 +377,75 @@ fn should_say_search_is_partial_when_folder_is_missing() {
 
     // Assert
     assert!(found.places.is_empty() && !found.is_complete);
+}
+
+#[test]
+fn should_give_document_to_its_reader_when_file_is_pdf_or_word() {
+    // Arrange
+    let fixture = Fixture::new();
+    fixture.write("Documents/facture.pdf", "87\u{200B} €\r\n");
+    fixture.write("Documents/lettre.DOCX", "Bonjour");
+
+    // Act
+    let texts = ["facture.pdf", "lettre.DOCX"].map(|name| fixture.read(&[name]));
+
+    // Assert
+    let expected = ["pdf : 87 €\n", "word : Bonjour"];
+    assert_eq!(texts, expected.map(|text| Ok(text.to_owned())));
+}
+
+#[test]
+fn should_read_document_when_larger_than_text_limit() {
+    // Arrange
+    let fixture = Fixture::new();
+    let size = usize::try_from(MAX_FILE_BYTES + 1).expect("taille");
+    fixture.write("Documents/scan.pdf", &"a".repeat(size));
+
+    // Act
+    let text = fixture.read(&["scan.pdf"]);
+
+    // Assert
+    assert!(text.is_ok());
+}
+
+#[test]
+fn should_refuse_document_when_larger_than_its_limit() {
+    // Arrange
+    let fixture = Fixture::new();
+    let size = usize::try_from(MAX_DOCUMENT_BYTES + 1).expect("taille");
+    fixture.write("Documents/enorme.pdf", &"a".repeat(size));
+
+    // Act
+    let text = fixture.read(&["enorme.pdf"]);
+
+    // Assert
+    assert_eq!(text, Err(FileError::TooLarge));
+}
+
+#[test]
+fn should_refuse_document_when_name_announces_passwords() {
+    // Arrange
+    let fixture = Fixture::new();
+    fixture.write("Documents/Mots de passe.pdf", "1234");
+
+    // Act
+    let text = fixture.read(&["Mots de passe.pdf"]);
+
+    // Assert
+    assert_eq!(text, Err(FileError::Secret));
+}
+
+#[test]
+fn should_stop_reading_document_when_cancelled() {
+    // Arrange
+    let fixture = Fixture::new();
+    fixture.write("Documents/facture.pdf", "87 €");
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+
+    // Act
+    let text = fixture.read_until(&["facture.pdf"], &cancel);
+
+    // Assert
+    assert_eq!(text, Err(FileError::Cancelled));
 }

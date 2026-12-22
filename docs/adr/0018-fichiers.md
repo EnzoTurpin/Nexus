@@ -61,6 +61,19 @@ peut faire perdre un document. Le contenu lu part vers l'API de Claude.
   est appelé depuis Rust seulement : aucune permission n'est accordée à la fenêtre de NEXUS. Il amène
   `rfd` et `tauri-plugin-fs`, dont aucune commande n'est ouverte non plus.
 - **D9. Livraisons.** 8a : dossiers autorisés ; 8b : lecture ; 8c : rangement ; 8d : PDF et Word.
+- **D10. PDF et Word.** NEXUS lit aussi le texte des `.pdf` et des `.docx`, 20 Mo au plus, sans jamais
+  les modifier ; images, macros et liens ne sont pas ouverts. Les règles de D3, D4 et D6 s'appliquent.
+  Un document peut être fabriqué pour exploiter son lecteur : NEXUS se relance donc lui-même dans un
+  processus à part, qui reçoit le document déjà lu et rend son texte. Windows borne ce processus
+  (512 Mo de mémoire, 10 secondes, aucun autre programme lancé) et l'arrête avec NEXUS ou à l'arrêt
+  d'urgence ; il ne reçoit ni chemin ni clé. S'il plante, NEXUS dit que le document est illisible. Un
+  document protégé par un mot de passe, ou sans texte (pages scannées), est annoncé comme tel.
+- **D11. Bibliothèques.** `hayro-interpret` pour les PDF, `zip` et `quick-xml` pour Word, toutes en
+  Rust, avec quelques parties `unsafe` dans leurs propres dépendances. Sur environ 16 000 PDF abîmés au hasard et 5 PDF piégés, `hayro` n'a pas planté ;
+  `pdf-extract` a planté 268 fois sur 18 000, et un PDF piégé arrêtait le programme. `mupdf` est écarté
+  pour sa licence, `pdfium-render` parce qu'il faut livrer un moteur en C++, `pdf_oxide` pour ses
+  190 dépendances. `zip` est pris sans chiffrement, et rien n'est extrait sur le disque : la plupart de
+  ses failles de 2026 venaient de là.
 
 ## Conséquences
 
@@ -88,4 +101,15 @@ peut faire perdre un document. Le contenu lu part vers l'API de Claude.
 - Le nom des fichiers de secrets reste visible dans les listes et les recherches.
 - Le filtre des secrets est une liste de noms connus : un secret dans un fichier ordinaire d'un
   dossier autorisé peut être lu.
+- Le processus de lecture garde les droits de la session Windows : il est borné, pas enfermé. Une
+  faille qui y ferait exécuter du code atteindrait les fichiers de l'utilisateur. Le risque est réduit
+  par des bibliothèques en Rust, pas supprimé.
+- `hayro` est jeune et dépend surtout d'une personne ; sa version est fixée et son extraction de texte
+  est encore dite expérimentale. Un tableau ou des colonnes peuvent sortir dans le désordre.
+- Un texte invisible d'un PDF est lu, car c'est ainsi qu'un scan reconnu porte le sien : un document
+  peut donc dire à Claude ce que l'utilisateur ne voit pas. D6 en limite l'effet. Dans Word, le texte
+  masqué directement est ignoré, pas celui qu'un style masque, un texte blanc ou une partie que Word
+  n'affiche pas.
+- Les `.doc`, `.docm`, `.odt`, `.xlsx` et `.pptx` ne sont pas lus, ni les commentaires et la numérotation
+  des listes d'un document Word.
 - Une base passée en v8 ne s'ouvre plus avec une version antérieure de NEXUS.

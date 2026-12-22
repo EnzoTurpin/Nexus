@@ -81,7 +81,8 @@ fn is_command(character: char) -> bool {
     character.is_control() && !matches!(character, '\n' | '\r' | '\t')
 }
 
-fn cleaned(text: &str) -> String {
+/// `text` sans caractère invisible ni de commande, aux fins de ligne simples.
+pub(super) fn cleaned(text: &str) -> String {
     text.replace("\r\n", "\n")
         .replace('\r', "\n")
         .chars()
