@@ -99,7 +99,7 @@ conservés 14 jours.
 └── .github/          CI, modèles d'issues et de pull requests, Dependabot
 ```
 
-Les autres crates (`nexus-windows`, `nexus-voice`) arrivent avec leur phase
+La crate `nexus-voice` arrivera avec sa phase
 ([ADR-0001](docs/adr/0001-workspace-tauri-react.md)).
 
 ## Contribuer

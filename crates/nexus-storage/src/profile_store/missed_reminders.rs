@@ -193,7 +193,13 @@ mod tests {
 
         // Assert
         assert_eq!(
-            unseen(&ProfileStore { connection }, 10),
+            unseen(
+                &ProfileStore {
+                    connection,
+                    owner: None
+                },
+                10
+            ),
             [ReminderId::from_raw(1)]
         );
     }

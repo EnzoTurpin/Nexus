@@ -5,6 +5,7 @@ use nexus_agent::AgentError;
 use nexus_core::{DisplayNameError, ProfileIdError};
 use nexus_storage::StorageError;
 
+use crate::apps::AppCatalogError;
 use crate::autostart::AutostartError;
 
 /// Erreur d'une opération de la session.
@@ -45,6 +46,11 @@ pub enum SessionError {
     ProfileOpen,
     #[error("demande de confirmation inconnue ou expirée")]
     ConfirmationUnknown,
+    /// L'application n'est ni proposée, ni déjà autorisée.
+    #[error("application inconnue")]
+    UnknownApplication,
+    #[error("trop d'applications autorisées")]
+    TooManyApplications,
     // Erreurs système : inattendues.
     /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
     /// le secret.
@@ -52,6 +58,8 @@ pub enum SessionError {
     KeyringUnavailable,
     #[error("démarrage avec Windows indisponible")]
     Autostart(#[from] AutostartError),
+    #[error("liste des applications indisponible")]
+    AppCatalog(#[from] AppCatalogError),
     #[error("erreur du stockage")]
     Storage(#[from] StorageError),
     #[error("erreur de l'agent")]

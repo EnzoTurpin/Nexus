@@ -18,6 +18,8 @@ export const IPC_COMMANDS = {
   apiKeyStatus: "api_key_status",
   setApiKey: "set_api_key",
   deleteApiKey: "delete_api_key",
+  applications: "applications",
+  setAllowedApplications: "set_allowed_applications",
   autostartStatus: "autostart_status",
   setAutostart: "set_autostart",
   conversationHistory: "conversation_history",

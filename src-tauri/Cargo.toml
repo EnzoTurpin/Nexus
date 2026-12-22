@@ -21,6 +21,7 @@ tauri = { version = "2.13.1", features = ["tray-icon"] }
 auto-launch.workspace = true
 nexus-core.workspace = true
 nexus-session.workspace = true
+nexus-windows.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
 serde.workspace = true
 tokio = { workspace = true, features = ["time"] }

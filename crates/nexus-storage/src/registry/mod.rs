@@ -216,6 +216,10 @@ pub(crate) mod tests {
         "melvyn".parse().expect("identifiant valide")
     }
 
+    pub(crate) fn unlocked_melvyn() -> UnlockedProfile {
+        UnlockedProfile::for_tests(melvyn())
+    }
+
     pub(crate) fn registry_with_pin() -> ProfileRegistry {
         let mut registry = registry_with("melvyn");
         let unlocked = UnlockedProfile::for_tests(melvyn());

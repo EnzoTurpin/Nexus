@@ -1,5 +1,6 @@
 //! Application de bureau NEXUS : fenêtre principale, icône de notification et journaux.
 
+mod apps;
 mod autostart;
 mod commands;
 mod emergency;
@@ -59,6 +60,8 @@ pub fn run() -> tauri::Result<()> {
             commands::api_key::api_key_status,
             commands::api_key::set_api_key,
             commands::api_key::delete_api_key,
+            commands::apps::applications,
+            commands::apps::set_allowed_applications,
             commands::autostart::autostart_status,
             commands::autostart::set_autostart,
             emergency::emergency_shortcut_status,
@@ -80,6 +83,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let guard = logging::init(app.handle())?;
     app.manage(guard);
     app.manage(open_core(app)?);
+    let catalog: apps::SharedCatalog = Arc::new(apps::WindowsApps);
+    app.manage(catalog);
     notifier::start(app.handle());
     autostart::install(app.handle());
     let shortcut = emergency::install(app.handle());

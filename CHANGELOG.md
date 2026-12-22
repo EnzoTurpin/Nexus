@@ -25,12 +25,15 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   généraux ou le Gestionnaire des tâches. Nouvelle dépendance : la crate `auto-launch`.
 - Rappels manqués : une seule notification par profil en donne le nombre, sans texte, et une
   bannière les liste avec leur heure à l'ouverture du profil, jusqu'au bouton « J'ai vu ».
+- Applications autorisées : chaque profil coche dans ses réglages les applications que NEXUS pourra
+  ouvrir, aucune au départ, PIN redemandé. L'ouverture elle-même arrive dans une prochaine
+  livraison.
 - Les nouveaux profils reçoivent la capacité « Notes, tâches et rappels » avec la mémoire ; un profil
   existant la coche dans ses réglages.
 
 ### Changed
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
-- La base d'un profil passe en version 5 et le registre des profils en version 4 : ils ne
+- La base d'un profil passe en version 6 et le registre des profils en version 4 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.
 
 ## [0.1.0] - 2026-12-21

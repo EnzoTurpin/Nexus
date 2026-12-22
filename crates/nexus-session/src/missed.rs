@@ -7,7 +7,7 @@ use std::sync::Arc;
 use nexus_core::ProfileId;
 use nexus_storage::{ProfileStore, ReminderId};
 
-use crate::core::{AppCore, Session, blocking, lock};
+use crate::core::{AppCore, Session, blocking, lock, with_store};
 use crate::error::SessionError;
 use crate::ipc::MissedRemindersDto;
 use crate::notice::{Notice, NoticeTag, Notifier};
@@ -104,22 +104,6 @@ impl AppCore {
         show(notifier, notice, NoticeTag::missed(profile)).await?;
         Ok(())
     }
-}
-
-/// Travaille sur la base de `session`, si elle est encore ouverte.
-async fn with_store<T: Send + 'static>(
-    session: Arc<Session>,
-    work: impl FnOnce(&mut ProfileStore) -> Result<T, SessionError> + Send + 'static,
-) -> Result<T, SessionError> {
-    blocking(move || {
-        let mut store = lock(&session.store)?;
-        // Un verrouillage a pu fermer la session depuis qu'elle a été prise.
-        if session.is_closed()? {
-            return Err(SessionError::NoActiveProfile);
-        }
-        work(&mut store)
-    })
-    .await
 }
 
 fn read_missed(store: &ProfileStore) -> Result<MissedRemindersDto, SessionError> {

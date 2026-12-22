@@ -6,6 +6,8 @@
 
 mod alarms;
 mod api_key;
+mod app_filter;
+mod apps;
 mod autostart;
 mod broker;
 mod core;
@@ -24,6 +26,8 @@ mod vault;
 #[cfg(test)]
 mod api_key_tests;
 #[cfg(test)]
+mod apps_tests;
+#[cfg(test)]
 mod autostart_tests;
 #[cfg(test)]
 mod history_tests;
@@ -40,6 +44,7 @@ mod turn_tests;
 #[cfg(test)]
 mod usage_tests;
 
+pub use apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, MAX_ALLOWED_APPS};
 pub use autostart::{Autostart, AutostartError};
 pub use broker::{CONFIRMATION_TTL, EventSink};
 pub use core::{AgentFactory, AppCore};

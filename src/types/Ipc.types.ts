@@ -31,6 +31,19 @@ export interface HistoryEntry {
   readonly truncated: boolean;
 }
 
+/** Application que le profil peut autoriser NEXUS à ouvrir. */
+export interface Application {
+  readonly id: string;
+  readonly name: string;
+  readonly allowed: boolean;
+  /** Faux si l'application autorisée n'est plus installée ou n'est plus proposée. */
+  readonly available: boolean;
+  /** Fichier du programme ouvert ; `null` pour une application du Store. */
+  readonly program: string | null;
+  /** Le raccourci passe ses propres arguments au programme. */
+  readonly hasArguments: boolean;
+}
+
 /** Rappel manqué, pas encore vu. */
 export interface MissedReminder {
   readonly id: number;
@@ -187,6 +200,9 @@ export type IpcErrorCode =
   | "API_ERROR"
   | "KEYRING_UNAVAILABLE"
   | "AUTOSTART_UNAVAILABLE"
+  | "UNKNOWN_APPLICATION"
+  | "TOO_MANY_APPLICATIONS"
+  | "APPLICATIONS_UNAVAILABLE"
   | "STORAGE"
   | "INTERNAL";
 

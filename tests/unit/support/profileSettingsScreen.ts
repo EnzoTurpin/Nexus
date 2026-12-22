@@ -11,6 +11,7 @@ export function openSettings(overrides: Readonly<Record<string, Handler>> = {}) 
   const calls = openProfile({
     [IPC_COMMANDS.profileSettings]: answer(SETTINGS),
     [IPC_COMMANDS.monthlyUsage]: answer(USAGE),
+    [IPC_COMMANDS.applications]: answer([]),
     [IPC_COMMANDS.updateProfileSettings]: answer(SETTINGS),
     ...overrides,
   });

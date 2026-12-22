@@ -8,6 +8,7 @@ import {
 import type {
   ActiveProfile,
   ApiKeyStatus,
+  Application,
   AutostartStatus,
   EmergencyShortcutStatus,
   HistoryEntry,
@@ -36,6 +37,17 @@ export function isHistoryEntry(value: unknown): value is HistoryEntry {
     at: isString,
     text: isString,
     truncated: isBoolean,
+  });
+}
+
+export function isApplication(value: unknown): value is Application {
+  return hasFields(value, {
+    id: isString,
+    name: isString,
+    allowed: isBoolean,
+    available: isBoolean,
+    program: isNullable(isString),
+    hasArguments: isBoolean,
   });
 }
 

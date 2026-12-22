@@ -2369,6 +2369,7 @@ dependencies = [
  "auto-launch",
  "nexus-core",
  "nexus-session",
+ "nexus-windows",
  "secrecy",
  "serde",
  "serde_json",
@@ -2445,6 +2446,15 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+]
+
+[[package]]
+name = "nexus-windows"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.21",
+ "tracing",
+ "windows",
 ]
 
 [[package]]
