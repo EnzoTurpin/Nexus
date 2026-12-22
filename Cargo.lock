@@ -2425,6 +2425,7 @@ dependencies = [
  "nexus-agent",
  "nexus-core",
  "nexus-storage",
+ "nexus-windows",
  "secrecy",
  "serde",
  "serde_json",
@@ -2453,9 +2454,11 @@ dependencies = [
 name = "nexus-windows"
 version = "0.1.0"
 dependencies = [
+ "tempfile",
  "thiserror 2.0.21",
  "tracing",
  "windows",
+ "windows-core",
 ]
 
 [[package]]
