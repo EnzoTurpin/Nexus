@@ -51,6 +51,8 @@ peut faire perdre un document. Le contenu lu part vers l'API de Claude.
 
 ## Conséquences
 
+- L'API accepte au plus 20 outils au schéma garanti (`strict`) par requête. Seuls les outils qui
+  modifient quelque chose le gardent ; NEXUS valide lui-même l'entrée de tous.
 - La règle D6 vaut pour un message : le texte lu reste dans la conversation, et un piège qui
   attendrait le message suivant n'est arrêté, en mode Libre, que par la consigne donnée à Claude. Les
   actions sensibles restent toujours confirmées.

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use nexus_core::CapabilitySet;
+use nexus_core::{CapabilitySet, RiskLevel};
 use serde_json::{Value, json};
 
 use super::Tool;
@@ -80,7 +80,9 @@ impl ToolRegistry {
 
     /// Liste des outils au format JSON du champ `tools` de l'API.
     ///
-    /// `strict: true` fait garantir par l'API que l'entrée respecte le schéma. Le streaming
+    /// `strict: true` fait garantir par l'API que l'entrée respecte le schéma. L'API n'accepte que 20
+    /// outils stricts par requête et refuse tout au-delà : seuls ceux qui modifient quelque chose le
+    /// sont. L'entrée de chaque outil est de toute façon validée par `prepare`. Le streaming
     /// anticipé des entrées (`eager_input_streaming`) est laissé de côté : il supprime cette
     /// validation.
     pub(crate) fn to_json(&self) -> String {
@@ -92,7 +94,7 @@ impl ToolRegistry {
                     "name": tool.name(),
                     "description": tool.description(),
                     "input_schema": tool.input_schema(),
-                    "strict": true,
+                    "strict": tool.risk() != RiskLevel::Read,
                 })
             })
             .collect();
@@ -112,7 +114,7 @@ pub fn tooled_capabilities() -> Result<CapabilitySet, AgentError> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use nexus_core::{Capability, RiskLevel};
+    use nexus_core::Capability;
 
     use super::*;
     use crate::tools::{PreparedCall, ToolError};
@@ -269,19 +271,60 @@ pub(crate) mod tests {
         assert_eq!(json, "[]");
     }
 
+    /// Noms des outils standard dont le champ `strict` vaut `strict`.
+    fn names_where_strict_is(strict: bool) -> Vec<String> {
+        let json = ToolRegistry::without_computer().to_json();
+        let json: Value = serde_json::from_str(&json).expect("JSON");
+        let tools = json.as_array().expect("liste").iter();
+        tools
+            .filter(|tool| tool["strict"] == strict)
+            .map(|tool| tool["name"].as_str().expect("nom").to_owned())
+            .collect()
+    }
+
     #[test]
-    fn should_mark_every_tool_strict_without_eager_streaming_when_serialized() {
+    fn should_stay_within_api_limit_when_strict_tools_counted() {
         // Arrange
-        let registry = registry(&["a", "b"]);
+        let api_limit = 20;
 
         // Act
-        let json: Value = serde_json::from_str(&registry.to_json()).expect("JSON");
+        let strict = names_where_strict_is(true);
 
         // Assert
-        for tool in json.as_array().expect("liste") {
-            assert_eq!(tool["strict"], true);
-            assert!(tool.get("eager_input_streaming").is_none());
-        }
+        assert!(strict.len() <= api_limit);
+    }
+
+    #[test]
+    fn should_leave_only_reading_tools_unstrict_when_serialized() {
+        // Arrange
+        let expected = [
+            "list_folder",
+            "list_reminders",
+            "list_tasks",
+            "read_file",
+            "search_applications",
+            "search_files",
+            "search_memories",
+            "search_notes",
+        ];
+
+        // Act
+        let unstrict = names_where_strict_is(false);
+
+        // Assert
+        assert_eq!(unstrict, expected);
+    }
+
+    #[test]
+    fn should_not_stream_inputs_eagerly_when_serialized() {
+        // Arrange
+        let registry = ToolRegistry::without_computer();
+
+        // Act
+        let json = registry.to_json();
+
+        // Assert
+        assert!(!json.contains("eager_input_streaming"));
     }
 
     #[test]
