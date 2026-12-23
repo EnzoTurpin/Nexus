@@ -132,8 +132,31 @@ const CLOSING: [char; 14] = [
 ];
 
 /// Même adresse : un `/` seul après le nom de site ne compte pas.
-pub(super) fn is_same(left: &str, right: &str) -> bool {
+fn is_same(left: &str, right: &str) -> bool {
     without_root(left) == without_root(right)
+}
+
+/// Même page, que ses caractères soient encodés ou non : `%C3%A8`, `%c3%a8` et `è` se valent.
+pub(super) fn is_same_page(left: &str, right: &str) -> bool {
+    decoded(without_root(left)) == decoded(without_root(right))
+}
+
+/// Octets de `url`, séquences `%XX` remplacées.
+fn decoded(url: &str) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(url.len());
+    let mut rest = url.as_bytes();
+    while let Some((&first, after)) = rest.split_first() {
+        let code = after.get(..2).filter(|_| first == b'%');
+        let code = code.and_then(|code| std::str::from_utf8(code).ok());
+        if let Some(Ok(byte)) = code.map(|code| u8::from_str_radix(code, 16)) {
+            bytes.push(byte);
+            rest = &after[2..];
+        } else {
+            bytes.push(first);
+            rest = after;
+        }
+    }
+    bytes
 }
 
 fn without_root(url: &str) -> &str {
@@ -216,6 +239,22 @@ mod tests {
 
         // Assert
         assert_eq!(found, [true, false]);
+    }
+
+    #[test]
+    fn should_compare_pages_by_their_decoded_characters() {
+        // Arrange
+        let url = "https://example.com/m%C3%A8tre";
+        let others = [
+            "https://example.com/m%c3%a8tre",
+            "https://example.com/metre",
+        ];
+
+        // Act
+        let same = others.map(|other| is_same_page(other, url));
+
+        // Assert
+        assert_eq!(same, [true, false]);
     }
 
     #[test]
