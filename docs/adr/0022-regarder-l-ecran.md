@@ -1,7 +1,7 @@
 # ADR-0022 : Regarder l'écran
 
 **Date** : 2026-12-23  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
@@ -47,7 +47,8 @@ a oublié là, ou un texte piégé.
   suffit à tromper.
 - **D8. Taille et coût.** L'image est réduite à la plus grande taille que l'API lit sans la réduire
   elle-même (2 576 points de long, 4 784 jetons), en PNG pour garder le petit texte lisible. Une image coûte
-  1,1 centime de dollar en 1920 × 1080 et 1,9 en 4K, calculé d'après le tarif, plus la réponse écrite. Le
+  1,1 centime de dollar en 1920 × 1080 et 1,9 en 4K, calculé d'après le tarif, plus la réponse écrite. Mesuré
+  au premier essai, en 1920 × 1080 : 2,5 centimes pour l'image et sa lecture, 4 pour la question entière. Le
   coût réel compte dans le budget du profil ; il est estimé si la réponse est interrompue.
 - **D9. Capacité.** « Regarder l'écran » est décochée au départ, même pour un nouveau profil.
 

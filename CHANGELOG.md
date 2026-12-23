@@ -72,7 +72,7 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Regarder l'écran : à la demande (« c'est quoi cette erreur ? »), NEXUS prend une seule image de l'écran
   où l'on travaille, sans sa propre fenêtre, l'envoie à Anthropic et répond. L'image n'est gardée nulle
   part sur le PC. Après un regard, agir ou chercher sur le web demande un accord. La capacité est décochée au
-  départ ; un regard coûte environ deux centimes, comptés dans le budget. La base du profil passe en
+  départ ; un regard coûte environ trois centimes, comptés dans le budget. La base du profil passe en
   version 11. Nouvelle dépendance directe : la crate `png`.
 
 ### Changed
