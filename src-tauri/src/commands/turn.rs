@@ -5,14 +5,19 @@ use std::sync::Arc;
 
 use nexus_session::ipc::{HistoryEntryDto, IpcError, TurnEventDto, TurnOutcomeDto};
 use nexus_session::{AppCore, EventSink};
-use tauri::State;
 use tauri::ipc::Channel;
+use tauri::{AppHandle, State};
 
-/// Envoie `text` ; les événements du tour arrivent par `on_event`, propre à cet appel.
+use super::voice::engine;
+
+/// Envoie `text` ; les événements du tour arrivent par `on_event`, propre à cet appel. `dictated` : le
+/// message a été dicté, et NEXUS lit sa réponse si le profil le veut.
 #[tauri::command]
 pub async fn send_message(
+    app: AppHandle,
     core: State<'_, AppCore>,
     text: String,
+    dictated: bool,
     on_event: Channel<TurnEventDto>,
 ) -> Result<TurnOutcomeDto, IpcError> {
     let sink: EventSink = Arc::new(move |event| {
@@ -20,7 +25,12 @@ pub async fn send_message(
             tracing::debug!(%error, "événement du tour non transmis à l'interface");
         }
     });
-    Ok(core.send_message(&text, sink).await?)
+    let outcome = if dictated {
+        core.send_dictated_message(&text, engine(&app), sink).await
+    } else {
+        core.send_message(&text, sink).await
+    };
+    Ok(outcome?)
 }
 
 #[tauri::command]
