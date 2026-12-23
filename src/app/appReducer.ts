@@ -2,6 +2,7 @@ import type {
   ActiveProfile,
   ApiKeyStatus,
   EmergencyShortcutStatus,
+  IpcErrorCode,
   ProfileSummary,
 } from "../types/Ipc.types";
 
@@ -27,6 +28,8 @@ export interface AppState {
    * être relu, ce que l'interface dit aussi.
    */
   readonly shortcutRegistered: boolean | null;
+  /** Échec de la dernière lecture à voix haute, montré dans la conversation et les réglages. */
+  readonly speechFailure: IpcErrorCode | null;
 }
 
 /** Ce que le cœur Rust dit de lui au démarrage de l'interface. */
@@ -54,7 +57,8 @@ export type AppAction =
   | { readonly type: "activeProfileRenamed"; readonly displayName: string }
   | { readonly type: "activePinChanged"; readonly hasPin: boolean }
   | { readonly type: "profilePinReset"; readonly id: string }
-  | { readonly type: "shortcutChecked"; readonly registered: boolean | null };
+  | { readonly type: "shortcutChecked"; readonly registered: boolean | null }
+  | { readonly type: "speechChecked"; readonly failure: IpcErrorCode | null };
 
 export const INITIAL_APP_STATE: AppState = {
   screen: { name: "boot" },
@@ -62,6 +66,7 @@ export const INITIAL_APP_STATE: AppState = {
   activeProfile: null,
   apiKeyConfigured: false,
   shortcutRegistered: true,
+  speechFailure: null,
 };
 
 const MAIN_CHAT: Screen = { name: "main", view: "chat" };
@@ -86,6 +91,7 @@ function booted(snapshot: BootSnapshot): AppState {
     activeProfile: snapshot.activeProfile,
     apiKeyConfigured: snapshot.apiKey.configured,
     shortcutRegistered: snapshot.shortcut.registered,
+    speechFailure: null,
   };
 }
 
@@ -180,7 +186,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "profileUnlocked":
       return { ...state, activeProfile: action.profile, screen: MAIN_CHAT };
     case "profileLocked":
-      return { ...state, activeProfile: null, screen: PROFILES };
+      return { ...state, activeProfile: null, screen: PROFILES, speechFailure: null };
     case "viewChanged":
       return changeView(state, action.view);
     case "activeProfileRenamed":
@@ -191,5 +197,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return resetOtherPin(state, action.id);
     case "shortcutChecked":
       return { ...state, shortcutRegistered: action.registered };
+    case "speechChecked":
+      return { ...state, speechFailure: action.failure };
   }
 }

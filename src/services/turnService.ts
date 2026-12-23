@@ -17,13 +17,20 @@ export interface TurnListener {
   readonly onInvalidEvent: () => void;
 }
 
-/** Envoie un message et relaie les événements du tour jusqu'à son issue. */
-export function sendMessage(text: string, listener: TurnListener): Promise<TurnOutcome> {
+/**
+ * Envoie un message et relaie les événements du tour jusqu'à son issue. NEXUS peut lire à voix haute
+ * la réponse à un message `dictated`.
+ */
+export function sendMessage(
+  text: string,
+  dictated: boolean,
+  listener: TurnListener,
+): Promise<TurnOutcome> {
   const channel = new Channel<unknown>((message) => {
     if (isTurnEvent(message)) listener.onEvent(message);
     else listener.onInvalidEvent();
   });
-  return call(IPC_COMMANDS.sendMessage, isTurnOutcome, { text, onEvent: channel });
+  return call(IPC_COMMANDS.sendMessage, isTurnOutcome, { text, dictated, onEvent: channel });
 }
 
 /** Annule le tour en cours ; rend `false` s'il n'y en avait pas. */

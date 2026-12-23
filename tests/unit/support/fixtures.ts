@@ -35,7 +35,9 @@ export const VOICE_OFF: VoiceStatus = {
   enabled: false,
   installed: false,
   shortcut: false,
-  totalBytes: 671_607_391,
+  speech: { enabled: true, voice: 9, installed: false },
+  totalBytes: 816_903_159,
+  missingBytes: 816_903_159,
   receivedBytes: null,
   failure: null,
 };
@@ -46,6 +48,8 @@ export const VOICE_READY: VoiceStatus = {
   enabled: true,
   installed: true,
   shortcut: true,
+  speech: { enabled: true, voice: 9, installed: true },
+  missingBytes: 0,
 };
 
 export function snapshot(overrides: Partial<BootSnapshot> = {}): BootSnapshot {

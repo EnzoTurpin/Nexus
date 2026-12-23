@@ -40,7 +40,7 @@ describe("sendMessage", () => {
     });
 
     // Act
-    await sendMessage("Salut", collector([], invalid));
+    await sendMessage("Salut", false, collector([], invalid));
 
     // Assert
     expect(invalid.count).toBe(2);
@@ -60,7 +60,7 @@ describe("sendMessage", () => {
     });
 
     // Act
-    await sendMessage("Salut", collector(events));
+    await sendMessage("Salut", false, collector(events));
 
     // Assert
     expect(events).toEqual([
@@ -80,7 +80,7 @@ describe("sendMessage", () => {
     });
 
     // Act
-    await sendMessage("Salut", collector(events));
+    await sendMessage("Salut", false, collector(events));
 
     // Assert
     expect(events).toEqual([{ kind: "compacting" }]);
@@ -91,21 +91,21 @@ describe("sendMessage", () => {
     mockBackend({ [IPC_COMMANDS.sendMessage]: streaming([], "cancelled") });
 
     // Act
-    const outcome = sendMessage("Salut", IGNORE);
+    const outcome = sendMessage("Salut", false, IGNORE);
 
     // Assert
     await expect(outcome).resolves.toBe("cancelled");
   });
 
-  it("should send the text when sending a message", async () => {
+  it("should send the text and how it was entered when sending a message", async () => {
     // Arrange
     const calls = mockBackend({ [IPC_COMMANDS.sendMessage]: streaming([], "completed") });
 
     // Act
-    await sendMessage("Salut", IGNORE);
+    await sendMessage("Salut", true, IGNORE);
 
     // Assert
-    expect(calls[0]?.args).toMatchObject({ text: "Salut" });
+    expect(calls[0]?.args).toMatchObject({ text: "Salut", dictated: true });
   });
 });
 

@@ -32,7 +32,7 @@ export function useVoiceForm(initial: VoiceStatus, hasPin: boolean) {
     async (enabled: boolean, pin: string | null) => {
       await setVoiceEnabled(enabled, pin);
       const updated = await refresh();
-      if (enabled && !updated.installed) startDownload();
+      if (enabled && updated.missingBytes > 0) startDownload();
     },
     [refresh, startDownload],
   );

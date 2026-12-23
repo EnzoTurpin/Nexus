@@ -11,7 +11,7 @@ interface ComposerProps {
   /** Historique pas encore lu, ou nouvelle conversation en cours d'ouverture : rien ne part. */
   readonly disabled: boolean;
   /** Envoie le message ; faux si le tour a échoué, et le texte revient alors dans le champ. */
-  readonly onSend: (text: string) => Promise<boolean>;
+  readonly onSend: (text: string, dictated: boolean) => Promise<boolean>;
   readonly onStop: () => void;
   readonly inputRef?: Ref<HTMLTextAreaElement>;
 }
@@ -31,7 +31,7 @@ function useComposer({ busy, disabled, onSend }: ComposerProps) {
   const send = () => {
     if (!canSend) return;
     setText("");
-    void onSend(text).then((sent) => {
+    void onSend(text, false).then((sent) => {
       // Rendu seulement si rien n'a été tapé depuis : on n'écrase pas un nouveau brouillon.
       if (!sent) setText((draft) => (draft === "" ? text : draft));
     });
@@ -45,7 +45,7 @@ function useComposer({ busy, disabled, onSend }: ComposerProps) {
       keep();
       return;
     }
-    void onSend(heard).then((sent) => {
+    void onSend(heard, true).then((sent) => {
       if (!sent) keep();
     });
   });

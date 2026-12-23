@@ -24,7 +24,22 @@ export async function cancelVoiceInstallation(): Promise<void> {
   await call(IPC_COMMANDS.cancelVoiceInstallation, isNull);
 }
 
-/** Suit chaque écoute, commencée par le bouton ou par le raccourci. */
+/** Choisit la voix du profil ouvert, et si NEXUS lit ses réponses. */
+export async function setSpeech(enabled: boolean, voice: number): Promise<void> {
+  await call(IPC_COMMANDS.setSpeech, isNull, { enabled, voice });
+}
+
+/** Fait entendre une voix. */
+export async function previewVoice(voice: number): Promise<void> {
+  await call(IPC_COMMANDS.previewVoice, isNull, { voice });
+}
+
+/** Fait taire NEXUS. */
+export async function stopSpeaking(): Promise<void> {
+  await call(IPC_COMMANDS.stopSpeaking, isNull);
+}
+
+/** Suit chaque écoute, commencée par le bouton ou par le raccourci, et chaque lecture. */
 export async function watchVoice(onEvent: (event: VoiceEvent) => void): Promise<void> {
   const channel = new Channel<unknown>((message) => {
     // Une étape illisible vaut un échec : le témoin du micro ne doit pas rester sur un état faux.
