@@ -84,6 +84,15 @@ Regarder l'écran (phase 4, [ADR-0022](0022-regarder-l-ecran.md)) :
 - **Appel par un tiers ou la télévision** : il peut provoquer une capture et entendre ce qu'elle montre,
   si le profil est ouvert et la capacité cochée. La fenêtre de NEXUS s'ouvre alors pour le montrer.
 
+Clavier et souris (phase 4, [ADR-0023](0023-clavier-et-souris.md), proposé) :
+
+- **Texte piégé dans l'application ou la page** : il peut détourner une tâche acceptée. Une seule fenêtre, un
+  seul site, des boutons sensibles à confirmer et une tranche de dépense limitent les dégâts, sans les exclure.
+- **Comptes déjà connectés du navigateur** : NEXUS agit avec eux. Les banques et sites de paiement connus
+  sont refusés ; une banque inconnue de la liste ne l'est pas.
+- **Accord donné par lassitude** : la boîte nomme la tâche, l'application et le site ; elle ne se valide pas
+  pendant que NEXUS agit au clavier.
+
 ## Conséquences
 
 - Chaque nouvelle fonctionnalité se situe dans ce tableau ; une menace nouvelle met cet ADR à jour.

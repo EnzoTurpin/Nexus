@@ -87,3 +87,10 @@ que pour sa demande : chaque demande porte un identifiant à usage unique.
 L'[ADR-0017](0017-ouverture-applications.md) remplace, pour l'ouverture seule, la liste
 blanche d'applications par un filtre et une liste de blocage par profil. La liste blanche reste la
 règle pour piloter une application (phase 5).
+
+## Amendement proposé le 2026-12-24
+
+L'[ADR-0023](0023-clavier-et-souris.md) règle le clavier et la souris dès la phase 4 : un accord par tâche,
+puis un accord de plus pour chaque clic dont le bouton a un nom sensible ou illisible. NEXUS ne sait pas
+toujours ce qu'un clic déclenche : la règle « aucune action sensible sans confirmation » y devient un
+meilleur effort, dans une fenêtre et des applications choisies par l'utilisateur.

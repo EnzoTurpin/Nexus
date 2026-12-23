@@ -310,7 +310,7 @@ Points reportés par l'étape 3c :
 |---|---|---|
 | 2 | Notes, tâches et rappels (ordonnanceur persistant, rattrapage au démarrage, lancement avec Windows) ; fichiers (dossiers autorisés, chemins canonicalisés, jonctions refusées, corbeille) ; index des applications ; recherche web | notifications Windows invisibles tant que l'application n'est pas installée ; contournement de chemins ; coût des recherches ; le dossier de données de NEXUS est interdit à l'outil fichiers, et écrire en mémoire après avoir lu un contenu extérieur demande confirmation |
 | 3 | Voix locale ([ADR-0020](adr/0020-voix.md)) : 10a parler en maintenant un bouton ou Ctrl+Alt+N ; 10b lecture de la réponse ; 10c appel « Nexus », micro ouvert | écho de la synthèse dans le micro ; fausses détections du mot d'éveil ; mémoire du modèle |
-| 4 | Regarder l'écran à la demande ([ADR-0022](adr/0022-regarder-l-ecran.md)) ; puis, après essai et accord : clavier et souris via `SendInput`, UI Automation | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
+| 4 | Regarder l'écran à la demande ([ADR-0022](adr/0022-regarder-l-ecran.md)) ; puis clavier et souris ([ADR-0023](adr/0023-clavier-et-souris.md)) : 11a gardes, 11b réglages, 11c tâche dans une application, 11d navigateur | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
 | 5 | Plans multi-étapes, routines, consolidation des préférences, identification vocale, installateur signé, sauvegarde | la voix n'authentifie pas ; signature de code (SmartScreen) |
 
 ## Questions ouvertes

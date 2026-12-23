@@ -1,0 +1,55 @@
+# ADR-0023 : Clavier et souris
+
+**Date** : 2026-12-24  
+**Statut** : Proposé
+
+## Contexte
+
+L'utilisateur a essayé le regard sur l'écran ([ADR-0022](0022-regarder-l-ecran.md)) et accepté le plan de la
+suite : NEXUS clique et écrit à sa place, dans une application ou dans le navigateur. C'est la capacité la
+plus risquée. Un modèle peut se tromper de bouton, ou suivre un texte piégé affiché à l'écran, et un clic ne
+dit pas d'avance ce qu'il déclenche.
+
+## Décision
+
+- **D1. Une tâche, un accord.** NEXUS propose une tâche. Une boîte à l'écran montre la tâche, l'application, le
+  site si c'est un navigateur, et la limite de dépense. L'accord ne se donne jamais à la voix, et le mode Libre
+  n'en dispense pas.
+- **D2. Une seule fenêtre.** Avant chaque action, le code vérifie que la fenêtre de la tâche est au premier plan
+  et que le point visé lui appartient. Sinon la tâche s'arrête sans agir. Une boîte de dialogue de la même
+  application en fait partie.
+- **D3. Applications choisies.** Chaque profil coche les applications où NEXUS peut agir ; la liste est vide au
+  départ et le PIN est redemandé. Ne peuvent pas être cochés : terminaux et interpréteurs, gestionnaires de mots
+  de passe connus, réglages et sécurité de Windows, jeux, NEXUS. Une fenêtre lancée en administrateur est hors
+  de portée : Windows le refuse.
+- **D4. Arrêt.** Ctrl+Alt+Échap, le bouton du bandeau, un geste de l'utilisateur à la souris ou au clavier, ou
+  Windows verrouillé arrêtent la tâche avant l'action suivante. Les touches et boutons enfoncés sont relâchés.
+- **D5. Ce qui n'est jamais fait.** Écrire dans un champ signalé comme mot de passe ; la touche Windows, Alt+Tab
+  et les raccourcis qui changent de fenêtre ; ouvrir un fichier téléchargé.
+- **D6. Second accord.** Avant un clic, le code lit le nom de l'élément visé. S'il évoque un envoi, une
+  suppression, un achat ou une publication, ou s'il est illisible, NEXUS redemande un accord. La touche Entrée
+  aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
+- **D7. Navigateur.** Chrome et Edge. L'adresse est lue avant chaque action : un autre site que celui accepté
+  demande un accord ; une adresse illisible arrête la tâche. Une liste de banques et de sites de paiement est
+  toujours refusée ; le profil peut l'allonger, pas la raccourcir.
+- **D8. Dépense.** Une tâche dispose de 0,50 $ et de 30 actions. Arrivée à l'une des deux limites, elle se met en
+  pause : une notification Windows et une boîte proposent une nouvelle tranche. Sans réponse en 2 minutes, elle
+  s'arrête. Le budget du mois ([ADR-0012](0012-budget-par-profil.md)) reste infranchissable.
+- **D9. Requêtes à part.** La tâche se déroule hors de la conversation, avec l'outil `computer_toolset_20260801`
+  d'Anthropic. Les images ne montrent que la fenêtre de la tâche, ne sont gardées nulle part, et la
+  conversation ne reçoit que le résultat écrit. C'est un contenu extérieur
+  ([ADR-0018](0018-fichiers.md), D6).
+- **D10. Journal.** Chaque action est consignée avant d'être faite : son type et l'application, jamais le texte
+  écrit, le nom de l'élément ni l'adresse.
+- **D11. Capacité.** « Clavier et souris » est décochée au départ, et demande aussi « Regarder l'écran ».
+- **D12. Livraisons.** 11a : gardes, essayées sur une fenêtre de test, sans modèle. 11b : réglages. 11c : tâche
+  dans une application. 11d : navigateur. Audit de sécurité avant 11c et 11d.
+
+## Conséquences
+
+- D6 n'est pas une garantie : une application peut mal nommer ses boutons, ou mentir. D1, D2, D3 et D7 limitent
+  ce qu'une erreur peut toucher.
+- Une banque absente de la liste n'est arrêtée que par l'accord sur le site.
+- Les applications qui n'exposent pas leurs boutons à Windows demanderont un accord à presque chaque clic.
+- L'utilisateur ne peut pas se servir de son PC pendant une tâche : y toucher l'arrête.
+- Une tâche de 10 étapes coûterait environ 25 centimes, d'après le prix mesuré d'un regard. À mesurer en 11c.
