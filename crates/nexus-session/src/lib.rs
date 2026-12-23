@@ -17,6 +17,7 @@ mod folder_filter;
 mod folders;
 mod history;
 pub mod ipc;
+mod links;
 mod missed;
 mod notice;
 mod profiles;
@@ -36,6 +37,8 @@ mod autostart_tests;
 mod folders_tests;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod links_tests;
 #[cfg(test)]
 mod missed_tests;
 #[cfg(test)]
@@ -57,6 +60,7 @@ pub use error::SessionError;
 pub use files::{DiskSystem, DocumentReader, OpenedPath, file_library};
 pub use folders::{FolderSystem, FolderSystemError};
 pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
+pub use links::{LinkError, LinkOpener};
 pub use missed::MISSED_LIMIT;
 pub use nexus_agent::{CancellationToken, Computer, FileError, LaunchError};
 pub use nexus_documents::DocumentKind;

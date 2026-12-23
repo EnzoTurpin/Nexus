@@ -9,6 +9,7 @@ mod emergency;
 mod folders;
 mod install;
 mod labels;
+mod links;
 mod logging;
 mod notifier;
 #[cfg(test)]
@@ -72,6 +73,7 @@ pub fn run() -> tauri::Result<()> {
             commands::folders::allowed_folders,
             commands::folders::add_folder,
             commands::folders::remove_folder,
+            commands::links::open_link,
             commands::autostart::autostart_status,
             commands::autostart::set_autostart,
             emergency::emergency_shortcut_status,

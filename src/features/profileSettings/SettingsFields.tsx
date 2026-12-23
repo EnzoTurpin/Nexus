@@ -10,6 +10,7 @@ export const AVAILABLE_CAPABILITIES: readonly Capability[] = [
   "organization",
   "files",
   "applications",
+  "web",
 ];
 
 const AUTONOMY_KEYS = {
@@ -26,6 +27,12 @@ const CAPABILITY_KEYS = {
   screen: "profileSettings.capabilities.screen",
   input: "profileSettings.capabilities.input",
 } as const;
+
+/** Capacités qui envoient des données à l'extérieur : ce qui part est expliqué sous la liste. */
+const CAPABILITY_HINTS = [
+  ["files", "profileSettings.capabilities.filesHint"],
+  ["web", "profileSettings.capabilities.webHint"],
+] as const;
 
 interface AutonomyFieldsetProps {
   readonly value: Autonomy;
@@ -80,7 +87,9 @@ function capabilityLabel(capability: Capability): string {
 
 /** Capacités consenties ; une capacité sans outil garde sa valeur et ne se coche pas encore. */
 export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetProps) {
-  const filesHintId = useId();
+  const id = useId();
+  const hintId = (capability: Capability) =>
+    CAPABILITY_HINTS.some(([hinted]) => hinted === capability) ? `${id}-${capability}` : undefined;
   const toggle = (capability: Capability, checked: boolean) => {
     const others = value.filter((known) => known !== capability);
     onChange(checked ? [...others, capability] : others);
@@ -95,7 +104,7 @@ export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetPr
             type="checkbox"
             checked={value.includes(capability)}
             disabled={!AVAILABLE_CAPABILITIES.includes(capability)}
-            aria-describedby={capability === "files" ? filesHintId : undefined}
+            aria-describedby={hintId(capability)}
             onChange={(event) => {
               toggle(capability, event.target.checked);
             }}
@@ -103,9 +112,11 @@ export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetPr
           {capabilityLabel(capability)}
         </label>
       ))}
-      <p id={filesHintId} className="field__hint">
-        {t("profileSettings.capabilities.filesHint")}
-      </p>
+      {CAPABILITY_HINTS.map(([capability, hint]) => (
+        <p key={capability} id={hintId(capability)} className="field__hint">
+          {t(hint)}
+        </p>
+      ))}
     </fieldset>
   );
 }

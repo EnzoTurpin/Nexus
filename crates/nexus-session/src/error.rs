@@ -8,6 +8,7 @@ use nexus_storage::StorageError;
 use crate::apps::AppCatalogError;
 use crate::autostart::AutostartError;
 use crate::folders::FolderSystemError;
+use crate::links::LinkError;
 
 /// Erreur d'une opération de la session.
 #[derive(Debug, thiserror::Error)]
@@ -61,6 +62,9 @@ pub enum SessionError {
     FolderChoiceExpired,
     #[error("trop de dossiers autorisés")]
     TooManyFolders,
+    /// L'adresse ne vient pas d'une recherche de la conversation ouverte.
+    #[error("adresse inconnue")]
+    UnknownLink,
     // Erreurs système : inattendues.
     /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
     /// le secret.
@@ -72,6 +76,8 @@ pub enum SessionError {
     AppCatalog(#[from] AppCatalogError),
     #[error("dossier inaccessible")]
     FolderSystem(#[from] FolderSystemError),
+    #[error("navigateur indisponible")]
+    Link(#[from] LinkError),
     #[error("erreur du stockage")]
     Storage(#[from] StorageError),
     #[error("erreur de l'agent")]

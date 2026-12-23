@@ -161,7 +161,8 @@ export type ConfirmationAction =
   | "tools.files.append"
   | "tools.files.edit"
   | "tools.files.trashFile"
-  | "tools.files.trashFolder";
+  | "tools.files.trashFolder"
+  | "tools.web.search";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }
@@ -230,6 +231,8 @@ export type IpcErrorCode =
   | "FOLDER_CHOICE_EXPIRED"
   | "TOO_MANY_FOLDERS"
   | "FOLDER_UNAVAILABLE"
+  | "UNKNOWN_LINK"
+  | "LINK_UNAVAILABLE"
   | "STORAGE"
   | "INTERNAL";
 

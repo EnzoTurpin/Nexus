@@ -48,6 +48,9 @@ export const ipc = {
   "ipc.error.FOLDER_CHOICE_EXPIRED": "Le choix a pris plus de 5 minutes : recommence.",
   "ipc.error.TOO_MANY_FOLDERS": "Tu as atteint la limite de 20 dossiers : retires-en un d'abord.",
   "ipc.error.FOLDER_UNAVAILABLE": "Windows ne permet pas de lire ce dossier.",
+  "ipc.error.UNKNOWN_LINK":
+    "NEXUS n'ouvre que les adresses trouvées par une recherche de cette conversation. Tu peux copier celle-ci dans ton navigateur si tu la connais.",
+  "ipc.error.LINK_UNAVAILABLE": "Windows n'a pas pu ouvrir ton navigateur.",
   "ipc.error.AUTOSTART_UNAVAILABLE":
     "Windows ne permet pas de lire ou de changer le démarrage automatique de NEXUS.",
   "ipc.error.STORAGE": "Erreur d'enregistrement des données.",
