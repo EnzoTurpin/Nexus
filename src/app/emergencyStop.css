@@ -1,0 +1,38 @@
+.emergency-stop {
+  box-sizing: border-box;
+  width: min(900px, 94vw);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.emergency-stop[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+
+.emergency-stop::backdrop {
+  background: rgb(2 9 15 / 95%);
+}
+
+.emergency-stop__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.emergency-stop__content .button {
+  --button-color: var(--color-danger);
+}
+
+.emergency-stop__title {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 300;
+  line-height: 1.15;
+  text-wrap: balance;
+}

@@ -1,3 +1,4 @@
+import { emit } from "@tauri-apps/api/event";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
@@ -6,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../src/App";
 import { APPROVE_DELAY_MS } from "../../src/features/conversation/ConfirmationDialog";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
+import { IPC_EVENTS } from "../../src/constants/IPC_EVENTS";
 import { commandsSent, openProfile, typeMessage } from "./support/conversationScreen";
 import { answer, type Handler, reject } from "./support/mockBackend";
 import { heldTurn } from "./support/turnStream";
@@ -439,5 +441,35 @@ describe("ConfirmationDialog closing", () => {
 
     // Assert
     expect(dialog.open).toBe(true);
+  });
+});
+
+describe("ConfirmationDialog and emergency stop", () => {
+  it("should keep the focus in the window when the stop ends the request", async () => {
+    // Arrange
+    const { turn, user } = await runningTurn();
+    ask(turn, FORGET);
+    await act(() => emit(IPC_EVENTS.emergencyStop));
+    await act(async () => {
+      turn.finish("cancelled");
+      await Promise.resolve();
+    });
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Fermer" }));
+
+    // Assert
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("should show the time left on the core when the request opens", async () => {
+    // Arrange
+    const { turn } = await runningTurn();
+
+    // Act
+    const dialog = ask(turn, FORGET);
+
+    // Assert
+    expect(within(dialog).getByText("120 s")).toBeTruthy();
   });
 });

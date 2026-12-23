@@ -196,6 +196,33 @@ describe("App", () => {
     expect(screen.queryByText("Arrêt d'urgence effectué.")).toBeNull();
   });
 
+  it("should close the emergency stop notice when Escape is pressed", async () => {
+    // Arrange
+    mockBackend(backend());
+    render(<App />);
+    await screen.findByRole("heading", { name: "Qui utilise NEXUS ?" });
+    await act(() => emit(IPC_EVENTS.emergencyStop));
+
+    // Act
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    // Assert
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should focus the closing button when the emergency stop notice opens", async () => {
+    // Arrange
+    mockBackend(backend());
+    render(<App />);
+    await screen.findByRole("heading", { name: "Qui utilise NEXUS ?" });
+
+    // Act
+    await act(() => emit(IPC_EVENTS.emergencyStop));
+
+    // Assert
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fermer" }));
+  });
+
   it("should show the notice again when a second stop follows a dismissal", async () => {
     // Arrange
     mockBackend(backend());

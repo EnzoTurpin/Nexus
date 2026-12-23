@@ -200,24 +200,70 @@
   content: "● ";
 }
 
+/* La boîte n'a pas de fond : le noyau flotte à côté du cadre de la demande. */
 .confirmation {
-  max-width: min(560px, 90vw);
-  padding: 24px;
-  border: 1px solid var(--color-warning);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  box-sizing: border-box;
+  width: min(1020px, 94vw);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-ink);
 }
 
+.confirmation[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 32px;
+  align-items: center;
+}
+
 .confirmation::backdrop {
-  background: rgb(0 0 0 / 75%);
+  background: rgb(2 9 15 / 95%);
+}
+
+.confirmation__panel {
+  position: relative;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid rgb(255 181 71 / 35%);
+  background: #120d05;
+}
+
+/* Deux coins appuyés, comme un viseur. */
+.confirmation__panel::before,
+.confirmation__panel::after {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--color-warning);
+  content: "";
+  pointer-events: none;
+}
+
+.confirmation__panel::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.confirmation__panel::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+.confirmation__panel .button {
+  --button-color: var(--color-warning);
+
+  flex: 1;
 }
 
 .confirmation__title {
   margin: 0 0 8px;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 500;
+  line-height: 1.2;
 }
 
 .confirmation__action {
@@ -302,5 +348,24 @@
 
   .conversation-area {
     padding: 8px 32px 16px;
+  }
+
+  .confirmation[open] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .confirmation__core {
+    width: 88px;
+    justify-self: center;
+  }
+
+  /* Le délai restant est écrit en entier sous la demande. */
+  .confirmation__core :is(.core__label, .core__caption) {
+    display: none;
+  }
+
+  .confirmation__panel {
+    padding: 16px 20px;
   }
 }
