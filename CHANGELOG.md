@@ -65,6 +65,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   tableaux. Le bouton « Silence » l'interrompt, comme lui parler, verrouiller le profil ou lancer l'arrêt
   d'urgence. Chaque profil choisit parmi dix voix ou coupe la lecture dans ses réglages. La voix est
   fabriquée sur le PC ; 145 Mo de plus à télécharger une fois.
+- Appeler NEXUS par son nom : « Nexus, quelle heure est-il ? », sans toucher au PC, même fenêtre fermée.
+  Coupé au départ, il s'active dans les réglages de la voix, PIN redemandé. Le micro reste alors ouvert, ce
+  que montre un point ambre sur l'icône près de l'horloge ; son menu permet de le fermer. Les phrases qui ne
+  commencent pas par « Nexus » sont oubliées sur le PC. Le registre des profils passe en version 7.
 
 ### Changed
 - Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour

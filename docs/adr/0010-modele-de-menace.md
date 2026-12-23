@@ -62,6 +62,17 @@ Voix (étape 10a, [ADR-0020](0020-voix.md)) :
 - **Modèle ou bibliothèque modifiés** : empreintes vérifiées. NEXUS se connecte pour cela à un nouveau
   serveur, Hugging Face, seulement quand l'utilisateur demande le téléchargement.
 
+Appel « Nexus » (étape 10c, [ADR-0020](0020-voix.md), D13), par exception à la première ligne :
+
+- **Micro ouvert en continu** : coupé au départ, activé avec le PIN. Fenêtre fermée, un point ambre sur
+  l'icône près de l'horloge le montre. Windows ou profil verrouillé, il se ferme. Les phrases sans le
+  nom sont oubliées sur le PC.
+- **Appel par un tiers ou la télévision** : il peut faire lire à NEXUS des données du profil ouvert et
+  dépenser un peu de son budget. Une action à confirmer reste à l'écran, et la fenêtre ne prend pas le
+  clavier.
+- **Interface plantée** : le micro peut rester ouvert sans pouvoir envoyer de demande ; l'icône le montre
+  et permet de le fermer.
+
 ## Conséquences
 
 - Chaque nouvelle fonctionnalité se situe dans ce tableau ; une menace nouvelle met cet ADR à jour.
