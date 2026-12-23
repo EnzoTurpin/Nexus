@@ -212,7 +212,7 @@ fn is_in_windows_folder(target: &str) -> bool {
 }
 
 /// Nom du programme visé, sans dossier ni extension ; rien si la cible n'est pas un `.exe`.
-fn program_name(target: &str) -> Option<String> {
+pub(crate) fn program_name(target: &str) -> Option<String> {
     let target = target.to_lowercase();
     let file = target.rsplit(['\\', '/']).next()?;
     file.strip_suffix(".exe").map(str::to_owned)
