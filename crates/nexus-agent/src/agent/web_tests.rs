@@ -125,8 +125,8 @@ async fn should_mark_conversation_with_web_when_search_succeeded() {
     let open = store.current_conversation().expect("conversation lue");
     let content = store.outside_content(open.expect("conversation ouverte"));
     let expected = OutsideContent {
-        file: false,
         web: true,
+        ..OutsideContent::default()
     };
     assert_eq!(content.expect("marque lue"), expected);
 }
