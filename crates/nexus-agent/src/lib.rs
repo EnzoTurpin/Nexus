@@ -15,6 +15,7 @@ mod compaction_live_tests;
 mod compaction_tests;
 mod configuration;
 pub mod confirmation;
+pub mod control;
 mod date_message;
 mod error;
 mod events;
