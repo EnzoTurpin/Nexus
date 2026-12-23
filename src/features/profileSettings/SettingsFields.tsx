@@ -12,6 +12,7 @@ export const AVAILABLE_CAPABILITIES: readonly Capability[] = [
   "files",
   "applications",
   "web",
+  "screen",
 ];
 
 const AUTONOMY_KEYS = {
@@ -33,6 +34,7 @@ const CAPABILITY_KEYS = {
 const CAPABILITY_HINTS = [
   ["files", "profileSettings.capabilities.filesHint"],
   ["web", "profileSettings.capabilities.webHint"],
+  ["screen", "profileSettings.capabilities.screenHint"],
 ] as const;
 
 interface AutonomyFieldsetProps {

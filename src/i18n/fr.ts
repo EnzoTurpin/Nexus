@@ -16,6 +16,7 @@ import { voice } from "./fr/voice";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 29 du 2026-12-23 : regarder l'écran.
  * Version 28 du 2026-12-23 : appel « Nexus » à la voix.
  * Version 27 du 2026-12-23 : noyau de l'interface, repères du jour.
  * Version 26 du 2026-12-23 : NEXUS répond à voix haute.

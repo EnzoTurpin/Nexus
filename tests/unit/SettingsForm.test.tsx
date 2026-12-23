@@ -58,7 +58,7 @@ describe("SettingsForm", () => {
     await screen.findByRole("button", SAVE);
 
     // Assert
-    expect(field("Lecture de l'écran (bientôt)").disabled).toBe(true);
+    expect(field("Clavier et souris (bientôt)").disabled).toBe(true);
     expect(field("Retenir des souvenirs").disabled).toBe(false);
   });
 
@@ -93,6 +93,23 @@ describe("SettingsForm", () => {
     expect([web.disabled, web.checked]).toEqual([false, false]);
     expect(screen.getByText(/^Web : NEXUS cherche et lit des pages/).id).toBe(
       web.getAttribute("aria-describedby"),
+    );
+  });
+
+  it("should offer screen unchecked and say what is sent when its tool exists", async () => {
+    // Arrange
+    const opened = openSettings();
+    render(<App />);
+
+    // Act
+    await showSettings(opened.user);
+    await screen.findByRole("button", SAVE);
+
+    // Assert
+    const look = field("Regarder l'écran");
+    expect([look.disabled, look.checked]).toEqual([false, false]);
+    expect(screen.getByText(/^Regarder l'écran : quand tu le demandes/).id).toBe(
+      look.getAttribute("aria-describedby"),
     );
   });
 

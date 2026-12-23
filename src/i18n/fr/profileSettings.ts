@@ -34,7 +34,7 @@ export const profileSettings = {
     "NEXUS demande ton accord avant toute action qui modifie quelque chose.",
   "profileSettings.autonomy.free": "Libre",
   "profileSettings.autonomy.freeHint":
-    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier ou une consultation du web, jusqu'à une nouvelle conversation.",
+    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier, une consultation du web ou un regard sur l'écran, jusqu'à une nouvelle conversation.",
   "profileSettings.capabilities.legend": "Ce que NEXUS peut faire",
   "profileSettings.capabilities.memory": "Retenir des souvenirs",
   "profileSettings.capabilities.organization": "Notes, tâches et rappels",
@@ -44,8 +44,10 @@ export const profileSettings = {
   "profileSettings.capabilities.applications": "Ouvrir des applications",
   "profileSettings.capabilities.web": "Recherche sur le web",
   "profileSettings.capabilities.webHint":
-    "Web : NEXUS cherche et lit des pages. Les mots cherchés, ou l'adresse et ce qu'il veut y trouver, sont envoyés à Anthropic, sans le reste de la conversation. Il ne lit qu'une adresse que tu as écrite ou qu'une recherche a trouvée. Chaque recherche coûte environ un centime, compté dans ton budget ; une page coûte en général moins, un long PDF plus. Si un fichier a été lu dans la conversation, NEXUS te montre les mots ou l'adresse et demande ton accord à chaque fois.",
-  "profileSettings.capabilities.screen": "Lecture de l'écran",
+    "Web : NEXUS cherche et lit des pages. Les mots cherchés, ou l'adresse et ce qu'il veut y trouver, sont envoyés à Anthropic, sans le reste de la conversation. Il ne lit qu'une adresse que tu as écrite ou qu'une recherche a trouvée. Chaque recherche coûte environ un centime, compté dans ton budget ; une page coûte en général moins, un long PDF plus. Si un fichier ou l'écran a été lu dans la conversation, NEXUS te montre les mots ou l'adresse et demande ton accord à chaque fois.",
+  "profileSettings.capabilities.screen": "Regarder l'écran",
+  "profileSettings.capabilities.screenHint":
+    "Regarder l'écran : quand tu le demandes, NEXUS envoie à Anthropic une seule image de l'écran où tu travailles, avec tout ce qui y est affiché, pour environ deux centimes. L'image n'est pas gardée sur le PC, et NEXUS ne touche à rien. Après la lecture d'un fichier ou du web, il demande ton accord avant chaque image.",
   "profileSettings.capabilities.input": "Clavier et souris",
   "profileSettings.capabilities.soon": "{label} (bientôt)",
   "profileSettings.apps.title": "Bloquer des applications",
