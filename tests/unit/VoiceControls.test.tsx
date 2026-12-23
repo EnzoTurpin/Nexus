@@ -20,7 +20,11 @@ afterEach(() => {
   clearMocks();
 });
 
-const talkButton = () => screen.findByRole("button", { name: "Parler" });
+/** Bouton « Parler », une fois la conversation (vide) chargée : avant, une phrase reste dans le champ. */
+async function talkButton() {
+  await screen.findByText("Aucun message pour l'instant.");
+  return screen.findByRole("button", { name: "Parler" });
+}
 
 describe("VoiceControls", () => {
   it("should hide the button when voice is off", async () => {
