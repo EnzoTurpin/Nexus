@@ -4,6 +4,7 @@ import type {
   MonthlyUsage,
   ProfileSettings,
   ProfileSummary,
+  VoiceStatus,
 } from "../../../src/types/Ipc.types";
 
 export const MELVYN: ProfileSummary = { id: "melvyn", displayName: "Melvyn", hasPin: false };
@@ -27,6 +28,24 @@ export const SETTINGS: ProfileSettings = {
   monthlyBudgetMicros: 15_000_000,
   hasPin: false,
   pinResets: [],
+};
+
+/** Voix jamais activée, fichiers absents. */
+export const VOICE_OFF: VoiceStatus = {
+  enabled: false,
+  installed: false,
+  shortcut: false,
+  totalBytes: 671_607_391,
+  receivedBytes: null,
+  failure: null,
+};
+
+/** Voix prête à servir. */
+export const VOICE_READY: VoiceStatus = {
+  ...VOICE_OFF,
+  enabled: true,
+  installed: true,
+  shortcut: true,
 };
 
 export function snapshot(overrides: Partial<BootSnapshot> = {}): BootSnapshot {

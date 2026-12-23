@@ -10,6 +10,7 @@ import { PinSettings } from "./PinSettings";
 import { SettingsForm } from "./SettingsForm";
 import { UsageSummary } from "./UsageSummary";
 import { useProfileSettingsData } from "./useProfileSettingsData";
+import { VoiceSettings } from "./VoiceSettings";
 import "./profileSettings.css";
 
 /** Réglages du profil ouvert : consommation du mois, autonomie, capacités, budget et code PIN. */
@@ -53,6 +54,7 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
       {settings.status === "ready" ? (
         <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
       ) : null}
+      <VoiceSettings hasPin={profile.hasPin} />
       <AllowedFolders hasPin={profile.hasPin} />
       <BlockedApps hasPin={profile.hasPin} />
       <PinSettings profile={profile} />

@@ -2,6 +2,8 @@ import { type KeyboardEvent, type Ref, type SubmitEvent, useId, useState } from 
 
 import { MAX_MESSAGE_CHARS } from "../../constants/MESSAGE";
 import { t } from "../../i18n/translate";
+import { useVoice } from "./useVoice";
+import { VoiceControls } from "./VoiceControls";
 
 interface ComposerProps {
   /** Une réponse s'écrit : le bouton devient « Arrêter ». */
@@ -20,13 +22,11 @@ function isTooLong(text: string): boolean {
   return text.length > MAX_MESSAGE_CHARS && Array.from(text).length > MAX_MESSAGE_CHARS;
 }
 
-/** Saisie d'un message : Entrée envoie, Maj+Entrée va à la ligne. */
-export function Composer({ busy, disabled, onSend, onStop, inputRef }: ComposerProps) {
+/** Brouillon, envoi et voix : un texte entendu part comme un message écrit. */
+function useComposer({ busy, disabled, onSend }: ComposerProps) {
   const [text, setText] = useState("");
-  const id = useId();
   const tooLong = isTooLong(text);
   const canSend = !busy && !disabled && !tooLong && text.trim() !== "";
-  const buttonDisabled = !busy && !canSend;
 
   const send = () => {
     if (!canSend) return;
@@ -36,6 +36,29 @@ export function Composer({ busy, disabled, onSend, onStop, inputRef }: ComposerP
       if (!sent) setText((draft) => (draft === "" ? text : draft));
     });
   };
+  const voice = useVoice((heard, cutShort) => {
+    // Écoute coupée par sa durée maximale, réponse en cours ou envoi en échec : le texte entendu attend à la suite du brouillon.
+    const keep = () => {
+      setText((draft) => (draft === "" ? heard : `${draft} ${heard}`));
+    };
+    if (cutShort || busy || disabled) {
+      keep();
+      return;
+    }
+    void onSend(heard).then((sent) => {
+      if (!sent) keep();
+    });
+  });
+
+  return { text, setText, tooLong, canSend, send, voice };
+}
+
+/** Saisie d'un message : Entrée envoie, Maj+Entrée va à la ligne. */
+export function Composer(props: ComposerProps) {
+  const { busy, disabled, onStop, inputRef } = props;
+  const { text, setText, tooLong, canSend, send, voice } = useComposer(props);
+  const id = useId();
+  const buttonDisabled = !busy && !canSend;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,9 +88,12 @@ export function Composer({ busy, disabled, onSend, onStop, inputRef }: ComposerP
         }}
       />
       {tooLong ? <TooLong id={`${id}-error`} /> : null}
-      <button type="submit" className="button" disabled={buttonDisabled}>
-        {t(busy ? "conversation.composer.stop" : "conversation.composer.send")}
-      </button>
+      <div className="composer__actions">
+        <VoiceControls voice={voice} />
+        <button type="submit" className="button" disabled={buttonDisabled}>
+          {t(busy ? "conversation.composer.stop" : "conversation.composer.send")}
+        </button>
+      </div>
     </form>
   );
 }
