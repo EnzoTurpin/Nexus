@@ -192,6 +192,16 @@ mod tests {
     use super::super::listed;
     use super::super::tests::app;
     use super::*;
+    use crate::applications::LaunchError;
+
+    #[test]
+    fn should_stay_a_cancellation_when_launcher_was_stopped() {
+        // Act
+        let error = launch_error(LaunchError::Cancelled);
+
+        // Assert
+        assert!(matches!(error, ToolError::Cancelled));
+    }
 
     #[test]
     fn should_pick_app_when_name_matches_without_case() {
