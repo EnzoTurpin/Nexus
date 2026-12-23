@@ -10,6 +10,7 @@ use tokio_util::sync::CancellationToken;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
 use crate::transformations::log_transformations;
+use crate::usage::estimated_chars;
 
 /// Ce qui était déjà parti ou arrivé quand une réponse s'est interrompue : de quoi estimer le coût
 /// d'une réponse que l'API facture même inachevée (ADR-0012).
@@ -95,10 +96,7 @@ impl ModelClient {
         if cancel.is_cancelled() {
             return Ok(StreamOutcome::interrupted(None, None));
         }
-        let request_chars = serde_json::to_string(&params)
-            .map_err(|_| AgentError::Encoding)?
-            .chars()
-            .count();
+        let request_chars = estimated_chars(&params)?;
         let call = self
             .client
             .beta()

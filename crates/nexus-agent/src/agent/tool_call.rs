@@ -111,7 +111,7 @@ impl Agent {
             .await?;
         if state.executed(tool.name()) > executed_before {
             follow_execution(tool, state, events);
-        } else if tool.sends_text_out() {
+        } else if tool.sends_out() {
             // Un envoi sans résultat a pu être facturé : il compte dans la limite.
             state.record_execution(tool.name());
         }

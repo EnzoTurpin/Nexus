@@ -91,7 +91,7 @@ impl TurnState {
         };
         Rules {
             settings,
-            confirms_sending: self.outside.file,
+            read: self.outside,
         }
     }
 

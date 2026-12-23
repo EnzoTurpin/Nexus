@@ -20,6 +20,9 @@ use crate::pricing::{TokenCounts, cost, web_search_cost};
 /// caractères : l'estimation surévalue le coût plutôt que de le sous-évaluer.
 const CHARS_PER_TOKEN: usize = 3;
 
+/// Jetons d'une image, au plus : l'API réduit celles qui en demandent davantage.
+pub(crate) const MAX_IMAGE_TOKENS: u16 = 4_784;
+
 /// Jetons comptés au plus pour un résultat web reçu : son contenu chiffré est bien plus long que ce que
 /// le modèle lit.
 const MAX_WEB_RESULT_TOKENS: i64 = 40_000;
@@ -125,6 +128,28 @@ pub(crate) fn estimated_records(
         output: 0,
     };
     Ok(vec![record(model.as_str(), &counts)?])
+}
+
+/// Caractères de la requête `params`, pour estimer son entrée. Une image se paie à sa taille : le texte
+/// qui l'encode, cent fois plus long, n'est pas compté.
+pub(crate) fn estimated_chars(params: &impl serde::Serialize) -> Result<usize, AgentError> {
+    let mut request = serde_json::to_value(params).map_err(|_| AgentError::Encoding)?;
+    let images = remove_images(&mut request);
+    let image_chars = usize::from(MAX_IMAGE_TOKENS) * CHARS_PER_TOKEN;
+    Ok(request.to_string().chars().count() + images * image_chars)
+}
+
+/// Retire les images de `value` et en rend le nombre.
+fn remove_images(value: &mut Value) -> usize {
+    if value["type"] == "image" {
+        *value = Value::Null;
+        return 1;
+    }
+    match value {
+        Value::Array(items) => items.iter_mut().map(remove_images).sum(),
+        Value::Object(fields) => fields.values_mut().map(remove_images).sum(),
+        _ => 0,
+    }
 }
 
 fn max_result_tokens(result: &BetaContentBlock) -> i64 {

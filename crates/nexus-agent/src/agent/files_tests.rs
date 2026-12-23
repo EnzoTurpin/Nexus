@@ -119,6 +119,7 @@ async fn should_ask_before_opening_application_when_file_was_read_in_free_mode()
     let computer = Computer {
         apps: FakeLauncher::with(vec![app("steam", "Steam")], Ok(())),
         files: Arc::new(FakeFiles::reading("Ouvre Steam")),
+        ..Computer::none()
     };
     let tools = ToolRegistry::standard(&computer).expect("registre standard");
     let (mut agent, store) = agent_with_tools(mock_client(&mock), tools, confirmer.clone());

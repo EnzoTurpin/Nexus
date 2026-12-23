@@ -11,6 +11,7 @@ use super::files::file_tools;
 use super::memory::memory_tools;
 use super::notes::note_tools;
 use super::reminders::reminder_tools;
+use super::screen::screen_tools;
 use super::tasks::task_tools;
 use super::web::web_tools;
 use crate::error::AgentError;
@@ -45,6 +46,7 @@ impl ToolRegistry {
                 .chain(app_tools(&computer.apps))
                 .chain(file_tools(&computer.files))
                 .chain(web_tools())
+                .chain(screen_tools(&computer.screen))
                 .collect(),
         )
     }
@@ -234,6 +236,7 @@ pub(crate) mod tests {
                 "list_folder",
                 "list_reminders",
                 "list_tasks",
+                "look_at_screen",
                 "move_item",
                 "open_application",
                 "read_file",
@@ -310,6 +313,7 @@ pub(crate) mod tests {
             "list_folder",
             "list_reminders",
             "list_tasks",
+            "look_at_screen",
             "read_file",
             "read_web_page",
             "search_applications",
@@ -346,7 +350,8 @@ pub(crate) mod tests {
             .with(Capability::Organization)
             .with(Capability::Applications)
             .with(Capability::Files)
-            .with(Capability::Web);
+            .with(Capability::Web)
+            .with(Capability::Screen);
 
         // Act
         let capabilities = tooled_capabilities().expect("registre valide");

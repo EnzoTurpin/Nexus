@@ -12,6 +12,7 @@ mod labels;
 mod links;
 mod logging;
 mod notifier;
+mod screen;
 #[cfg(test)]
 mod security_guard;
 mod toast;
@@ -129,6 +130,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             Arc::new(disk::WindowsDisk),
             Arc::new(IsolatedReader::installed()?),
         ),
+        screen: Arc::new(screen::WindowsScreen),
     };
     app.manage(open_core(app, computer)?);
     app.manage(catalog);

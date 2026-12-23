@@ -233,6 +233,20 @@ fn should_estimate_input_from_request_size_when_no_reply_received() {
 }
 
 #[test]
+fn should_count_fixed_price_when_request_holds_heavy_image() {
+    // Arrange
+    let source = json!({ "type": "base64", "data": "A".repeat(1_000_000) });
+    let request = json!({ "messages": [{ "content": [{ "type": "image", "source": source }] }] });
+
+    // Act
+    let chars = estimated_chars(&request).expect("taille estimée");
+
+    // Assert
+    let image = usize::from(MAX_IMAGE_TOKENS) * CHARS_PER_TOKEN;
+    assert!((image..image + 100).contains(&chars));
+}
+
+#[test]
 fn should_record_nothing_when_request_never_left() {
     // Arrange
     let partial = Partial::default();

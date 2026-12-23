@@ -229,7 +229,7 @@ async fn should_not_send_request_when_budget_is_exhausted() {
     // Arrange
     let mock = MockHttpClient::new();
     let (mut context, store) = setup(&mock, URL);
-    context.web.monthly_budget = Some(MicroUsd::from_micros(0));
+    context.side.monthly_budget = Some(MicroUsd::from_micros(0));
 
     // Act
     let read = read(URL, &context, &store).await;
@@ -305,8 +305,8 @@ async fn should_record_cost_when_reading_is_cancelled() {
     let mock = MockHttpClient::new();
     push_open_stream(&mock, "Début");
     let (mut context, store) = setup(&mock, URL);
-    context.web.client = mock_client_with_timer(&mock);
-    let cancel = context.web.cancel.clone();
+    context.side.client = mock_client_with_timer(&mock);
+    let cancel = context.side.cancel.clone();
 
     // Act
     let (read, ()) = tokio::join!(read(URL, &context, &store), async {

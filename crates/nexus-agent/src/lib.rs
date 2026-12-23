@@ -23,7 +23,9 @@ mod history;
 mod model;
 mod pricing;
 mod request;
+mod screen;
 mod settings;
+mod side;
 mod store;
 #[cfg(test)]
 mod test_support;
@@ -40,6 +42,7 @@ pub use files::{
     CheckedChange, Computer, FileChange, FileEntry, FileError, FileLibrary, FilePlace, FileStamp,
     FolderContent, FoundFiles, FoundPlace,
 };
+pub use screen::{CaptureError, NoScreen, ScreenCapturer, Screenshot, fitted_size};
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;
 pub use tokio_util::sync::CancellationToken;

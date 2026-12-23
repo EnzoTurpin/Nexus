@@ -15,8 +15,8 @@ use super::series::Stop;
 use super::tool_call::CallAnswer;
 use super::turn::TurnState;
 use crate::error::AgentError;
+use crate::side::SideRequests;
 use crate::tools::{PreparedCall, ToolContext, ToolError};
-use crate::web::WebSearcher;
 
 /// Ce que le journal retient d'un appel, avec la réponse de l'utilisateur.
 type AuditedCall<'a> = (&'a CallAudit, Option<UserResponse>);
@@ -27,7 +27,8 @@ impl Agent {
         ToolContext {
             store: self.store.clone(),
             now: self.clock.now(),
-            web: WebSearcher {
+            settings: self.settings.clone(),
+            side: SideRequests {
                 client: self.client.clone(),
                 store: self.store.clone(),
                 clock: Arc::clone(&self.clock),

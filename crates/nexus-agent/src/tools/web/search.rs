@@ -2,13 +2,14 @@
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::{OutsideSource, ProfileStore};
+use nexus_storage::{OutsideContent, OutsideSource, ProfileStore};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::sending_error;
+use super::is_private;
 use crate::confirmation::ConfirmationText;
 use crate::error::AgentError;
+use crate::tools::sending_error;
 use crate::tools::text::checked_text;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError, parse, storage_error};
 use crate::web::WebFindings;
@@ -81,8 +82,12 @@ impl Tool for SearchWeb {
         Some(OutsideSource::Web)
     }
 
-    fn sends_text_out(&self) -> bool {
+    fn sends_out(&self) -> bool {
         true
+    }
+
+    fn confirms_after(&self, read: OutsideContent) -> bool {
+        is_private(read)
     }
 
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
@@ -111,12 +116,12 @@ impl PreparedCall for Search {
     }
 
     fn check<'a>(&'a self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
-        Box::pin(async move { context.web.check_budget().await.map_err(sending_error) })
+        Box::pin(async move { context.side.check_budget().await.map_err(sending_error) })
     }
 
     fn gather<'a>(&'a mut self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
-            let found = context.web.search(&self.query).await;
+            let found = context.side.search(&self.query).await;
             self.found = Some(found.map_err(sending_error)?);
             Ok(())
         })

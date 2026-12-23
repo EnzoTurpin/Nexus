@@ -17,7 +17,7 @@ use crate::confirmation::Confirmer;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::files::Computer;
-use crate::settings::TurnSettings;
+use crate::settings::{TurnSettings, current};
 use crate::store::SharedStore;
 use crate::tools::registry::ToolRegistry;
 use compact::needs_compaction;
@@ -47,6 +47,8 @@ mod reconfigure;
 mod reconfigure_tests;
 mod repair;
 mod retry;
+#[cfg(test)]
+mod screen_tests;
 mod series;
 #[cfg(test)]
 mod settings_tests;
@@ -227,14 +229,9 @@ impl Agent {
         Ok(outcome)
     }
 
-    /// Réglages du profil à cet instant : la session peut les changer pendant un tour. Une
-    /// session fermée ne permet plus rien : le tour s'arrête à la vérification suivante.
+    /// Réglages du profil à cet instant.
     fn settings(&self) -> TurnSettings {
-        if self.settings.has_changed().is_err() {
-            tracing::warn!("session fermée : réglages du profil retirés");
-            return TurnSettings::closed();
-        }
-        *self.settings.borrow()
+        current(&self.settings)
     }
 
     /// Remplace les réglages relus par l'agent, comme le ferait la session.

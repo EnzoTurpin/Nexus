@@ -191,7 +191,7 @@ async fn should_refuse_settings_when_capability_has_no_tool() {
     // Arrange
     let harness = unlocked_harness().await;
     let settings = ProfileSettingsInput {
-        capabilities: vec!["memory".to_owned(), "screen".to_owned()],
+        capabilities: vec!["memory".to_owned(), "input".to_owned()],
         ..free_settings()
     };
 
@@ -207,7 +207,7 @@ async fn should_refuse_capability_before_pin_when_pin_wrong() {
     // Arrange
     let harness = unlocked_harness().await;
     let settings = ProfileSettingsInput {
-        capabilities: vec!["screen".to_owned()],
+        capabilities: vec!["input".to_owned()],
         ..free_settings()
     };
 
