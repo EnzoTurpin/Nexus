@@ -64,7 +64,7 @@
   max-width: 92%;
 }
 
-.message--assistant .message__text {
+.message--assistant .message__body {
   font-size: 1.2rem;
   line-height: 1.45;
 }
@@ -88,6 +88,64 @@
   overflow-wrap: anywhere;
   /* Un caractère de sens d'écriture dans le texte ne déborde pas sur le reste du message. */
   unicode-bidi: plaintext;
+}
+
+.message__body {
+  display: grid;
+  gap: 10px;
+}
+
+.message__heading {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--color-accent);
+  font-weight: 600;
+  unicode-bidi: plaintext;
+}
+
+.message__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.message__item--depth-1 {
+  margin-left: 20px;
+}
+
+.message__item--depth-2 {
+  margin-left: 40px;
+}
+
+.message__item--depth-3 {
+  margin-left: 60px;
+}
+
+.message__marker {
+  color: var(--color-accent);
+}
+
+.message__code {
+  margin: 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  background: var(--color-tint);
+}
+
+.message__rule {
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
 }
 
 .message__link {
