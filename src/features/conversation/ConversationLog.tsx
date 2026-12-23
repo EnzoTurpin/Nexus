@@ -14,8 +14,8 @@ interface ConversationLogProps {
 }
 
 /**
- * Messages de la conversation, en texte brut (décision D6), le plus récent en bas. Seules les adresses
- * du web des réponses terminées se cliquent.
+ * Messages de la conversation, le plus récent en bas. Les réponses sont mises en forme, les messages de
+ * l'utilisateur restent en texte brut (ADR-0015, D6).
  */
 export function ConversationLog({ entries, live }: ConversationLogProps) {
   const log = useRef<HTMLOListElement>(null);
@@ -85,7 +85,7 @@ function LiveMessage({ live }: { readonly live: LiveReply }) {
       <p className="message__meta">
         <span className="message__author">{t("conversation.author.assistant")}</span>
       </p>
-      {live.text === "" ? null : <p className="message__text">{live.text}</p>}
+      {live.text === "" ? null : <MessageText text={live.text} hasLinks={false} />}
       {live.text === "" || live.activity !== null ? (
         <p className="message__note">{activityText(live.activity)}</p>
       ) : null}
