@@ -46,7 +46,7 @@ coûter cher sans que personne ne s'en aperçoive.
   l'écriture, sera mesuré avant d'être adopté.
 - Un tour interrompu est facturé d'après la partie déjà reçue : c'est une estimation.
 
-## Amendement du 2026-12-23 (proposé)
+## Amendement du 2026-12-23 (accepté)
 
 - Claude Haiku 5.5 lit les résultats du web ([ADR-0019](0019-recherche-web.md)). Tarifs, dans le même
   ordre : 0,10 / 0,125 / 0,20 / 0,01 / 0,50 $ ; cinq fois plus quand l'entrée d'une requête dépasse

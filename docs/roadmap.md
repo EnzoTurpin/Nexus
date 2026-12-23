@@ -94,10 +94,10 @@ Points reportés par la revue de 6a :
      dossiers autorisés) ;
    - 8d : lire les PDF et les documents Word, dans un processus à part et borné, après comparaison
      de leurs bibliothèques.
-9. Recherche web ([ADR-0019](adr/0019-recherche-web.md), proposé), en deux livraisons :
+9. Recherche web ([ADR-0019](adr/0019-recherche-web.md)), en deux livraisons :
    - 9a (faite) : chercher, dans une requête à part qui ne contient que les mots cherchés, sources cliquables,
      base v10 ; accord demandé à chaque recherche après la lecture d'un fichier ;
-   - 9b : lire une page donnée par l'utilisateur ou trouvée par une recherche, avec les mêmes accords.
+   - 9b (faite) : lire une page donnée par l'utilisateur ou trouvée par une recherche, avec les mêmes accords.
 
 Points reportés par l'audit de sécurité de l'étape 2 :
 
