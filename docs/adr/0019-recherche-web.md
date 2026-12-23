@@ -1,7 +1,7 @@
 # ADR-0019 : Recherche sur le web
 
 **Date** : 2026-12-23  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
