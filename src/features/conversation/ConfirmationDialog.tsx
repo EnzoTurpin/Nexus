@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { MicrophoneNotice } from "../../app/MicrophoneNotice";
 import { NexusCore } from "../../components/core/NexusCore";
 import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
@@ -77,6 +78,7 @@ export function ConfirmationDialog({ request }: { readonly request: Confirmation
           <RequestText request={request} />
         </div>
         <p className="confirmation__expiry">{expiryText(remaining)}</p>
+        <MicrophoneNotice />
         <FormError error={answer.error} />
         <Answers rejectRef={reject} onAnswer={answer.run} approveReady={approveReady} />
       </div>

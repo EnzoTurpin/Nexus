@@ -3,7 +3,7 @@ import { type KeyboardEvent, type Ref, type SubmitEvent, useEffect, useId, useSt
 import { MAX_MESSAGE_CHARS } from "../../constants/MESSAGE";
 import { t } from "../../i18n/translate";
 import { type VoiceActivity, voiceActivityOf } from "./coreState";
-import { useVoice } from "./useVoice";
+import { useSharedMicrophone, useVoice } from "./useVoice";
 import { VoiceControls } from "./VoiceControls";
 
 interface ComposerProps {
@@ -54,6 +54,7 @@ function useComposer({ busy, disabled, onSend, onVoice }: ComposerProps) {
   });
 
   const activity = voiceActivityOf(voice);
+  useSharedMicrophone(activity === "listening");
   useEffect(() => {
     onVoice(activity);
   }, [activity, onVoice]);

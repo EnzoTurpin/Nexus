@@ -126,6 +126,18 @@ function phaseAfter(event: VoiceEvent): VoicePhase {
   }
 }
 
+/** Dit à toute l'interface que le micro est ouvert, pour les boîtes modales. */
+export function useSharedMicrophone(open: boolean) {
+  const { dispatch } = useAppContext();
+  useEffect(() => {
+    if (!open) return;
+    dispatch({ type: "microphoneChanged", open: true });
+    return () => {
+      dispatch({ type: "microphoneChanged", open: false });
+    };
+  }, [open, dispatch]);
+}
+
 /** Suit les écoutes, et ramène à la conversation : le témoin du micro doit être visible. */
 function useVoiceEvents(handler: (event: VoiceEvent) => void, onFailure: (error: unknown) => void) {
   const { state, dispatch } = useAppContext();

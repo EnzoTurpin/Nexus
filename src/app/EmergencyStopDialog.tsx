@@ -3,6 +3,7 @@ import { useId, useRef } from "react";
 import { NexusCore } from "../components/core/NexusCore";
 import { useModal } from "../hooks/useModal";
 import { t } from "../i18n/translate";
+import { MicrophoneNotice } from "./MicrophoneNotice";
 import "./emergencyStop.css";
 
 /**
@@ -33,6 +34,7 @@ export function EmergencyStopDialog({ onDismiss }: { readonly onDismiss: () => v
             {t("app.emergency.stopped")}
           </h2>
         </div>
+        <MicrophoneNotice />
         <button ref={close} type="button" className="button" onClick={onDismiss}>
           {t("app.banner.dismiss")}
         </button>
