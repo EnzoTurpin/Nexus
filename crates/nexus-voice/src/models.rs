@@ -95,6 +95,19 @@ const SPEAKING_FILES: &[ModelFile] = &[
     },
 ];
 
+/// Dossier du détecteur de parole Silero (MIT), utile au seul appel « Nexus ».
+const WAKING_FOLDER: &str = "silero-vad";
+
+/// Version figée de la source : son contenu ne peut pas changer.
+const WAKING_SOURCE: &str =
+    "https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc";
+
+const WAKING_FILES: &[ModelFile] = &[ModelFile {
+    name: "silero_vad.onnx",
+    size: 1_807_522,
+    sha256: "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28",
+}];
+
 /// Délai pour joindre la source, puis entre deux morceaux reçus.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
@@ -127,6 +140,17 @@ impl ModelStore {
             folder: root.join(SPEAKING_FOLDER),
             source: SPEAKING_SOURCE.to_owned(),
             files: SPEAKING_FILES,
+            https_only: true,
+        }
+    }
+
+    /// Détecteur de parole de l'appel « Nexus », rangé sous `root`.
+    #[must_use]
+    pub fn waking(root: &Path) -> Self {
+        Self {
+            folder: root.join(WAKING_FOLDER),
+            source: WAKING_SOURCE.to_owned(),
+            files: WAKING_FILES,
             https_only: true,
         }
     }
