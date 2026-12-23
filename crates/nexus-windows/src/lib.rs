@@ -8,6 +8,7 @@ mod confined;
 mod files;
 mod links;
 mod recycle;
+mod screen;
 mod session;
 mod window;
 
@@ -16,5 +17,6 @@ pub use confined::{ConfinedError, Finished, Limits, run_confined};
 pub use files::{OpenedFile, hold_folder, move_without_replacing, open_alone, opened_file};
 pub use links::{LinkError, open_link};
 pub use recycle::{RecycleError, recycle};
+pub use screen::{ScreenError, ScreenImage, capture_screen};
 pub use session::is_away;
 pub use window::show_without_focus;
