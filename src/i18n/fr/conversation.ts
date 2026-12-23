@@ -40,6 +40,7 @@ export const conversation = {
   "conversation.activity.trashItem": "NEXUS met un élément à la corbeille…",
   "conversation.activity.searchWeb": "NEXUS cherche sur le web…",
   "conversation.activity.readWebPage": "NEXUS lit une page web…",
+  "conversation.activity.lookAtScreen": "NEXUS regarde ton écran…",
   "conversation.live.replied": "NEXUS a répondu.",
   "conversation.composer.label": "Ton message",
   "conversation.composer.send": "Envoyer",

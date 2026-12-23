@@ -40,6 +40,7 @@ const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
   trash_item: "conversation.activity.trashItem",
   search_web: "conversation.activity.searchWeb",
   read_web_page: "conversation.activity.readWebPage",
+  look_at_screen: "conversation.activity.lookAtScreen",
 };
 
 /** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */

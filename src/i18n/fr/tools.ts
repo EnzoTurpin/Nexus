@@ -32,4 +32,5 @@ export const tools = {
   "tools.files.trashFolder": "Mettre un dossier et tout son contenu à la corbeille",
   "tools.web.search": "Chercher ces mots sur le web",
   "tools.web.readPage": "Lire cette page web",
+  "tools.screen.look": "Prendre une image de ton écran et l'envoyer à Anthropic pour y chercher",
 } as const;

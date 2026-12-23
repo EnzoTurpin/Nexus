@@ -109,6 +109,7 @@ export const CONFIRMATION_ACTIONS = [
   "tools.files.trashFolder",
   "tools.web.search",
   "tools.web.readPage",
+  "tools.screen.look",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [
