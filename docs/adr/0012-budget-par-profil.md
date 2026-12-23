@@ -45,3 +45,11 @@ coûter cher sans que personne ne s'en aperçoive.
 - NEXUS utilise le cache automatique de 5 minutes. Le cache d'une heure, deux fois plus cher à
   l'écriture, sera mesuré avant d'être adopté.
 - Un tour interrompu est facturé d'après la partie déjà reçue : c'est une estimation.
+
+## Amendement du 2026-12-23 (proposé)
+
+- Claude Haiku 5.5 lit les résultats du web ([ADR-0019](0019-recherche-web.md)). Tarifs, dans le même
+  ordre : 0,10 / 0,125 / 0,20 / 0,01 / 0,50 $ ; cinq fois plus quand l'entrée d'une requête dépasse
+  100 000 jetons, cache compris.
+- Une recherche sur le web coûte 0,01 $, enregistrée sur une ligne à part (`web_search`, sans jeton). Une
+  recherche interrompue après ses résultats est comptée.
