@@ -5,9 +5,22 @@ export type Inline =
   | { readonly kind: "text" | "link" | "code"; readonly text: string }
   | { readonly kind: "strong" | "emphasis"; readonly parts: readonly Inline[] };
 
-/** Dans l'ordre : code, lien titré, gras, italique, adresse. */
-const MARKS =
-  /`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*(?=[^\s*])(.+?)(?<=\S)\*\*|(?<![\p{L}\p{N}*])\*(?=[^\s*])([^*\n]+)(?<=\S)\*(?![\p{L}\p{N}*])|https?:\/\/[^\s<>"«»]+/gsu;
+/**
+ * Dans l'ordre : code, lien titré, gras, italique, adresse. Des étoiles collées à une lettre, un chiffre
+ * ou une barre oblique n'ouvrent rien : `2**10` et `src/**` restent entiers.
+ */
+const MARKS = new RegExp(
+  [
+    /`([^`\n]+)`/,
+    /\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/,
+    /(?<![\p{L}\p{N}*/])\*\*(?=[^\s/])(.{1,2000}?)(?<=\S)\*\*(?![\p{L}\p{N}*/])/su,
+    /(?<![\p{L}\p{N}*/])\*(?=[^\s*/])([^*\n]+)(?<=\S)\*(?![\p{L}\p{N}*/])/u,
+    /https?:\/\/[^\s<>"«»]+/,
+  ]
+    .map((mark) => mark.source)
+    .join("|"),
+  "gsu",
+);
 
 /** Met en forme `text` ; un signe sans son pendant reste affiché. */
 export function markdownInline(text: string): readonly Inline[] {

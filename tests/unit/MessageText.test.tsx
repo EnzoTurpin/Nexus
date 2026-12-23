@@ -20,9 +20,17 @@ describe("MessageText", () => {
 
     // Assert
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "1.Lait",
+      "1.Lait•entier",
       "•entier",
     ]);
+  });
+
+  it("should isolate the address when a title holds a direction sign", () => {
+    // Act
+    render(<MessageText text={"[Banque\u202E](https://a.fr)"} />);
+
+    // Assert
+    expect(screen.getByRole("link").getAttribute("dir")).toBe("ltr");
   });
 
   it("should show HTML as written when a reply holds some", () => {

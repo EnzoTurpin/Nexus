@@ -24,6 +24,16 @@ describe("markdownInline", () => {
     ],
     ["code, whose signs stay", "`**a**`", [{ kind: "code", text: "**a**" }]],
     ["a bold address", "**https://a.fr**", [{ kind: "strong", parts: [link("https://a.fr")] }]],
+    [
+      "a titled link whose address holds parentheses",
+      "[Mercure](https://a.fr/Mercure_(planète))",
+      [text("Mercure"), text(" ("), link("https://a.fr/Mercure_(planète)"), text(")")],
+    ],
+    [
+      "italic wholly inside bold",
+      "***a***",
+      [{ kind: "strong", parts: [{ kind: "emphasis", parts: [text("a")] }] }],
+    ],
     ["an address holding stars", "https://a.fr/*b*c", [link("https://a.fr/*b*c")]],
     [
       "a titled link, with its address",
@@ -37,6 +47,8 @@ describe("markdownInline", () => {
   it.each([
     ["a mark still open", "Il est **23 h"],
     ["multiplications", "2 * 3 * 4 et 2*3*4"],
+    ["powers", "2**10 + 3**4"],
+    ["file patterns", "src/**/*.ts et tests/**/*.ts"],
     ["HTML", "<b>gras</b>"],
     ["underscores in a name", "mon_beau_fichier"],
   ])("should leave %s as written", (_name, value) => {

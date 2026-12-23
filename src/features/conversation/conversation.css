@@ -111,22 +111,14 @@
   list-style: none;
 }
 
+.message__list .message__list {
+  margin-top: 4px;
+}
+
 .message__item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 8px;
-}
-
-.message__item--depth-1 {
-  margin-left: 20px;
-}
-
-.message__item--depth-2 {
-  margin-left: 40px;
-}
-
-.message__item--depth-3 {
-  margin-left: 60px;
 }
 
 .message__marker {

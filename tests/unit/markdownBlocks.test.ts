@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { type Block, markdownBlocks } from "../../src/features/conversation/markdownBlocks";
+import {
+  type Block,
+  type ListItem,
+  markdownBlocks,
+} from "../../src/features/conversation/markdownBlocks";
 
-const item = (text: string, depth = 0, number: number | null = null) => ({ text, depth, number });
+const item = (text: string, number: number | null = null, children: readonly object[] = []) =>
+  expect.objectContaining({ text, number, children }) as ListItem;
 
 describe("markdownBlocks", () => {
   it.each<[string, string, readonly Block[]]>([
@@ -22,6 +27,11 @@ describe("markdownBlocks", () => {
         { kind: "paragraph", text: "Texte" },
       ],
     ],
+    [
+      "a heading ending with a sign",
+      "## Apprendre C#",
+      [{ kind: "heading", text: "Apprendre C#" }],
+    ],
     ["a rule", "* * *", [{ kind: "rule" }]],
     [
       "a list right after a sentence",
@@ -34,7 +44,7 @@ describe("markdownBlocks", () => {
     [
       "a numbered list with blank lines and nested items",
       "1. un\n   - sous\n\n2. deux\n   suite",
-      [{ kind: "list", items: [item("un", 0, 1), item("sous", 1), item("deux\nsuite", 0, 2)] }],
+      [{ kind: "list", items: [item("un", 1, [item("sous")]), item("deux\nsuite", 2)] }],
     ],
     [
       "code, kept as written",

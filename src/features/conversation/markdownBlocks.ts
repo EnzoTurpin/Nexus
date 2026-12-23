@@ -1,8 +1,8 @@
-/** Élément d'une liste ; `depth` compte à partir de 0, `number` est vide pour une puce. */
+/** Élément d'une liste, avec ceux qu'il contient ; `number` est vide pour une puce. */
 export interface ListItem {
   readonly text: string;
-  readonly depth: number;
   readonly number: number | null;
+  readonly children: readonly ListItem[];
 }
 
 /** Bloc d'une réponse. Un tableau reste un paragraphe, montré tel qu'il est écrit. */
@@ -12,10 +12,11 @@ export type Block =
   | { readonly kind: "rule" };
 
 const FENCE = /^\s*(`{3,}|~{3,})([^`]*)$/;
-const HEADING = /^ {0,3}#{1,6}\s+(.+?)\s*#*$/;
+const HEADING = /^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/;
 const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const ITEM = /^(\s*)(?:[-*+•]|(\d{1,9})[.)])\s+(.+)$/;
-const MAX_DEPTH = 3;
+/** Au-delà, les éléments restent au même niveau. */
+const MAX_DEPTH = 4;
 
 /** Découpe une réponse écrite en Markdown, même encore incomplète, en blocs à afficher. */
 export function markdownBlocks(text: string): readonly Block[] {
@@ -76,20 +77,33 @@ function listEnd(lines: readonly string[], from: number): number {
   return end;
 }
 
+interface OpenItem {
+  text: string;
+  readonly indent: number;
+  readonly number: number | null;
+  readonly children: OpenItem[];
+}
+
 function listItems(lines: readonly string[]): readonly ListItem[] {
-  const items: ListItem[] = [];
-  const indents: number[] = [];
+  const roots: OpenItem[] = [];
+  /** Du premier niveau au dernier élément lu. */
+  const path: OpenItem[] = [];
   for (const line of lines) {
     const [, space = "", number, text = ""] = ITEM.exec(line) ?? [];
-    const last = items.at(-1);
+    const last = path.at(-1);
     if (text !== "") {
-      while (indents.length > 0 && (indents.at(-1) ?? 0) >= space.length) indents.pop();
-      const depth = Math.min(indents.length, MAX_DEPTH);
-      indents.push(space.length);
-      items.push({ text, depth, number: number === undefined ? null : Number(number) });
+      while (path.length >= MAX_DEPTH || (path.at(-1)?.indent ?? -1) >= space.length) path.pop();
+      const item = {
+        text,
+        indent: space.length,
+        number: number === undefined ? null : Number(number),
+        children: [],
+      };
+      (path.at(-1)?.children ?? roots).push(item);
+      path.push(item);
     } else if (last !== undefined && line.trim() !== "") {
-      items[items.length - 1] = { ...last, text: `${last.text}\n${line.trim()}` };
+      last.text += `\n${line.trim()}`;
     }
   }
-  return items;
+  return roots;
 }
