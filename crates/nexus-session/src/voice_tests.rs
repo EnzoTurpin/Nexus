@@ -454,6 +454,7 @@ async fn should_show_models_when_downloaded() {
         serde_json::to_value(status).expect("état sérialisé"),
         json!({
             "enabled": true, "installed": true, "shortcut": true, "totalBytes": 100,
+            "missingBytes": 0, "speech": { "enabled": true, "voice": 9, "installed": true },
             "receivedBytes": null, "failure": null
         })
     );

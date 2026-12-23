@@ -1,4 +1,4 @@
-//! Micro, modèles et interface simulés pour les tests de la voix.
+//! Micro, haut-parleur, modèles et interface simulés pour les tests de la voix.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use nexus_agent::CancellationToken;
 use serde_json::Value;
 
+use crate::speech::{Speaking, SpeechEnd};
 use crate::voice::{Listening, VoiceEngine, VoiceError, VoiceSink};
 
 /// Micro et modèles simulés.
@@ -16,6 +17,49 @@ pub(crate) struct FakeEngine {
     pub(crate) heard: Result<&'static str, VoiceError>,
     /// Micros ouverts en ce moment.
     pub(crate) open: Arc<AtomicUsize>,
+    pub(crate) can_speak: bool,
+    pub(crate) speech: Arc<FakeSpeech>,
+}
+
+/// Ce que NEXUS dit, et la fin de sa dernière lecture, que le test déclenche.
+#[derive(Default)]
+pub(crate) struct FakeSpeech {
+    said: Mutex<Vec<String>>,
+    end: Mutex<Option<SpeechEnd>>,
+}
+
+impl FakeSpeech {
+    /// Étapes des lectures : « voix 9 », les textes, « fini », puis « tu » quand elle est abandonnée.
+    pub(crate) fn said(&self) -> Vec<String> {
+        self.said.lock().expect("verrou libre").clone()
+    }
+
+    fn note(&self, step: String) {
+        self.said.lock().expect("verrou libre").push(step);
+    }
+
+    pub(crate) fn end(&self, result: Result<(), VoiceError>) {
+        let end = self.end.lock().expect("verrou libre").take();
+        end.expect("lecture commencée")(result);
+    }
+}
+
+struct FakeSpeaking(Arc<FakeSpeech>);
+
+impl Speaking for FakeSpeaking {
+    fn say(&self, delta: &str) {
+        self.0.note(delta.to_owned());
+    }
+
+    fn finish(&self) {
+        self.0.note("fini".to_owned());
+    }
+}
+
+impl Drop for FakeSpeaking {
+    fn drop(&mut self) {
+        self.0.note("tu".to_owned());
+    }
 }
 
 struct FakeListening {
@@ -40,6 +84,14 @@ impl VoiceEngine for FakeEngine {
         self.installed.load(Ordering::SeqCst)
     }
 
+    fn can_speak(&self) -> bool {
+        self.can_speak
+    }
+
+    fn missing_bytes(&self) -> u64 {
+        if self.is_installed() { 0 } else { 100 }
+    }
+
     fn total_bytes(&self) -> u64 {
         100
     }
@@ -62,6 +114,12 @@ impl VoiceEngine for FakeEngine {
             open: Arc::clone(&self.open),
         }))
     }
+
+    fn speak(&self, voice: u8, ended: SpeechEnd) -> Box<dyn Speaking> {
+        self.speech.note(format!("voix {voice}"));
+        *self.speech.end.lock().expect("verrou libre") = Some(ended);
+        Box::new(FakeSpeaking(Arc::clone(&self.speech)))
+    }
 }
 
 pub(crate) fn engine() -> FakeEngine {
@@ -71,6 +129,8 @@ pub(crate) fn engine() -> FakeEngine {
         microphone: Ok(()),
         heard: Ok("quelle heure est-il ?"),
         open: Arc::default(),
+        can_speak: true,
+        speech: Arc::default(),
     }
 }
 

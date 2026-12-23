@@ -49,6 +49,7 @@ pub use tools::text::folded;
 /// Faux serveur de l'API et réponse type, pour les tests des crates qui pilotent l'agent.
 #[cfg(feature = "test-util")]
 pub mod test_util {
+    pub use anthropic::ErrorType;
     pub use anthropic::transport::mock::MockHttpClient;
     pub use anthropic::types::beta::messages::BetaMessage;
 }

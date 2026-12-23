@@ -29,18 +29,30 @@ impl AppCore {
         text: &str,
         sink: EventSink,
     ) -> Result<TurnOutcomeDto, SessionError> {
+        // Un nouveau message rend la lecture précédente inutile.
+        let session = self.active().await?;
+        session.speech.silence()?;
+        self.run_message(&session, text, sink).await
+    }
+
+    /// Envoie `text` dans `session`, et nulle part ailleurs : un autre profil a pu s'ouvrir depuis.
+    pub(crate) async fn run_message(
+        &self,
+        session: &Arc<Session>,
+        text: &str,
+        sink: EventSink,
+    ) -> Result<TurnOutcomeDto, SessionError> {
         if text.chars().count() > MAX_MESSAGE_CHARS {
             return Err(SessionError::MessageTooLong);
         }
-        let session = self.active().await?;
-        let mut agent = take_agent(&session)?;
+        let mut agent = take_agent(session)?;
         let (confirmations, confirmation_events) = unbounded_channel();
         let turn = session.begin_turn(Arc::new(move |event| {
             if confirmations.send(event).is_err() {
                 tracing::debug!("événement de confirmation après la fin du relais");
             }
         }))?;
-        let Some(agent) = self.ready_agent(&session, &mut agent, &turn.cancel).await? else {
+        let Some(agent) = self.ready_agent(session, &mut agent, &turn.cancel).await? else {
             return Ok(TurnOutcome::Cancelled.into());
         };
         let relayed = Relayed {
@@ -49,7 +61,7 @@ impl AppCore {
         };
         let outcome = run_turn(agent, text, relayed, confirmation_events, &turn.cancel).await;
         // Un outil a pu programmer ou annuler un rappel, même dans un tour qui a échoué ensuite.
-        self.sync_alarms(&session).await;
+        self.sync_alarms(session).await;
         Ok(outcome?.into())
     }
 
@@ -66,7 +78,8 @@ impl AppCore {
     }
 
     /// Arrêt d'urgence (ADR-0009) : annule le tour en cours, ses confirmations et une
-    /// compaction en cours. Il ferme aussi le micro. Sans tour ni écoute, il ne fait rien.
+    /// compaction en cours. Il ferme aussi le micro et fait taire NEXUS. Sans rien en cours, il ne
+    /// fait rien.
     ///
     /// # Errors
     ///
@@ -75,6 +88,9 @@ impl AppCore {
         // Un micro qui ne se ferme pas ne doit pas empêcher l'arrêt du tour.
         if let Err(error) = self.cancel_listening().await {
             tracing::error!(%error, "micro non fermé par l'arrêt d'urgence");
+        }
+        if let Err(error) = self.stop_speaking().await {
+            tracing::error!(%error, "lecture non coupée par l'arrêt d'urgence");
         }
         let stopped = self.cancel_turn().await?;
         tracing::info!(stopped, "arrêt d'urgence");
@@ -99,6 +115,8 @@ impl AppCore {
     pub async fn new_conversation(&self) -> Result<(), SessionError> {
         let session = self.active().await?;
         let mut agent = take_agent(&session)?;
+        // La réponse encore lue disparaît de l'écran.
+        session.speech.silence()?;
         // Un jeton est posé pour que le verrouillage voie cette opération comme un tour.
         let turn = session.begin_turn(Arc::new(|_event| {}))?;
         if let Some(agent) = self.ready_agent(&session, &mut agent, &turn.cancel).await? {

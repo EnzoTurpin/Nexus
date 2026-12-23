@@ -68,6 +68,10 @@ pub enum IpcErrorCode {
     MicrophoneDenied,
     /// La parole n'a pas pu être reconnue.
     SpeechUnavailable,
+    /// Aucune sortie de son utilisable.
+    LoudspeakerUnavailable,
+    /// La réponse n'a pas pu être lue à voix haute.
+    ReadingFailed,
     /// Les modèles de voix ne se sont pas téléchargés.
     VoiceDownloadFailed,
     /// Les modèles de voix n'ont pas pu être enregistrés.
@@ -151,7 +155,10 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::VoiceNotInstalled => IpcErrorCode::VoiceNotInstalled,
         SessionError::Voice(error) => voice(*error),
         SessionError::Storage(_) => IpcErrorCode::Storage,
-        SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
+        // L'interface ne propose que les voix qui existent.
+        SessionError::Agent(_) | SessionError::UnknownVoice | SessionError::Internal => {
+            IpcErrorCode::Internal
+        }
     }
 }
 
@@ -161,6 +168,8 @@ const fn voice(error: VoiceError) -> IpcErrorCode {
         VoiceError::MicrophoneDenied => IpcErrorCode::MicrophoneDenied,
         VoiceError::ModelsMissing => IpcErrorCode::VoiceNotInstalled,
         VoiceError::Recognition => IpcErrorCode::SpeechUnavailable,
+        VoiceError::Loudspeaker => IpcErrorCode::LoudspeakerUnavailable,
+        VoiceError::Synthesis => IpcErrorCode::ReadingFailed,
         // Un arrêt demandé n'est pas transmis comme une erreur.
         VoiceError::Download | VoiceError::Cancelled => IpcErrorCode::VoiceDownloadFailed,
         VoiceError::Disk => IpcErrorCode::VoiceDiskFailed,
@@ -222,7 +231,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 51] = [
+    const ALL_CODES: [IpcErrorCode; 53] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -270,6 +279,8 @@ mod tests {
         IpcErrorCode::MicrophoneUnavailable,
         IpcErrorCode::MicrophoneDenied,
         IpcErrorCode::SpeechUnavailable,
+        IpcErrorCode::LoudspeakerUnavailable,
+        IpcErrorCode::ReadingFailed,
         IpcErrorCode::VoiceDownloadFailed,
         IpcErrorCode::VoiceDiskFailed,
         IpcErrorCode::Storage,
@@ -326,6 +337,8 @@ mod tests {
             | IpcErrorCode::MicrophoneUnavailable
             | IpcErrorCode::MicrophoneDenied
             | IpcErrorCode::SpeechUnavailable
+            | IpcErrorCode::LoudspeakerUnavailable
+            | IpcErrorCode::ReadingFailed
             | IpcErrorCode::VoiceDownloadFailed
             | IpcErrorCode::VoiceDiskFailed
             | IpcErrorCode::Storage

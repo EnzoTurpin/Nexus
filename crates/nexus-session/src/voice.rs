@@ -10,7 +10,8 @@ use nexus_agent::{CancellationToken, SecretString};
 
 use crate::core::{AppCore, Session, blocking, lock};
 use crate::error::SessionError;
-use crate::ipc::{IpcError, VoiceEventDto, VoiceStatusDto, VoiceStopReason};
+use crate::ipc::{IpcError, SpeechStatusDto, VoiceEventDto, VoiceStatusDto, VoiceStopReason};
+use crate::speech::{Speaking, SpeechEnd};
 
 /// Destinataire des étapes d'une écoute.
 pub type VoiceSink = Arc<dyn Fn(VoiceEventDto) + Send + Sync>;
@@ -26,6 +27,10 @@ pub enum VoiceError {
     ModelsMissing,
     #[error("reconnaissance de la parole en échec")]
     Recognition,
+    #[error("haut-parleur indisponible")]
+    Loudspeaker,
+    #[error("synthèse de la parole en échec")]
+    Synthesis,
     #[error("téléchargement des modèles en échec")]
     Download,
     #[error("modèles impossibles à enregistrer")]
@@ -34,10 +39,16 @@ pub enum VoiceError {
     Cancelled,
 }
 
-/// Micro et modèles du PC. Tous les appels bloquent.
+/// Micro, haut-parleur et modèles du PC. Tous les appels bloquent.
 pub trait VoiceEngine: Send + Sync {
-    /// Vrai si les modèles sont là.
+    /// Vrai si les modèles de l'écoute sont là.
     fn is_installed(&self) -> bool;
+
+    /// Vrai si les modèles de la parole sont là.
+    fn can_speak(&self) -> bool;
+
+    /// Octets des modèles qui manquent.
+    fn missing_bytes(&self) -> u64;
 
     /// Taille des modèles, en octets.
     fn total_bytes(&self) -> u64;
@@ -59,6 +70,10 @@ pub trait VoiceEngine: Send + Sync {
     ///
     /// Micro indisponible ou refusé.
     fn listen(&self) -> Result<Box<dyn Listening>, VoiceError>;
+
+    /// Commence une lecture avec la voix `voice`. Seule exception : cet appel ne bloque pas, et il
+    /// n'appelle pas lui-même `ended`.
+    fn speak(&self, voice: u8, ended: SpeechEnd) -> Box<dyn Speaking>;
 }
 
 /// Micro ouvert. L'abandonner le ferme et oublie le son.
@@ -90,15 +105,30 @@ impl AppCore {
         engine: Arc<dyn VoiceEngine>,
         shortcut: bool,
     ) -> Result<VoiceStatusDto, SessionError> {
-        let enabled = self.active().await?.listening.is_enabled()?;
+        let session = self.active().await?;
+        let enabled = session.listening.is_enabled()?;
+        let speech = session.speech.settings()?;
         let total_bytes = engine.total_bytes();
-        let installed = blocking(move || Ok(engine.is_installed())).await?;
+        let (installed, can_speak, missing_bytes) = blocking(move || {
+            Ok((
+                engine.is_installed(),
+                engine.can_speak(),
+                engine.missing_bytes(),
+            ))
+        })
+        .await?;
         let installation = lock(&self.voice_installation)?;
         Ok(VoiceStatusDto {
             enabled,
             installed,
             shortcut,
+            speech: SpeechStatusDto {
+                enabled: speech.enabled,
+                voice: speech.voice,
+                installed: can_speak,
+            },
             total_bytes,
+            missing_bytes,
             received_bytes: installation.running.as_ref().map(|_| installation.received),
             failure: installation
                 .failure
@@ -121,6 +151,9 @@ impl AppCore {
         self.with_registry(move |registry| Ok(registry.set_voice_enabled(&unlocked, enabled)?))
             .await?;
         session.listening.set_enabled(enabled)?;
+        if !enabled {
+            session.speech.silence()?;
+        }
         tracing::info!(enabled, "voix réglée");
         Ok(())
     }
@@ -192,7 +225,9 @@ impl AppCore {
     ///
     /// [`SessionError::NoActiveProfile`] sans profil ouvert.
     pub async fn watch_voice(&self, sink: VoiceSink) -> Result<(), SessionError> {
-        self.active().await?.listening.watch(sink)
+        let session = self.active().await?;
+        session.listening.watch(Arc::clone(&sink))?;
+        session.speech.watch(sink)
     }
 
     /// Ferme le micro et oublie l'interface : sa page se recharge.
@@ -202,7 +237,7 @@ impl AppCore {
     /// [`SessionError::Internal`] si l'état de la session est indisponible.
     pub async fn unwatch_voice(&self) -> Result<(), SessionError> {
         match self.session.lock().await.clone() {
-            Some(session) => session.listening.unwatch(),
+            Some(session) => session.listening.unwatch().and(session.speech.unwatch()),
             None => Ok(()),
         }
     }
@@ -230,6 +265,9 @@ impl AppCore {
         let Some(id) = session.listening.begin(cancels)? else {
             return Ok(None);
         };
+        // NEXUS se tait quand on lui parle, et le micro ne l'entend pas. Une lecture qui commence
+        // maintenant voit l'écoute et se tait d'elle-même.
+        session.speech.silence()?;
         match blocking(move || Ok(engine.listen()?)).await {
             Ok(listening) => Ok(session.listening.opened(id, listening)?.then_some(id)),
             Err(error) => {
