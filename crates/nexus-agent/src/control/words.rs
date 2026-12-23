@@ -1,0 +1,256 @@
+//! Mots qui font d'un bouton une action à confirmer, en français et en anglais.
+
+use crate::confirmation::is_hidden_character;
+use crate::tools::text::folded;
+
+/// Débuts de mots, sans accents ni majuscules. Un mot de trop coûte un accord, un mot oublié une action.
+const SENSITIVE_STARTS: &str = "
+    envo renvo send sent resen publi republi post repost tweet retweet repond reply transf transm forward
+    partag share invit appel call submit soumet soumis diffus stream comment
+    supprim suppr delet effac eras remov retir enlev empty clear corbeille poubelle trash discard ignor
+    abandon rempla replac overwrit ecras reinit reset archiv desarchiv unarchiv restor restaur jete detrui
+    destroy purg fusion merg
+    pay paie achet achat buy purchas command order checkout caisse panier cart donat virement enche abonn
+    desabonn reabonn subscri unsubscri souscri inscri desinscri register resili regle reserv book louer rent
+    vend sell
+    accept accord agree autoris authori allow permet permit confirm valid approuv approv approb sign consent
+    continu proceed appli apply termin finish finalis refus reject declin deny revoq revok
+    connect connex deconn disconn reconn compte account password passe install uninstall desinstall reinstall
+    execut lancer launch telecharg download upload televers import export enregistr save sauv activ desactiv
+    reactiv enabl disabl bloqu debloqu block unblock quit ferm clos exit leav redemarr restart eteind shutdown
+    arret stop annul cancel ouvr open coll paste coup copi copy";
+
+/// Mots entiers, trop courts pour être des débuts : « vide » commencerait « vidéos ».
+const SENSITIVE_WORDS: &str = "
+    bid bin cut don donner format formater formatter go log login logoff logon logout ok oui run vide vider
+    vire yes";
+
+/// Codes et noms de monnaies : un bouton qui affiche un prix achète souvent.
+const CURRENCIES: &str = "cad chf dollar dollars eur euro euros gbp usd";
+
+/// Extensions de fichiers qui s'exécutent. « com » n'y est pas : c'est surtout la fin d'une adresse.
+const PROGRAMS: &str = "
+    appinstaller appx bat cmd cpl exe hta iso jar js jse lnk msi msix msp ps1 reg scr vbe vbs wsf";
+
+/// Longueur au-delà de laquelle un nom n'est plus celui d'un bouton.
+const MAX_NAME_CHARS: usize = 200;
+
+/// Vrai si `names` sont lisibles et n'évoquent aucune action à confirmer. Un nom vide, fait de signes, caché
+/// ou écrit dans un autre alphabet ne se juge pas.
+pub(super) fn names_harmless_action(names: &[String]) -> bool {
+    // Le dernier nom est celui du bouton : sans lui, le texte qu'il contient ne dit pas ce qu'il fait.
+    names
+        .last()
+        .is_some_and(|name| words(name).next().is_some())
+        && names.iter().all(|name| {
+            is_readable(name)
+                && !name.chars().any(is_currency)
+                && !words(name).any(|word| is_sensitive(&word))
+        })
+}
+
+/// Vrai si l'un des `names` est celui d'un fichier qui s'exécute.
+pub(super) fn names_program(names: &[String]) -> bool {
+    names.iter().any(|name| {
+        folded(name)
+            .split(|character: char| !character.is_alphanumeric() && character != '.')
+            .filter_map(|word| word.trim_end_matches('.').rsplit_once('.'))
+            .any(|(_, extension)| holds(PROGRAMS, extension))
+    })
+}
+
+fn words(name: &str) -> impl Iterator<Item = String> {
+    folded(name)
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_owned)
+        .collect::<Vec<_>>()
+        .into_iter()
+}
+
+fn is_sensitive(word: &str) -> bool {
+    holds(SENSITIVE_WORDS, word)
+        || holds(CURRENCIES, word)
+        || SENSITIVE_STARTS
+            .split_whitespace()
+            .any(|start| word.starts_with(start))
+}
+
+fn holds(list: &str, word: &str) -> bool {
+    list.split_whitespace().any(|listed| listed == word)
+}
+
+const fn is_currency(character: char) -> bool {
+    matches!(character, '$' | '£' | '¥' | '\u{20A0}'..='\u{20CF}')
+}
+
+/// Un nom vide est lisible : celui du bouton qui contient l'élément peut suffire.
+fn is_readable(name: &str) -> bool {
+    name.chars().count() <= MAX_NAME_CHARS
+        && !name.chars().any(|character| {
+            is_hidden_character(character) || (character.is_alphabetic() && !is_latin(character))
+        })
+}
+
+/// Lettre de l'alphabet latin, accents compris.
+const fn is_latin(character: char) -> bool {
+    matches!(character, 'a'..='z' | 'A'..='Z' | 'ª' | 'º' | '\u{C0}'..='\u{24F}' | '\u{1E00}'..='\u{1EFF}')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn harmless(names: &[&str]) -> bool {
+        names_harmless_action(
+            &names
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>(),
+        )
+    }
+
+    #[test]
+    fn should_let_through_when_names_only_navigate() {
+        // Arrange
+        let names = [
+            "Suivant",
+            "Recherche",
+            "Fichier",
+            "7",
+            "Accueil (3)",
+            "Vidéos",
+            "Données",
+            "Logiciels",
+            "Next page",
+        ];
+
+        // Act
+        let stopped: Vec<_> = names
+            .into_iter()
+            .filter(|name| !harmless(&[name]))
+            .collect();
+
+        // Assert
+        assert!(stopped.is_empty(), "{stopped:?}");
+    }
+
+    #[test]
+    fn should_stop_when_name_commits_to_something() {
+        // Arrange
+        let names = [
+            "Envoyer",
+            "ENVOYER",
+            "Répondre à tous",
+            "Supprimer définitivement",
+            "Vider la corbeille",
+            "Payer 12,50 €",
+            "Passer la commande",
+            "S’abonner",
+            "J'accepte",
+            "Place your order",
+            "Sign in",
+            "OK",
+            "Oui",
+            "Désinstaller",
+            "Se déconnecter",
+            "Télécharger",
+            "Log out",
+        ];
+
+        // Act
+        let missed: Vec<_> = names.into_iter().filter(|name| harmless(&[name])).collect();
+
+        // Assert
+        assert!(missed.is_empty(), "{missed:?}");
+    }
+
+    #[test]
+    fn should_stop_when_name_is_a_variant_or_a_price() {
+        // Arrange
+        let names = [
+            "Renvoyer",
+            "Resend",
+            "Retweet",
+            "Se désabonner",
+            "Unsubscribe",
+            "Débloquer",
+            "Mettre à la poubelle",
+            "Move to Bin",
+            "Jeter",
+            "Détruire",
+            "Purger",
+            "Transmettre",
+            "Souscrire",
+            "S'inscrire",
+            "Register",
+            "Résilier",
+            "Régler",
+            "D'accord",
+            "Refuser",
+            "Reject",
+            "Fusionner",
+            "Merge",
+            "Révoquer",
+            "Ouvrir",
+            "Open",
+            "Coller",
+            "Paste",
+            "Couper",
+            "Copier",
+            "49,99 €",
+            "12 EUR",
+        ];
+
+        // Act
+        let missed: Vec<_> = names.into_iter().filter(|name| harmless(&[name])).collect();
+
+        // Assert
+        assert!(missed.is_empty(), "{missed:?}");
+    }
+
+    #[test]
+    fn should_stop_when_name_cannot_be_judged() {
+        // Arrange : vide, signe seul, autre alphabet, lettre cyrillique dans un mot latin, lettre cachée.
+        let names = ["", "➤", "Отправить", "Suivаnt", "Sui\u{200B}vant"];
+
+        // Act
+        let missed: Vec<_> = names.into_iter().filter(|name| harmless(&[name])).collect();
+
+        // Assert
+        assert!(missed.is_empty(), "{missed:?}");
+    }
+
+    #[test]
+    fn should_let_through_when_only_the_button_is_named() {
+        assert!(harmless(&["", "Suivant"]));
+    }
+
+    #[test]
+    fn should_stop_when_only_the_content_is_named() {
+        assert!(!harmless(&["3", ""]));
+    }
+
+    #[test]
+    fn should_recognise_program_when_name_ends_like_one() {
+        // Arrange
+        let names = [
+            "setup.exe",
+            "Facture.PDF.SCR",
+            "Ouvrir script.ps1.",
+            "exemple.com",
+            "photo.jpg",
+        ];
+
+        // Act
+        let programs = names.map(|name| names_program(&[name.to_owned()]));
+
+        // Assert
+        assert_eq!(programs, [true, true, true, false, false]);
+    }
+
+    #[test]
+    fn should_stop_when_name_is_too_long_for_a_button() {
+        assert!(!harmless(&[&"mot ".repeat(60)]));
+    }
+}
