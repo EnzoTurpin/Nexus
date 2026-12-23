@@ -25,10 +25,12 @@ dit pas d'avance ce qu'il déclenche.
 - **D4. Arrêt.** Ctrl+Alt+Échap, le bouton du bandeau, un geste de l'utilisateur à la souris ou au clavier, ou
   Windows verrouillé arrêtent la tâche avant l'action suivante. Les touches et boutons enfoncés sont relâchés.
 - **D5. Ce qui n'est jamais fait.** Écrire dans un champ signalé comme mot de passe ; la touche Windows, Alt+Tab
-  et les raccourcis qui changent de fenêtre ; ouvrir un fichier téléchargé.
+  et les raccourcis qui changent de fenêtre ; ouvrir un fichier téléchargé ; copier et coller, car le
+  presse-papiers de l'utilisateur peut contenir un mot de passe. Un retour à la ligne ne s'écrit que dans une
+  zone à plusieurs lignes : ailleurs, il peut mener à un champ de mot de passe.
 - **D6. Second accord.** Avant un clic, le code lit le nom de l'élément visé. S'il évoque un envoi, une
-  suppression, un achat ou une publication, ou s'il est illisible, NEXUS redemande un accord. La touche Entrée
-  aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
+  suppression, un achat ou une publication, s'il affiche un prix ou s'il est illisible, NEXUS redemande un
+  accord. Un double-clic hors d'un texte aussi, car il peut ouvrir un fichier. La touche Entrée aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
 - **D7. Navigateur.** Chrome et Edge. L'adresse est lue avant chaque action : un autre site que celui accepté
   demande un accord ; une adresse illisible arrête la tâche. Une liste de banques et de sites de paiement est
   toujours refusée ; le profil peut l'allonger, pas la raccourcir.
