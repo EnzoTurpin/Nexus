@@ -141,11 +141,11 @@
 }
 
 .composer__label,
-.composer .form-error {
+.composer > .form-error {
   grid-column: 1 / -1;
 }
 
-.composer .form-error {
+.composer > .form-error {
   order: 1;
 }
 
@@ -172,6 +172,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* Les commandes de la voix prennent leur propre ligne : à côté, elles écraseraient la saisie. */
+.composer__actions:has(.voice) {
+  grid-column: 1 / -1;
 }
 
 .voice {

@@ -14,7 +14,8 @@ interface Satellite {
 function reminderSatellite(summary: DaySummary): Satellite | null {
   if (summary.nextReminder === null) return null;
   const value = reminderTime(summary.nextReminder.dueAt, new Date());
-  return value === null ? null : { kind: "reminder", value, detail: summary.nextReminder.text };
+  const detail = t("day.reminder.detail", { text: summary.nextReminder.text });
+  return value === null ? null : { kind: "reminder", value, detail };
 }
 
 function tasksSatellite({ openTasks, nextTaskDue }: DaySummary): Satellite | null {
