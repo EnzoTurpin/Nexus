@@ -1,15 +1,14 @@
-import type { Channel } from "@tauri-apps/api/core";
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
 import { commandsSent, NEVER, openProfile, texts, typeMessage } from "./support/conversationScreen";
-import { VOICE_OFF, VOICE_READY } from "./support/fixtures";
-import { answer, type Handler, reject } from "./support/mockBackend";
+import { VOICE_OFF } from "./support/fixtures";
+import { answer, reject } from "./support/mockBackend";
 import { argsOf, openSettings, showSettings } from "./support/profileSettingsScreen";
-import { emitOn } from "./support/turnStream";
+import { voiceBackend } from "./support/voiceBackend";
 
 beforeAll(() => {
   // jsdom ne capture pas le pointeur.
@@ -20,32 +19,6 @@ afterEach(() => {
   cleanup();
   clearMocks();
 });
-
-/** Voix prête, dont le test émet les étapes. */
-function voiceBackend(overrides: Readonly<Record<string, Handler>> = {}) {
-  let channel: Channel | null = null;
-  let sent = 0;
-  const handlers = {
-    [IPC_COMMANDS.voiceStatus]: answer(VOICE_READY),
-    [IPC_COMMANDS.watchVoice]: ((args) => {
-      channel = (args as { onEvent: Channel }).onEvent;
-      return null;
-    }) satisfies Handler,
-    [IPC_COMMANDS.startListening]: answer(null),
-    [IPC_COMMANDS.finishListening]: answer(null),
-    [IPC_COMMANDS.cancelListening]: answer(null),
-    [IPC_COMMANDS.sendMessage]: answer("completed"),
-    ...overrides,
-  };
-  const emit = (...events: readonly unknown[]) => {
-    act(() => {
-      if (channel === null) throw new Error("voix non suivie");
-      emitOn(channel, events, sent);
-      sent += events.length;
-    });
-  };
-  return { handlers, emit };
-}
 
 const talkButton = () => screen.findByRole("button", { name: "Parler" });
 

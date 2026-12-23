@@ -1,0 +1,9 @@
+.microphone-notice {
+  margin: 0 0 12px;
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.microphone-notice::before {
+  content: "● ";
+}

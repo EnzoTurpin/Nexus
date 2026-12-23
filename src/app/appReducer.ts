@@ -30,6 +30,8 @@ export interface AppState {
   readonly shortcutRegistered: boolean | null;
   /** Échec de la dernière lecture à voix haute, montré dans la conversation et les réglages. */
   readonly speechFailure: IpcErrorCode | null;
+  /** Micro ouvert : les boîtes modales le redisent, elles cachent le témoin de la conversation. */
+  readonly microphoneOpen: boolean;
 }
 
 /** Ce que le cœur Rust dit de lui au démarrage de l'interface. */
@@ -58,7 +60,8 @@ export type AppAction =
   | { readonly type: "activePinChanged"; readonly hasPin: boolean }
   | { readonly type: "profilePinReset"; readonly id: string }
   | { readonly type: "shortcutChecked"; readonly registered: boolean | null }
-  | { readonly type: "speechChecked"; readonly failure: IpcErrorCode | null };
+  | { readonly type: "speechChecked"; readonly failure: IpcErrorCode | null }
+  | { readonly type: "microphoneChanged"; readonly open: boolean };
 
 export const INITIAL_APP_STATE: AppState = {
   screen: { name: "boot" },
@@ -67,6 +70,7 @@ export const INITIAL_APP_STATE: AppState = {
   apiKeyConfigured: false,
   shortcutRegistered: true,
   speechFailure: null,
+  microphoneOpen: false,
 };
 
 const MAIN_CHAT: Screen = { name: "main", view: "chat" };
@@ -92,6 +96,7 @@ function booted(snapshot: BootSnapshot): AppState {
     apiKeyConfigured: snapshot.apiKey.configured,
     shortcutRegistered: snapshot.shortcut.registered,
     speechFailure: null,
+    microphoneOpen: false,
   };
 }
 
@@ -199,5 +204,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, shortcutRegistered: action.registered };
     case "speechChecked":
       return { ...state, speechFailure: action.failure };
+    case "microphoneChanged":
+      return { ...state, microphoneOpen: action.open };
   }
 }

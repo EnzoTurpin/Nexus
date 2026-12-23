@@ -32,7 +32,7 @@ le 2026-12-23, avec un plan en huit livraisons (L0 à L7).
 - **D8. Repères du jour.** Autour du noyau : le prochain rappel, les tâches ouvertes et la dépense du mois.
   Une commande IPC `day_summary` lit les deux premiers pour le profil ouvert, et pour lui seul.
 - **D9. Voix.** Le noyau montre « t'écoute » et « te parle » ([ADR-0020](0020-voix.md)). Le témoin écrit du micro
-  reste sous la conversation : le noyau ne le remplace pas.
+  reste sous la conversation : le noyau ne le remplace pas. Les boîtes modales, qui le cachent, le répètent.
 
 ## Conséquences
 
@@ -41,5 +41,5 @@ le 2026-12-23, avec un plan en huit livraisons (L0 à L7).
   passe devant l'écran.
 - La rotation des anneaux a un coût dans WebView2, à mesurer sur un vrai PC.
 - La fenêtre s'ouvre en 1100 × 760, avec un minimum de 720 × 520 : sous 900 px de large, le noyau se
-  réduit à un bandeau au-dessus de la conversation.
+  réduit à un bandeau au-dessus de la conversation, où seul le prochain rappel reste affiché.
 - L'arrêt d'urgence demande un geste de plus, pour fermer la boîte.
