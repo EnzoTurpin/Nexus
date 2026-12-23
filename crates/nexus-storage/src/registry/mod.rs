@@ -7,11 +7,13 @@ mod pin_failures;
 mod pin_reset;
 mod pin_update;
 mod settings;
+mod speech;
 mod voice;
 
 pub use alarms::{Alarm, AlarmState};
 pub use pin::{PinCheck, UnlockedProfile};
 pub use pin_reset::PinReset;
+pub use speech::{SPEECH_VOICES, SpeechSettings};
 
 use std::path::Path;
 
@@ -30,6 +32,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/registry_v3.sql"),
     include_str!("../schema/registry_v4.sql"),
     include_str!("../schema/registry_v5.sql"),
+    include_str!("../schema/registry_v6.sql"),
 ];
 
 const SELECT_PROFILE: &str =

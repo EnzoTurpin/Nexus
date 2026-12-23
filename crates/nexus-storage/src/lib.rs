@@ -21,4 +21,7 @@ pub use profile_store::{
     ReminderDraft, ReminderId, ReminderState, RequestContext, Role, Seq, StoredMessage, Task,
     TaskDraft, TaskFilter, TaskId, UsageRecord, UserResponse,
 };
-pub use registry::{Alarm, AlarmState, PinCheck, PinReset, ProfileRegistry, UnlockedProfile};
+pub use registry::{
+    Alarm, AlarmState, PinCheck, PinReset, ProfileRegistry, SPEECH_VOICES, SpeechSettings,
+    UnlockedProfile,
+};
