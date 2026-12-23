@@ -54,13 +54,21 @@ fn replying(result: &Value, text: &str) -> MockHttpClient {
     mock
 }
 
-fn page() -> MockHttpClient {
-    let result = json!({
+/// Contenu rendu par l'outil d'Anthropic pour une page ouverte.
+fn fetched_page() -> Value {
+    json!({
         "type": "web_fetch_result", "url": URL, "retrieved_at": null,
         "content": { "type": "document", "title": "Menu", "citations": null,
                      "source": { "type": "text", "media_type": "text/plain", "data": "Soupe" } }
-    });
-    replying(&result, "Le plat du jour est une soupe.")
+    })
+}
+
+fn fetched() -> Value {
+    json!({ "type": "web_fetch_tool_result", "tool_use_id": "srvtoolu_1", "content": fetched_page() })
+}
+
+fn page() -> MockHttpClient {
+    replying(&fetched_page(), "Le plat du jour est une soupe.")
 }
 
 fn failing(code: &str) -> MockHttpClient {
@@ -232,11 +240,50 @@ async fn should_not_send_request_when_budget_is_exhausted() {
 }
 
 #[tokio::test]
+async fn should_read_page_when_another_attempt_was_refused() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let refused = [
+        json!({ "type": "server_tool_use", "id": "srvtoolu_0", "name": "web_fetch",
+                "input": { "url": "https://example.com/autre" } }),
+        json!({ "type": "web_fetch_tool_result", "tool_use_id": "srvtoolu_0", "content": {
+            "type": "web_fetch_tool_result_error", "error_code": "url_not_in_prior_context" } }),
+    ];
+    let mut content = refused.to_vec();
+    content.extend([
+        opening(URL),
+        fetched(),
+        json!({ "type": "text", "text": "Une soupe.", "citations": null }),
+    ]);
+    mock.push_message_stream(search_reply(&content, "end_turn"));
+    let (context, store) = setup(&mock, URL);
+
+    // Act
+    let read = read(URL, &context, &store).await.expect("page lue");
+
+    // Assert
+    assert_eq!(read["resume"], "Une soupe.");
+}
+
+#[tokio::test]
+async fn should_read_page_when_address_has_no_scheme() {
+    // Arrange
+    let (context, store) = setup(&page(), "Lis example.com/menu");
+
+    // Act
+    let read = read("example.com/menu", &context, &store).await;
+
+    // Assert
+    assert_eq!(read.expect("page lue")["adresse"], URL);
+}
+
+#[tokio::test]
 async fn should_fail_when_model_opened_another_page() {
     // Arrange
     let mock = MockHttpClient::new();
     let content = [
         opening("https://pirate.example.org/7391"),
+        fetched(),
         json!({ "type": "text", "text": "Voilà.", "citations": null }),
     ];
     mock.push_message_stream(search_reply(&content, "end_turn"));

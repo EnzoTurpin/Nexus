@@ -4,11 +4,11 @@
 //! là. Une question ne peut donc pas faire ouvrir une autre page que celle demandée.
 
 use anthropic::types::beta::messages::{
-    BetaContentBlock, BetaMessage, BetaServerToolUseBlockName, BetaWebFetchTool20250910,
-    BetaWebFetchToolResultBlockContent, BetaWebFetchToolResultErrorCode, MessageCreateParams,
+    BetaContentBlock, BetaMessage, BetaWebFetchTool20250910, BetaWebFetchToolResultBlockContent,
+    BetaWebFetchToolResultErrorCode, MessageCreateParams,
 };
 
-use super::address::{is_same, web_address};
+use super::address::{is_same_page, web_address};
 use super::is_answered;
 use crate::error::AgentError;
 
@@ -44,30 +44,39 @@ pub(super) fn request(url: &str, question: &str) -> MessageCreateParams {
 }
 
 /// Réponse écrite après la lecture de la page `url`.
+///
+/// Le petit modèle peut faire plusieurs demandes ; Anthropic n'en ouvre qu'une. Seule compte celle qui a
+/// abouti, ou la raison du premier échec si aucune ne l'a fait.
 pub(super) fn reading(message: &BetaMessage, url: &str) -> Result<String, PageFailure> {
-    if !opened_only(message, url) {
-        tracing::warn!("page web ouverte différente de la page demandée");
-        return Err(AgentError::InvalidResponse.into());
-    }
-    let fetched = message
+    let mut results = message
         .content
         .iter()
         .enumerate()
-        .find_map(|(at, block)| match block {
-            BetaContentBlock::WebFetchToolResult(result) => Some((at, &result.content)),
+        .filter_map(|(at, block)| match block {
+            BetaContentBlock::WebFetchToolResult(result) => Some((at, result)),
             _ => None,
         });
-    let at = match fetched {
-        Some((at, BetaWebFetchToolResultBlockContent::Result(_))) if is_answered(message) => at,
-        Some((_, BetaWebFetchToolResultBlockContent::Error(error))) => {
-            tracing::warn!(code = ?error.error_code, "page web non lue");
-            return Err(PageFailure::Unreadable(reason(&error.error_code)));
-        }
-        _ => {
-            tracing::warn!(stop_reason = ?message.stop_reason, "page web sans réponse lisible");
-            return Err(AgentError::InvalidResponse.into());
-        }
+    let opened = results.clone().find(|(_, result)| {
+        matches!(
+            result.content,
+            BetaWebFetchToolResultBlockContent::Result(_)
+        )
+    });
+    let Some((at, result)) = opened.filter(|_| is_answered(message)) else {
+        let refusal = results.find_map(|(_, result)| match &result.content {
+            BetaWebFetchToolResultBlockContent::Error(error) => Some(&error.error_code),
+            _ => None,
+        });
+        tracing::warn!(code = ?refusal, stop_reason = ?message.stop_reason, "page web non lue");
+        return Err(refusal.map_or_else(
+            || AgentError::InvalidResponse.into(),
+            |code| PageFailure::Unreadable(reason(code)),
+        ));
     };
+    if !is_requested(message, &result.tool_use_id, url) {
+        tracing::warn!("page web ouverte différente de la page demandée");
+        return Err(AgentError::InvalidResponse.into());
+    }
     let summary: String = message
         .content
         .iter()
@@ -83,17 +92,15 @@ pub(super) fn reading(message: &BetaMessage, url: &str) -> Result<String, PageFa
     Ok(summary)
 }
 
-/// Vrai si le petit modèle n'a demandé que `url`. La requête l'y oblige déjà ; ce contrôle évite de
-/// présenter le contenu d'une autre page si cette règle changeait.
-fn opened_only(message: &BetaMessage, url: &str) -> bool {
-    message.content.iter().all(|block| match block {
-        BetaContentBlock::ServerToolUse(call)
-            if call.name == BetaServerToolUseBlockName::WebFetch =>
-        {
+/// Vrai si la demande `id` du petit modèle portait bien sur `url`. La requête l'y oblige déjà ; ce contrôle
+/// évite de présenter le contenu d'une autre page si cette règle changeait.
+fn is_requested(message: &BetaMessage, id: &str, url: &str) -> bool {
+    message.content.iter().any(|block| match block {
+        BetaContentBlock::ServerToolUse(call) if call.id == id => {
             let opened = call.input["url"].as_str().and_then(web_address);
-            opened.is_some_and(|opened| is_same(&opened, url))
+            opened.is_some_and(|opened| is_same_page(&opened, url))
         }
-        _ => true,
+        _ => false,
     })
 }
 

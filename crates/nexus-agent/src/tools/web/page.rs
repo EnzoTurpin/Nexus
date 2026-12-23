@@ -101,7 +101,13 @@ impl Tool for ReadWebPage {
 
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
         let input: Input = parse(input)?;
-        let url = web_address(input.url.trim()).ok_or(ToolError::InvalidInput(NOT_AN_ADDRESS))?;
+        let url = input.url.trim();
+        let url = if url.contains("://") {
+            web_address(url)
+        } else {
+            web_address(&format!("https://{url}"))
+        };
+        let url = url.ok_or(ToolError::InvalidInput(NOT_AN_ADDRESS))?;
         if url.len() > MAX_URL_CHARS {
             return Err(ToolError::InvalidInput(URL_TOO_LONG));
         }

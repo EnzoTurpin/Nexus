@@ -40,6 +40,8 @@ fn page_call(url: &str) -> (&'static str, Value) {
 
 fn push_page(mock: &MockHttpClient) {
     let content = [
+        json!({ "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_fetch",
+                "input": { "url": URL } }),
         json!({ "type": "web_fetch_tool_result", "tool_use_id": "srvtoolu_1", "content": {
             "type": "web_fetch_result", "url": URL, "retrieved_at": null, "content": {
                 "type": "document", "title": null, "citations": null,
