@@ -54,6 +54,9 @@ pub enum IpcErrorCode {
     FolderChoiceExpired,
     TooManyFolders,
     FolderUnavailable,
+    /// L'adresse ne vient pas d'une recherche de la conversation.
+    UnknownLink,
+    LinkUnavailable,
     Storage,
     Internal,
 }
@@ -127,6 +130,8 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::FolderChoiceExpired => IpcErrorCode::FolderChoiceExpired,
         SessionError::TooManyFolders => IpcErrorCode::TooManyFolders,
         SessionError::FolderSystem(_) => IpcErrorCode::FolderUnavailable,
+        SessionError::UnknownLink => IpcErrorCode::UnknownLink,
+        SessionError::Link(_) => IpcErrorCode::LinkUnavailable,
         SessionError::Storage(_) => IpcErrorCode::Storage,
         SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
     }
@@ -187,7 +192,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 42] = [
+    const ALL_CODES: [IpcErrorCode; 44] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -228,6 +233,8 @@ mod tests {
         IpcErrorCode::FolderChoiceExpired,
         IpcErrorCode::TooManyFolders,
         IpcErrorCode::FolderUnavailable,
+        IpcErrorCode::UnknownLink,
+        IpcErrorCode::LinkUnavailable,
         IpcErrorCode::Storage,
         IpcErrorCode::Internal,
     ];
@@ -274,6 +281,8 @@ mod tests {
             | IpcErrorCode::FolderChoiceExpired
             | IpcErrorCode::TooManyFolders
             | IpcErrorCode::FolderUnavailable
+            | IpcErrorCode::UnknownLink
+            | IpcErrorCode::LinkUnavailable
             | IpcErrorCode::Storage
             | IpcErrorCode::Internal => true,
         }

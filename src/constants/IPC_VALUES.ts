@@ -92,6 +92,7 @@ export const CONFIRMATION_ACTIONS = [
   "tools.files.edit",
   "tools.files.trashFile",
   "tools.files.trashFolder",
+  "tools.web.search",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [
@@ -135,6 +136,8 @@ export const IPC_ERROR_CODES = [
   "FOLDER_CHOICE_EXPIRED",
   "TOO_MANY_FOLDERS",
   "FOLDER_UNAVAILABLE",
+  "UNKNOWN_LINK",
+  "LINK_UNAVAILABLE",
   "STORAGE",
   "INTERNAL",
 ] as const satisfies readonly IpcErrorCode[];

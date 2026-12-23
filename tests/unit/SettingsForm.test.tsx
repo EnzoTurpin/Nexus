@@ -58,7 +58,7 @@ describe("SettingsForm", () => {
     await screen.findByRole("button", SAVE);
 
     // Assert
-    expect(field("Recherche sur le web (bientôt)").disabled).toBe(true);
+    expect(field("Lecture de l'écran (bientôt)").disabled).toBe(true);
     expect(field("Retenir des souvenirs").disabled).toBe(false);
   });
 
@@ -74,7 +74,26 @@ describe("SettingsForm", () => {
     // Assert
     const files = field("Lire et ranger des fichiers");
     expect([files.disabled, files.checked]).toEqual([false, false]);
-    expect(screen.getByText(/envoyés à Anthropic/).id).toBe(files.getAttribute("aria-describedby"));
+    expect(screen.getByText(/^Fichiers : NEXUS lit/).id).toBe(
+      files.getAttribute("aria-describedby"),
+    );
+  });
+
+  it("should offer web search unchecked and say what is sent when its tool exists", async () => {
+    // Arrange
+    const opened = openSettings();
+    render(<App />);
+
+    // Act
+    await showSettings(opened.user);
+    await screen.findByRole("button", SAVE);
+
+    // Assert
+    const web = field("Recherche sur le web");
+    expect([web.disabled, web.checked]).toEqual([false, false]);
+    expect(screen.getByText(/^Web : les mots cherchés/).id).toBe(
+      web.getAttribute("aria-describedby"),
+    );
   });
 
   it("should offer notes, tasks and reminders when their tools exist", async () => {

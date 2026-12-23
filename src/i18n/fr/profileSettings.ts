@@ -29,7 +29,7 @@ export const profileSettings = {
     "NEXUS demande ton accord avant toute action qui modifie quelque chose.",
   "profileSettings.autonomy.free": "Libre",
   "profileSettings.autonomy.freeHint":
-    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier, jusqu'à une nouvelle conversation.",
+    "NEXUS fait seul ce qui peut s'annuler ; il demande toujours ton accord pour une action sensible ou critique, et pour toute action qui suit la lecture d'un fichier ou une recherche sur le web, jusqu'à une nouvelle conversation.",
   "profileSettings.capabilities.legend": "Ce que NEXUS peut faire",
   "profileSettings.capabilities.memory": "Retenir des souvenirs",
   "profileSettings.capabilities.organization": "Notes, tâches et rappels",
@@ -38,6 +38,8 @@ export const profileSettings = {
     "Fichiers : NEXUS lit et range seulement ce qui se trouve dans les dossiers autorisés plus bas. Il demande toujours ton accord pour modifier un fichier ou le mettre à la corbeille, et ne supprime jamais rien pour de bon. Le nom et le contenu de ce qu'il consulte sont envoyés à Anthropic et comptent dans ton budget.",
   "profileSettings.capabilities.applications": "Ouvrir des applications",
   "profileSettings.capabilities.web": "Recherche sur le web",
+  "profileSettings.capabilities.webHint":
+    "Web : les mots cherchés sont envoyés à Anthropic, sans le reste de la conversation. Chaque recherche coûte environ un centime, compté dans ton budget. Si un fichier a été lu dans la conversation, NEXUS te montre les mots et demande ton accord avant chaque recherche.",
   "profileSettings.capabilities.screen": "Lecture de l'écran",
   "profileSettings.capabilities.input": "Clavier et souris",
   "profileSettings.capabilities.soon": "{label} (bientôt)",

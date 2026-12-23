@@ -7,6 +7,7 @@ pub mod api_key;
 pub mod apps;
 pub mod autostart;
 pub mod folders;
+pub mod links;
 pub mod profile;
 pub mod reminders;
 pub mod turn;
@@ -49,6 +50,7 @@ pub const NAMES: &[&str] = &[
     "allowed_folders",
     "add_folder",
     "remove_folder",
+    "open_link",
     "autostart_status",
     "set_autostart",
     "emergency_shortcut_status",

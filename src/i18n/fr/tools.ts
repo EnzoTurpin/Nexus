@@ -30,4 +30,5 @@ export const tools = {
   "tools.files.edit": "Modifier un fichier",
   "tools.files.trashFile": "Mettre un fichier à la corbeille",
   "tools.files.trashFolder": "Mettre un dossier et tout son contenu à la corbeille",
+  "tools.web.search": "Chercher ces mots sur le web",
 } as const;

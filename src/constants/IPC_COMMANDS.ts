@@ -23,6 +23,7 @@ export const IPC_COMMANDS = {
   allowedFolders: "allowed_folders",
   addFolder: "add_folder",
   removeFolder: "remove_folder",
+  openLink: "open_link",
   autostartStatus: "autostart_status",
   setAutostart: "set_autostart",
   conversationHistory: "conversation_history",

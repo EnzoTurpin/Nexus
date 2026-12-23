@@ -38,6 +38,7 @@ export const conversation = {
   "conversation.activity.moveItem": "NEXUS range un fichier…",
   "conversation.activity.editFile": "NEXUS modifie un fichier…",
   "conversation.activity.trashItem": "NEXUS met un élément à la corbeille…",
+  "conversation.activity.searchWeb": "NEXUS cherche sur le web…",
   "conversation.live.replied": "NEXUS a répondu.",
   "conversation.composer.label": "Ton message",
   "conversation.composer.send": "Envoyer",

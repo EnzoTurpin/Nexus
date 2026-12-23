@@ -54,6 +54,12 @@
   unicode-bidi: plaintext;
 }
 
+.message__link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .message__note {
   margin: 4px 0 0;
   color: var(--color-muted);

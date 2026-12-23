@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { t } from "../../i18n/translate";
 import type { ChatEntry, LiveReply } from "./conversationReducer";
+import { MessageText } from "./MessageText";
 import { activityText, entryTime } from "./conversationText";
 
 /** Distance au bas de la liste, en pixels, en deçà de laquelle on la considère en bas. */
@@ -12,7 +13,10 @@ interface ConversationLogProps {
   readonly live: LiveReply | null;
 }
 
-/** Messages de la conversation, en texte brut (décision D6), le plus récent en bas. */
+/**
+ * Messages de la conversation, en texte brut (décision D6), le plus récent en bas. Seules les adresses
+ * du web des réponses terminées se cliquent.
+ */
 export function ConversationLog({ entries, live }: ConversationLogProps) {
   const log = useRef<HTMLOListElement>(null);
   const atBottom = useRef(true);
@@ -59,7 +63,11 @@ function Message({ entry }: { readonly entry: ChatEntry }) {
         <span className="message__author">{t(`conversation.author.${entry.role}`)}</span>
         {time === null || entry.at === null ? null : <time dateTime={entry.at}>{time}</time>}
       </p>
-      <p className="message__text">{entry.text}</p>
+      {entry.role === "assistant" ? (
+        <MessageText text={entry.text} />
+      ) : (
+        <p className="message__text">{entry.text}</p>
+      )}
       {entry.truncated ? (
         <p className="message__note">{t("conversation.history.truncated")}</p>
       ) : null}
