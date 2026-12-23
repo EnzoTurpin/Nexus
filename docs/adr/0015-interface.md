@@ -25,7 +25,7 @@ d'autres ont été prises pendant les livraisons 5a à 5f-3. Cet ADR les rassemb
   dans les réglages.
 - **D6. Texte brut partout** : ni Markdown rendu, ni lien cliquable, ni HTML inséré. Le texte
   du modèle et le détail d'une confirmation s'affichent avec `unicode-bidi: plaintext`.
-  *Amendement proposé le 2026-12-23, à la demande de l'utilisateur :* les réponses de NEXUS sont mises en
+  *Amendement du 2026-12-23, accepté par l'utilisateur :* les réponses de NEXUS sont mises en
   forme (gras, italique, titres, listes, code) par des éléments React, sans HTML inséré ni bibliothèque.
   L'adresse d'un lien titré reste visible. Les messages de l'utilisateur et les confirmations restent
   en texte brut.

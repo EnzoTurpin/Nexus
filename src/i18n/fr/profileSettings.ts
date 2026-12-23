@@ -47,7 +47,7 @@ export const profileSettings = {
     "Web : NEXUS cherche et lit des pages. Les mots cherchés, ou l'adresse et ce qu'il veut y trouver, sont envoyés à Anthropic, sans le reste de la conversation. Il ne lit qu'une adresse que tu as écrite ou qu'une recherche a trouvée. Chaque recherche coûte environ un centime, compté dans ton budget ; une page coûte en général moins, un long PDF plus. Si un fichier ou l'écran a été lu dans la conversation, NEXUS te montre les mots ou l'adresse et demande ton accord à chaque fois.",
   "profileSettings.capabilities.screen": "Regarder l'écran",
   "profileSettings.capabilities.screenHint":
-    "Regarder l'écran : quand tu le demandes, NEXUS envoie à Anthropic une seule image de l'écran où tu travailles, avec tout ce qui y est affiché, pour environ deux centimes. L'image n'est pas gardée sur le PC, et NEXUS ne touche à rien. Après la lecture d'un fichier ou du web, il demande ton accord avant chaque image.",
+    "Regarder l'écran : quand tu le demandes, NEXUS envoie à Anthropic une seule image de l'écran où tu travailles, avec tout ce qui y est affiché, pour environ trois centimes. L'image n'est pas gardée sur le PC, et NEXUS ne touche à rien. Après la lecture d'un fichier ou du web, il demande ton accord avant chaque image.",
   "profileSettings.capabilities.input": "Clavier et souris",
   "profileSettings.capabilities.soon": "{label} (bientôt)",
   "profileSettings.apps.title": "Bloquer des applications",
