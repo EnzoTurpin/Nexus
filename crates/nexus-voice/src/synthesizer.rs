@@ -18,6 +18,10 @@ const THREADS: i32 = 4;
 /// Étapes de calcul : davantage n'améliore plus guère la voix, et la ralentit.
 const STEPS: i32 = 8;
 
+/// Débit, 1 étant celui du modèle, trop lent. À 1,25 la voix par défaut dit environ 230 mots par
+/// minute ; au-delà, Parakeet commence à mal reconnaître ce qu'elle dit.
+const SPEED: f32 = 1.25;
+
 /// Modèle de la parole chargé en mémoire.
 pub struct Synthesizer {
     model: OfflineTts,
@@ -81,6 +85,7 @@ impl Synthesizer {
         let config = GenerationConfig {
             sid: i32::from(voice),
             num_steps: STEPS,
+            speed: SPEED,
             extra: Some(HashMap::from([("lang".to_owned(), "fr".into())])),
             ..GenerationConfig::default()
         };
