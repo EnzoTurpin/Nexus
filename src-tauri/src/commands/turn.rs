@@ -9,6 +9,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
 use super::voice::engine;
+use crate::window;
 
 /// Envoie `text` ; les événements du tour arrivent par `on_event`, propre à cet appel. `dictated` : le
 /// message a été dicté, et NEXUS lit sa réponse si le profil le veut.
@@ -20,7 +21,12 @@ pub async fn send_message(
     dictated: bool,
     on_event: Channel<TurnEventDto>,
 ) -> Result<TurnOutcomeDto, IpcError> {
+    let revealed = app.clone();
     let sink: EventSink = Arc::new(move |event| {
+        // Dictée fenêtre fermée, la demande d'accord expirerait sans que personne ne la voie.
+        if dictated && matches!(event, TurnEventDto::ConfirmationRequested { .. }) {
+            window::show_main_quietly(&revealed);
+        }
         if let Err(error) = on_event.send(event) {
             tracing::debug!(%error, "événement du tour non transmis à l'interface");
         }

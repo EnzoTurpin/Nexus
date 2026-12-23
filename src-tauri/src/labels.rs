@@ -27,5 +27,13 @@ pub const MISSED_MANY_FOR: &str = "rappels manqués pour";
 pub const MISSED_HINT: &str = "Ouvre NEXUS pour les voir";
 /// `voice.settings.sample`, dit à voix haute pour choisir une voix
 pub const VOICE_SAMPLE: &str = "Bonjour, je suis NEXUS. Il est 10 h 30, et je suis prêt à t'aider.";
+/// `voice.wake.answer`, dit à voix haute quand « Nexus » est appelé seul
+pub const VOICE_CALLED: &str = "Oui ?";
+/// `tray.icon.listening`, micro ouvert en attente de « Nexus »
+pub const TRAY_TOOLTIP_LISTENING: &str = "NEXUS : micro ouvert, dis « Nexus »";
+/// `tray.menu.pauseWaking`
+pub const TRAY_PAUSE_WAKING: &str = "Couper le micro (appel « Nexus »)";
+/// `tray.menu.resumeWaking`
+pub const TRAY_RESUME_WAKING: &str = "Rouvrir le micro (appel « Nexus »)";
 /// `profileSettings.folders.pickerTitle`
 pub const PICK_FOLDER_TITLE: &str = "Dossier à autoriser pour NEXUS";

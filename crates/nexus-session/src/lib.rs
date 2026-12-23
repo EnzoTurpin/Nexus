@@ -30,6 +30,7 @@ mod turn;
 mod usage;
 mod vault;
 mod voice;
+mod waking;
 
 #[cfg(test)]
 mod api_key_tests;
@@ -63,6 +64,8 @@ mod usage_tests;
 mod voice_fakes;
 #[cfg(test)]
 mod voice_tests;
+#[cfg(test)]
+mod waking_tests;
 
 pub use apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, app_launcher};
 pub use autostart::{Autostart, AutostartError};
@@ -82,3 +85,4 @@ pub use speech::{Speaking, SpeechEnd};
 pub use turn::MAX_MESSAGE_CHARS;
 pub use vault::KeyVault;
 pub use voice::{Listening, VoiceEngine, VoiceError, VoiceSink};
+pub use waking::{WakeCall, WakeEnd, Waking};

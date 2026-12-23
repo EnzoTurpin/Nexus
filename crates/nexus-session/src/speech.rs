@@ -105,6 +105,28 @@ impl SpeechDesk {
         Ok(())
     }
 
+    pub(crate) fn is_speaking(&self) -> Result<bool, SessionError> {
+        Ok(lock(&self.desk)?.current.is_some())
+    }
+
+    /// Dit `text` en entier avec la voix `voice`, sauf si le silence a été demandé depuis
+    /// `cancels`.
+    pub(crate) fn say(
+        self: &Arc<Self>,
+        engine: &dyn VoiceEngine,
+        voice: u8,
+        cancels: u64,
+        text: &str,
+    ) -> Result<(), SessionError> {
+        if let Some(id) = self.begin(engine, voice, cancels)? {
+            self.with(id, |speaking| {
+                speaking.say(text);
+                speaking.finish();
+            })?;
+        }
+        Ok(())
+    }
+
     /// Nombre de demandes de silence, à lire avant de préparer une lecture.
     pub(crate) fn cancels(&self) -> Result<u64, SessionError> {
         Ok(lock(&self.desk)?.cancels)
@@ -324,6 +346,8 @@ fn begin(
     let Some(id) = session.speech.begin(engine, voice, cancels)? else {
         return Ok(None);
     };
+    // NEXUS ne s'entend pas lui-même.
+    session.waking.shut()?;
     if session.listening.allows_speech()? {
         return Ok(Some(id));
     }

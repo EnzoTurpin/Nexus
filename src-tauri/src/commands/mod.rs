@@ -64,6 +64,8 @@ pub const NAMES: &[&str] = &[
     "set_speech",
     "preview_voice",
     "stop_speaking",
+    "set_wake_enabled",
+    "pause_waking",
     "start_listening",
     "finish_listening",
     "cancel_listening",

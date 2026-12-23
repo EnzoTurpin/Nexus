@@ -18,6 +18,7 @@ mod toast;
 mod tray;
 mod voice;
 mod voice_shortcut;
+mod waking;
 mod window;
 
 use std::sync::Arc;
@@ -105,6 +106,8 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::voice::set_speech,
         commands::voice::preview_voice,
         commands::voice::stop_speaking,
+        commands::voice::set_wake_enabled,
+        commands::voice::pause_waking,
         commands::voice::start_listening,
         commands::voice::finish_listening,
         commands::voice::cancel_listening,
@@ -136,6 +139,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     autostart::install(app.handle());
     let shortcut = emergency::install(app.handle());
     tray::install(app.handle(), shortcut)?;
+    waking::start(app.handle());
     // La fenêtre naît masquée : lancée par Windows, elle attend un clic sur l'icône.
     if !autostart::starts_hidden(std::env::args()) {
         window::reveal_main(app.handle());

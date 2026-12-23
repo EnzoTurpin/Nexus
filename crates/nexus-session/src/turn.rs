@@ -89,6 +89,10 @@ impl AppCore {
         if let Err(error) = self.cancel_listening().await {
             tracing::error!(%error, "micro non fermé par l'arrêt d'urgence");
         }
+        // Le micro reste fermé jusqu'à ce que l'utilisateur reprenne l'attente.
+        if let Err(error) = self.pause_waking(true).await {
+            tracing::error!(%error, "attente non coupée par l'arrêt d'urgence");
+        }
         if let Err(error) = self.stop_speaking().await {
             tracing::error!(%error, "lecture non coupée par l'arrêt d'urgence");
         }

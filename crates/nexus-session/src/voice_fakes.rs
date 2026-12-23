@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::speech::{Speaking, SpeechEnd};
 use crate::voice::{Listening, VoiceEngine, VoiceError, VoiceSink};
+use crate::waking::{WakeCall, WakeEnd, Waking};
 
 /// Micro et modèles simulés.
 pub(crate) struct FakeEngine {
@@ -19,6 +20,36 @@ pub(crate) struct FakeEngine {
     pub(crate) open: Arc<AtomicUsize>,
     pub(crate) can_speak: bool,
     pub(crate) speech: Arc<FakeSpeech>,
+    pub(crate) can_wake: bool,
+    pub(crate) wake: Arc<FakeWake>,
+}
+
+/// Attentes ouvertes (`true` : juste après « Nexus »), et la fin de la dernière, que le test déclenche.
+#[derive(Default)]
+pub(crate) struct FakeWake {
+    opened: Mutex<Vec<bool>>,
+    end: Mutex<Option<WakeEnd>>,
+}
+
+impl FakeWake {
+    pub(crate) fn opened(&self) -> Vec<bool> {
+        self.opened.lock().expect("verrou libre").clone()
+    }
+
+    pub(crate) fn end(&self, result: Result<WakeCall, VoiceError>) {
+        let end = self.end.lock().expect("verrou libre").take();
+        end.expect("attente commencée")(result);
+    }
+}
+
+struct FakeWaking(Arc<AtomicUsize>);
+
+impl Waking for FakeWaking {}
+
+impl Drop for FakeWaking {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 /// Ce que NEXUS dit, et la fin de sa dernière lecture, que le test déclenche.
@@ -88,6 +119,10 @@ impl VoiceEngine for FakeEngine {
         self.can_speak
     }
 
+    fn can_wake(&self) -> bool {
+        self.can_wake
+    }
+
     fn missing_bytes(&self) -> u64 {
         if self.is_installed() { 0 } else { 100 }
     }
@@ -115,6 +150,18 @@ impl VoiceEngine for FakeEngine {
         }))
     }
 
+    fn wake(&self, attentive: bool, ended: WakeEnd) -> Result<Box<dyn Waking>, VoiceError> {
+        self.microphone?;
+        self.open.fetch_add(1, Ordering::SeqCst);
+        self.wake
+            .opened
+            .lock()
+            .expect("verrou libre")
+            .push(attentive);
+        *self.wake.end.lock().expect("verrou libre") = Some(ended);
+        Ok(Box::new(FakeWaking(Arc::clone(&self.open))))
+    }
+
     fn speak(&self, voice: u8, ended: SpeechEnd) -> Box<dyn Speaking> {
         self.speech.note(format!("voix {voice}"));
         *self.speech.end.lock().expect("verrou libre") = Some(ended);
@@ -131,6 +178,8 @@ pub(crate) fn engine() -> FakeEngine {
         open: Arc::default(),
         can_speak: true,
         speech: Arc::default(),
+        can_wake: true,
+        wake: Arc::default(),
     }
 }
 

@@ -3,7 +3,7 @@
 
 use nexus_session::AppCore;
 use tauri::webview::{PageLoadEvent, PageLoadPayload};
-use tauri::{AppHandle, Manager as _, Runtime, Webview, Window, WindowEvent};
+use tauri::{AppHandle, Manager as _, Runtime, UserAttentionType, Webview, Window, WindowEvent};
 
 /// Étiquette de la fenêtre principale dans tauri.conf.json.
 pub const MAIN_WINDOW: &str = "main";
@@ -18,6 +18,33 @@ pub fn reveal_main<R: Runtime>(app: &AppHandle<R>) {
         ("show", window.show()),
         ("unminimize", window.unminimize()),
         ("set_focus", window.set_focus()),
+    ];
+    for (step, result) in steps {
+        if let Err(error) = result {
+            tracing::warn!(step, %error, "affichage de la fenêtre principale incomplet");
+        }
+    }
+}
+
+/// Montre la fenêtre principale sans lui donner le clavier : ouverte par une phrase entendue, elle ne
+/// doit pas recevoir ce que l'utilisateur tape ailleurs, et qui vaudrait réponse.
+pub fn show_main_quietly<R: Runtime>(app: &AppHandle<R>) {
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        tracing::warn!("fenêtre principale introuvable");
+        return;
+    };
+    let shown = window.hwnd().map(nexus_windows::show_without_focus);
+    if let Ok(Err(error)) = &shown {
+        tracing::warn!(code = %error.code(), "fenêtre non montrée par Windows");
+    }
+    let steps = [
+        ("hwnd", shown.map(|_| ())),
+        // Déjà visible, elle n'est pas activée ; Tauri apprend qu'elle l'est.
+        ("show", window.show()),
+        (
+            "attention",
+            window.request_user_attention(Some(UserAttentionType::Critical)),
+        ),
     ];
     for (step, result) in steps {
         if let Err(error) = result {

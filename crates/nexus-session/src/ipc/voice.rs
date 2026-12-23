@@ -16,6 +16,8 @@ pub struct VoiceStatusDto {
     pub shortcut: bool,
     /// Lecture des réponses.
     pub speech: SpeechStatusDto,
+    /// Appel « Nexus ».
+    pub wake: WakeStatusDto,
     /// Taille des modèles, en octets.
     pub total_bytes: u64,
     /// Octets des modèles qui manquent.
@@ -36,6 +38,31 @@ pub struct SpeechStatusDto {
     pub voice: u8,
     /// Les modèles de la parole sont sur le PC.
     pub installed: bool,
+}
+
+/// Appel « Nexus » à la voix.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WakeStatusDto {
+    /// Le profil l'a activé.
+    pub enabled: bool,
+    /// Son détecteur de parole est sur le PC.
+    pub installed: bool,
+}
+
+/// Micro de l'appel « Nexus ».
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WakeStateDto {
+    /// Fermé : appel coupé, écoute au bouton ou réponse en cours, ou Windows verrouillé.
+    #[default]
+    Off,
+    /// Ouvert, en attente de « Nexus ».
+    Listening,
+    /// Ouvert, en attente de la demande : « Nexus » vient d'être dit.
+    Attentive,
+    /// Fermé jusqu'à ce que l'utilisateur le rouvre.
+    Paused,
 }
 
 /// Pourquoi une écoute finit sans texte.
@@ -73,6 +100,8 @@ pub enum VoiceEventDto {
     Failed { code: IpcErrorCode },
     /// NEXUS commence ou finit de lire ; une écoute peut suivre son cours.
     Speaking { active: bool },
+    /// Le micro de l'appel « Nexus » s'ouvre ou se ferme.
+    Waking { state: WakeStateDto },
     /// Échec de la lecture.
     SpeechFailed { code: IpcErrorCode },
 }
@@ -99,6 +128,9 @@ mod tests {
                 code: IpcErrorCode::MicrophoneDenied,
             },
             VoiceEventDto::Speaking { active: true },
+            VoiceEventDto::Waking {
+                state: WakeStateDto::Attentive,
+            },
             VoiceEventDto::SpeechFailed {
                 code: IpcErrorCode::LoudspeakerUnavailable,
             },
@@ -116,6 +148,7 @@ mod tests {
                 { "kind": "stopped", "reason": "nothingHeard" },
                 { "kind": "failed", "code": "MICROPHONE_DENIED" },
                 { "kind": "speaking", "active": true },
+                { "kind": "waking", "state": "attentive" },
                 { "kind": "speechFailed", "code": "LOUDSPEAKER_UNAVAILABLE" }
             ])
         );
