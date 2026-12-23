@@ -1,10 +1,12 @@
 # Polices embarquées
 
-Téléchargées le 2026-12-21 depuis le CDN de Fontsource (jsDelivr), sous-ensemble latin,
-graisse variable. Licence SIL Open Font License 1.1 : `OFL-Inter.txt`, `OFL-SpaceGrotesk.txt`.
+Extraites le 2026-12-23 du paquet npm `@fontsource/saira-semi-condensed` 5.3.1, sous-ensemble latin.
+Licence SIL Open Font License 1.1 : `OFL-Saira.txt`.
 Le test `should_match_recorded_digest_when_fonts_read` (`src-tauri/src/security_guard.rs`) vérifie les empreintes ci-dessous.
 
 | Fichier | Source | SHA-256 |
 |---|---|---|
-| `Inter-latin-variable.woff2` | `https://cdn.jsdelivr.net/fontsource/fonts/inter:vf@latest/latin-wght-normal.woff2` | `7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90` |
-| `SpaceGrotesk-latin-variable.woff2` | `https://cdn.jsdelivr.net/fontsource/fonts/space-grotesk:vf@latest/latin-wght-normal.woff2` | `0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d` |
+| `SairaSemiCondensed-latin-300.woff2` | `files/saira-semi-condensed-latin-300-normal.woff2` | `3e96b7a435303f942281aceaa9ae453830eb1295fc9350094e4ac76f13e94934` |
+| `SairaSemiCondensed-latin-400.woff2` | `files/saira-semi-condensed-latin-400-normal.woff2` | `21ada56c67914a408f44474e3a5b4a69082d1799a7e2d986fc48a2d2b965784e` |
+| `SairaSemiCondensed-latin-500.woff2` | `files/saira-semi-condensed-latin-500-normal.woff2` | `d5adc47713eef25ae9a51d888d6477e18f95c0cd49bba03f5e14a7d2ebcb0f6b` |
+| `SairaSemiCondensed-latin-600.woff2` | `files/saira-semi-condensed-latin-600-normal.woff2` | `2c55a397b6bf357e52d3ddb64d3815e6c4d47e3052d021e772b71d8bee3f3d6f` |
