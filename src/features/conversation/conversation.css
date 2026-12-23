@@ -1,8 +1,29 @@
+.conversation-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: clamp(300px, 38vw, 720px) minmax(0, 1100px);
+}
+
+.conversation-core {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Le noyau sort du cadre par la gauche. */
+.conversation-core .core {
+  position: absolute;
+  top: 50%;
+  left: -18%;
+  width: min(112%, 78vh);
+  transform: translateY(-50%);
+}
+
 .conversation {
+  flex: 1 1 0px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 60vh;
+  gap: 18px;
+  min-height: 150px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -18,20 +39,30 @@
   color: var(--color-muted);
 }
 
-.message {
-  max-width: 85%;
-  padding: 10px 14px;
-  border-radius: var(--radius);
-  background: var(--color-surface);
+/* Le premier message pousse les autres en bas ; `justify-content: flex-end` empêcherait de défiler. */
+.conversation > :first-child {
+  margin-top: auto;
 }
 
 .message--user {
   align-self: flex-end;
-  border: 1px solid var(--color-accent);
+  max-width: 78%;
+  padding: 2px 16px 2px 0;
+  border-right: 2px solid var(--color-accent);
+}
+
+.message--user .message__meta {
+  justify-content: flex-end;
 }
 
 .message--assistant {
   align-self: flex-start;
+  max-width: 92%;
+}
+
+.message--assistant .message__text {
+  font-size: 1.2rem;
+  line-height: 1.45;
 }
 
 .message__meta {
@@ -43,6 +74,7 @@
 }
 
 .message__author {
+  color: var(--color-accent);
   font-weight: 600;
 }
 
@@ -75,6 +107,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  padding: 16px 32px 20px 24px;
 }
 
 .conversation__toolbar {
@@ -83,7 +117,11 @@
 }
 
 .message--live {
-  border: 1px dashed var(--color-muted);
+  box-sizing: border-box;
+  width: 92%;
+  padding: 10px 14px;
+  border-left: 1px solid var(--color-accent);
+  background: linear-gradient(90deg, var(--color-tint), transparent);
 }
 
 .turn-notices__list {
@@ -93,9 +131,18 @@
 }
 
 .composer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+}
+
+.composer__label,
+.composer .form-error {
+  grid-column: 1 / -1;
+}
+
+.composer .form-error {
+  order: 1;
 }
 
 .composer__label {
@@ -226,4 +273,34 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* Fenêtre étroite : le noyau devient un petit témoin au-dessus de la conversation. */
+@media (max-width: 899px) {
+  .conversation-layout {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Sur la même ligne que « Nouvelle conversation », à sa gauche. */
+  .conversation-core {
+    height: 60px;
+    margin-bottom: -60px;
+    padding: 8px 32px 0;
+  }
+
+  .conversation-core .core {
+    position: static;
+    width: 52px;
+    transform: none;
+  }
+
+  /* Illisibles à cette taille. */
+  .conversation-core :is(.core__label, .core__caption) {
+    display: none;
+  }
+
+  .conversation-area {
+    padding: 8px 32px 16px;
+  }
 }

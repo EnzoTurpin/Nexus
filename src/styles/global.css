@@ -71,6 +71,24 @@ textarea {
   text-align: center;
 }
 
+/* Écran principal : la fenêtre entière, et seule la liste des messages défile. Une fenêtre trop
+   basse fait défiler l'écran plutôt que de couper la saisie. */
+.shell[data-screen="main"] {
+  height: 100vh;
+}
+
+.shell[data-screen="main"] .shell__screen {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.shell[data-screen="main"] .shell__content {
+  flex: 1 0 auto;
+  align-items: stretch;
+}
+
 /* Pleine largeur : un écran règle la sienne (`min(760px, 100%)`) sans dépendre de son contenu. */
 .shell__content {
   display: flex;

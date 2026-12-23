@@ -76,7 +76,7 @@ export function Composer(props: ComposerProps) {
         id={id}
         className="composer__input"
         value={text}
-        rows={3}
+        rows={2}
         disabled={disabled}
         aria-invalid={tooLong ? true : undefined}
         aria-describedby={tooLong ? `${id}-error` : undefined}
