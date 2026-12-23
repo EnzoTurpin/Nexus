@@ -6,7 +6,9 @@ use std::collections::BTreeMap;
 
 use anthropic::types::beta::messages::BetaMessageParam;
 use jiff::Timestamp;
-use nexus_storage::{ActionOutcome, ConversationId, NewMessage, ProfileStore, StorageError};
+use nexus_storage::{
+    ActionOutcome, ConversationId, NewMessage, OutsideContent, ProfileStore, StorageError,
+};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::Agent;
@@ -29,18 +31,18 @@ impl Agent {
         now: Timestamp,
         events: &UnboundedSender<TurnEvent>,
     ) -> Result<ConversationId, AgentError> {
-        let has_read_outside = self
+        let outside = self
             .store
             .run(|store| match store.current_conversation()? {
-                Some(open) => store.has_outside_content(open),
-                None => Ok(false),
+                Some(open) => store.outside_content(open),
+                None => Ok(OutsideContent::default()),
             })
             .await?;
-        let settings = TurnState::starting(has_read_outside).guarded(self.settings());
+        let rules = TurnState::starting(outside).guarded(self.settings());
         let policies: BTreeMap<&'static str, CallAudit> = self
             .tools
             .tools()
-            .map(|tool| (tool.name(), CallAudit::for_tool(tool, &settings)))
+            .map(|tool| (tool.name(), CallAudit::for_tool(tool, &rules)))
             .collect();
         let configuration = current_configuration(&self.tools);
         let (conversation, restarted) = self

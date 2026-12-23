@@ -19,6 +19,14 @@ fn storable_call_id(call_id: &str) -> Option<String> {
         .then(|| call_id.to_owned())
 }
 
+/// Règles d'un appel : les réglages du profil, resserrés par ce que la conversation a lu.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Rules {
+    pub(super) settings: TurnSettings,
+    /// Un fichier a été lu : rien ne part vers l'extérieur sans accord.
+    pub(super) confirms_sending: bool,
+}
+
 /// Décision de la politique pour un outil, avec ce que le journal d'audit en retient.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct CallAudit {
@@ -26,21 +34,29 @@ pub(super) struct CallAudit {
     pub(super) capability: Capability,
     pub(super) risk: RiskLevel,
     pub(super) decision: Decision,
+    /// L'appel envoie un texte à l'extérieur dès sa lecture.
+    pub(super) sends_out: bool,
 }
 
 impl CallAudit {
-    /// Décision pour `tool` selon l'autonomie et les capacités consenties du profil.
-    pub(super) fn for_tool(tool: &dyn Tool, settings: &TurnSettings) -> Self {
+    /// Décision pour `tool` selon `rules`.
+    pub(super) fn for_tool(tool: &dyn Tool, rules: &Rules) -> Self {
+        let settings = &rules.settings;
+        let decision = match decide(
+            tool.risk(),
+            tool.capability(),
+            settings.autonomy,
+            settings.capabilities,
+        ) {
+            Decision::Allow if rules.confirms_sending && tool.sends_text_out() => Decision::Confirm,
+            decision => decision,
+        };
         Self {
             tool: tool.name(),
             capability: tool.capability(),
             risk: tool.risk(),
-            decision: decide(
-                tool.risk(),
-                tool.capability(),
-                settings.autonomy,
-                settings.capabilities,
-            ),
+            decision,
+            sends_out: tool.sends_text_out(),
         }
     }
 

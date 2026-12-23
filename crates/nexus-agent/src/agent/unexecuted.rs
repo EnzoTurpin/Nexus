@@ -3,14 +3,13 @@
 
 use anthropic::types::beta::messages::{BetaToolResultBlockParam, BetaToolUseBlock};
 use nexus_core::Decision;
-use nexus_storage::{ActionOutcome, AuditEntry, ConversationId};
+use nexus_storage::{ActionOutcome, AuditEntry, ConversationId, OutsideContent};
 
 use super::Agent;
-use super::call_audit::CallAudit;
+use super::call_audit::{CallAudit, Rules};
 use super::turn::TurnState;
 use crate::error::AgentError;
 use crate::history::{encode, tool_results_message};
-use crate::settings::TurnSettings;
 
 /// Raison pour laquelle des appels ne sont pas exécutés.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,33 +65,33 @@ impl Skip {
 pub(super) struct Answers {
     pub(super) results: Vec<BetaToolResultBlockParam>,
     pub(super) entries: Vec<AuditEntry>,
-    /// Un contenu extérieur a été lu : la conversation est marquée avant de recevoir les résultats.
-    pub(super) outside_content: bool,
+    /// Contenus extérieurs lus : la conversation est marquée avant de recevoir les résultats.
+    pub(super) outside_content: OutsideContent,
 }
 
 impl Answers {
     pub(super) fn extend(&mut self, other: Self) {
         self.results.extend(other.results);
         self.entries.extend(other.entries);
-        self.outside_content |= other.outside_content;
+        self.outside_content = self.outside_content.or(other.outside_content);
     }
 }
 
 impl Agent {
     /// Résultats d'erreur et entrées d'audit pour `calls`, non exécutés pour la raison `skip`.
     /// Un outil inconnu n'est pas consigné : son nom vient du modèle. Les décisions viennent
-    /// toutes de `settings`, lus une fois pour l'ensemble.
+    /// toutes de `rules`, lues une fois pour l'ensemble.
     pub(super) fn unexecuted(
         &self,
         calls: &[BetaToolUseBlock],
         skip: Skip,
-        settings: &TurnSettings,
+        rules: &Rules,
     ) -> Answers {
         let mut answers = Answers::default();
         for call in calls {
             answers.results.push(call.error_result(skip.message()));
             if let Some(tool) = self.tools.get(&call.name) {
-                let audit = CallAudit::for_tool(tool, settings);
+                let audit = CallAudit::for_tool(tool, rules);
                 let outcome = skip.outcome(audit.decision);
                 answers.entries.push(audit.entry(&call.id, None, outcome));
             }
@@ -115,9 +114,7 @@ impl Agent {
         self.store
             .run(move |store| {
                 // En premier : un texte extérieur n'entre jamais dans une conversation sans marque.
-                if outside_content {
-                    store.mark_outside_content(conversation, now)?;
-                }
+                store.mark_outside_content(conversation, outside_content, now)?;
                 for entry in &entries {
                     store.record_action(entry, now)?;
                 }

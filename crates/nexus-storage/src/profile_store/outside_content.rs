@@ -7,8 +7,47 @@ use super::{ConversationId, ProfileStore};
 use crate::convert::to_millis;
 use crate::error::StorageError;
 
+/// Origine d'un contenu extérieur.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutsideSource {
+    File,
+    Web,
+}
+
+/// Contenus extérieurs qu'une conversation a reçus.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct OutsideContent {
+    pub file: bool,
+    pub web: bool,
+}
+
+impl OutsideContent {
+    #[must_use]
+    pub const fn is_any(self) -> bool {
+        self.file || self.web
+    }
+
+    /// Réunit les deux.
+    #[must_use]
+    pub const fn or(self, other: Self) -> Self {
+        Self {
+            file: self.file || other.file,
+            web: self.web || other.web,
+        }
+    }
+}
+
+impl From<OutsideSource> for OutsideContent {
+    fn from(source: OutsideSource) -> Self {
+        Self {
+            file: source == OutsideSource::File,
+            web: source == OutsideSource::Web,
+        }
+    }
+}
+
 impl ProfileStore {
-    /// Marque `conversation` pour de bon ; sans effet si elle l'est déjà.
+    /// Marque `conversation` pour de bon avec `content` ; sans effet pour ce qui l'est déjà.
     ///
     /// # Errors
     ///
@@ -16,52 +55,72 @@ impl ProfileStore {
     pub fn mark_outside_content(
         &mut self,
         conversation: ConversationId,
+        content: OutsideContent,
         now: Timestamp,
     ) -> Result<(), StorageError> {
-        self.connection.execute(
-            "INSERT INTO outside_content (conversation_id, since_ms) VALUES (?1, ?2) \
-             ON CONFLICT (conversation_id) DO NOTHING",
-            params![conversation.0, to_millis(now)],
-        )?;
+        for (is_read, source) in [(content.file, "file"), (content.web, "web")] {
+            if is_read {
+                self.connection.execute(
+                    "INSERT INTO outside_content (conversation_id, source, since_ms) \
+                     VALUES (?1, ?2, ?3) ON CONFLICT (conversation_id, source) DO NOTHING",
+                    params![conversation.0, source, to_millis(now)],
+                )?;
+            }
+        }
         Ok(())
     }
 
-    /// Dit si `conversation` est marquée.
+    /// Contenus extérieurs reçus par `conversation`.
     ///
     /// # Errors
     ///
     /// [`StorageError::Sqlite`] si SQLite échoue.
-    pub fn has_outside_content(&self, conversation: ConversationId) -> Result<bool, StorageError> {
-        let is_marked = self.connection.query_row(
-            "SELECT EXISTS (SELECT 1 FROM outside_content WHERE conversation_id = ?1)",
+    pub fn outside_content(
+        &self,
+        conversation: ConversationId,
+    ) -> Result<OutsideContent, StorageError> {
+        let content = self.connection.query_row(
+            "SELECT coalesce(max(source = 'file'), 0), coalesce(max(source = 'web'), 0) \
+             FROM outside_content WHERE conversation_id = ?1",
             [conversation.0],
-            |row| row.get(0),
+            |row| {
+                Ok(OutsideContent {
+                    file: row.get(0)?,
+                    web: row.get(1)?,
+                })
+            },
         )?;
-        Ok(is_marked)
+        Ok(content)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::profile_store::MIGRATIONS;
     use crate::profile_store::tests::{configuration, now, store_with_conversation};
+
+    const WEB: OutsideContent = OutsideContent {
+        file: false,
+        web: true,
+    };
 
     #[test]
     fn should_stay_marked_when_marked_twice() {
         // Arrange
         let (mut store, conversation) = store_with_conversation();
-        let before = store.has_outside_content(conversation).expect("marque lue");
+        let before = store.outside_content(conversation).expect("marque lue");
 
         // Act
         for _ in 0..2 {
             store
-                .mark_outside_content(conversation, now())
+                .mark_outside_content(conversation, WEB, now())
                 .expect("conversation marquée");
         }
 
         // Assert
-        let after = store.has_outside_content(conversation).expect("marque lue");
-        assert_eq!((before, after), (false, true));
+        let after = store.outside_content(conversation).expect("marque lue");
+        assert_eq!((before, after), (OutsideContent::default(), WEB));
     }
 
     #[test]
@@ -69,7 +128,7 @@ mod tests {
         // Arrange
         let (mut store, marked) = store_with_conversation();
         store
-            .mark_outside_content(marked, now())
+            .mark_outside_content(marked, WEB, now())
             .expect("conversation marquée");
         store
             .archive_conversation(marked, now())
@@ -81,7 +140,8 @@ mod tests {
             .expect("conversation ouverte");
 
         // Assert
-        assert!(!store.has_outside_content(fresh).expect("marque lue"));
+        let content = store.outside_content(fresh).expect("marque lue");
+        assert_eq!(content, OutsideContent::default());
     }
 
     #[test]
@@ -89,7 +149,7 @@ mod tests {
         // Arrange
         let (mut store, conversation) = store_with_conversation();
         store
-            .mark_outside_content(conversation, now())
+            .mark_outside_content(conversation, WEB, now())
             .expect("conversation marquée");
 
         // Act
@@ -116,7 +176,11 @@ mod tests {
         drop(old);
         crate::connection::open_file(&path, MIGRATIONS)
             .expect("base migrée")
-            .query_row("SELECT count(*) FROM outside_content", [], |row| row.get(0))
+            .query_row(
+                "SELECT count(*) FROM outside_content WHERE source = 'file'",
+                [],
+                |row| row.get(0),
+            )
             .expect("marques comptées")
     }
 

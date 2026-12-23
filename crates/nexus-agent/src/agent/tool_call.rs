@@ -17,7 +17,7 @@ use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
-use crate::tools::{PreparedCall, Tool, ToolContext, ToolError};
+use crate::tools::{PreparedCall, Tool, ToolError};
 
 const UNKNOWN_TOOL: &str = "Cet outil n'existe pas. Utilise seulement les outils proposés.";
 
@@ -52,8 +52,8 @@ fn denied_message(capability: Capability) -> String {
 
 /// Suites d'une exécution réussie de `tool` : prudence après un contenu extérieur, rappels à relire.
 fn follow_execution(tool: &dyn Tool, state: &mut TurnState, events: &UnboundedSender<TurnEvent>) {
-    if tool.reads_outside_content() {
-        state.record_outside_content();
+    if let Some(source) = tool.outside_source() {
+        state.record_outside_content(source);
     }
     if tool.touches_alarms() {
         emit(events, TurnEvent::AlarmsChanged);
@@ -111,6 +111,9 @@ impl Agent {
             .await?;
         if state.executed(tool.name()) > executed_before {
             follow_execution(tool, state, events);
+        } else if tool.sends_text_out() {
+            // Un envoi sans résultat a pu être facturé : il compte dans la limite.
+            state.record_execution(tool.name());
         }
         Ok(answer)
     }
@@ -124,10 +127,7 @@ impl Agent {
         prepared: &mut dyn PreparedCall,
         cancel: &CancellationToken,
     ) -> Result<ControlFlow<CallAnswer, UserResponse>, AgentError> {
-        let context = ToolContext {
-            store: self.store.clone(),
-            now: self.clock.now(),
-        };
+        let context = self.tool_context(cancel);
         let text = match prepared.summary(&context).await {
             Ok(text) => text,
             Err(error) => {
@@ -189,9 +189,7 @@ impl Agent {
 
     /// Vrai si les réglages, relus maintenant, refusent l'outil de `audit`.
     fn capability_withdrawn(&self, audit: &CallAudit) -> bool {
-        self.tools.get(audit.tool).is_some_and(|tool| {
-            CallAudit::for_tool(tool, &self.settings()).decision == Decision::Deny
-        })
+        !self.settings().capabilities.contains(audit.capability)
     }
 
     /// Agit d'abord hors de la base si l'appel le demande, puis exécute l'appel et consigne son
@@ -213,7 +211,7 @@ impl Agent {
         // Lire a pu durer : une capacité retirée entre-temps l'emporte.
         if self.capability_withdrawn(&audit) {
             let message = denied_message(audit.capability);
-            return self.not_run(&audit, user_response, call, &message).await;
+            return self.unfinished(&audit, user_response, call, &message).await;
         }
         let effect = self.act_outside(call_audit, call, prepared.as_ref(), state, cancel);
         let acted = match effect.await? {

@@ -103,7 +103,7 @@ impl Agent {
 
     /// Enregistre le coût estimé d'une réponse interrompue (ADR-0012).
     pub(super) async fn record_interrupted(&self, partial: &Partial) -> Result<(), AgentError> {
-        let records = estimated_records(partial)?;
+        let records = estimated_records(partial, &MODEL)?;
         if records.is_empty() {
             return Ok(());
         }

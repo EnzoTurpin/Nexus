@@ -22,6 +22,7 @@ mod reminders;
 mod tasks;
 mod tasks_list;
 mod usage;
+mod web_sources;
 
 use std::fmt;
 use std::path::Path;
@@ -37,6 +38,7 @@ pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
 pub use notes::{Note, NoteId};
+pub use outside_content::{OutsideContent, OutsideSource};
 pub use reminders::{MAX_PENDING_REMINDERS, Reminder, ReminderDraft, ReminderId, ReminderState};
 pub use tasks::{Task, TaskDraft, TaskId};
 pub use tasks_list::TaskFilter;
@@ -57,6 +59,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v7.sql"),
     include_str!("../schema/profile_v8.sql"),
     include_str!("../schema/profile_v9.sql"),
+    include_str!("../schema/profile_v10.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -273,7 +276,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 9);
+        assert_eq!(version, 10);
     }
 
     #[test]

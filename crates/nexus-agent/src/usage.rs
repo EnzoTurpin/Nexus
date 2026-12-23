@@ -4,14 +4,17 @@
 //! compaction y ajoute une entrée, que le premier niveau de `usage` ne compte pas. Chaque
 //! itération devient une ligne, au tarif de son propre modèle.
 
-use anthropic::types::beta::messages::{BetaCacheCreation, BetaIterationsUsageItem, BetaUsage};
+use anthropic::types::beta::messages::{
+    BetaCacheCreation, BetaContentBlock, BetaIterationsUsageItem, BetaServerToolUseBlockName,
+    BetaUsage,
+};
+use anthropic::types::messages::Model;
 use nexus_storage::UsageRecord;
 use serde_json::Value;
 
 use crate::client::Partial;
 use crate::error::AgentError;
-use crate::model::MODEL;
-use crate::pricing::{TokenCounts, cost};
+use crate::pricing::{TokenCounts, cost, web_search_cost};
 
 /// Caractères par jeton retenus pour une estimation. Un jeton compte en moyenne plus de trois
 /// caractères : l'estimation surévalue le coût plutôt que de le sous-évaluer.
@@ -19,6 +22,9 @@ const CHARS_PER_TOKEN: usize = 3;
 
 /// Nom enregistré pour une itération dont le SDK ne connaît pas le type.
 const UNKNOWN_MODEL: &str = "inconnu";
+
+/// Nom enregistré pour les recherches sur le web, facturées à l'unité.
+const WEB_SEARCH: &str = "web_search";
 
 /// Compteurs bruts d'une itération, tels que l'API les envoie.
 struct RawCounts<'a> {
@@ -36,26 +42,60 @@ pub(crate) fn usage_records(
     default_model: &str,
     served_model: &str,
 ) -> Result<Vec<UsageRecord>, AgentError> {
-    match usage.iterations.as_deref() {
+    let searches = usage
+        .server_tool_use
+        .as_ref()
+        .map_or(0, |tools| tools.web_search_requests);
+    let mut records = match usage.iterations.as_deref() {
         Some(iterations) if !iterations.is_empty() => iterations
             .iter()
             .map(|iteration| iteration_record(iteration, default_model))
-            .collect(),
-        _ => Ok(vec![record(served_model, &top_level(usage))?]),
-    }
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => vec![record(served_model, &top_level(usage))?],
+    };
+    records.extend(search_record(tokens(searches)?));
+    Ok(records)
+}
+
+/// Ligne de coût de `count` recherches sur le web, s'il y en a.
+fn search_record(count: u64) -> Option<UsageRecord> {
+    (count > 0).then(|| UsageRecord {
+        model: WEB_SEARCH.to_owned(),
+        input_tokens: 0,
+        cache_write_tokens: 0,
+        cache_read_tokens: 0,
+        output_tokens: 0,
+        cost: web_search_cost(count),
+    })
 }
 
 /// Lignes de coût estimées d'une réponse interrompue (ADR-0012).
 ///
 /// Le nombre de jetons de sortie n'arrive qu'avec la fin de la réponse : il est estimé d'après le
 /// contenu déjà reçu. Sans réponse commencée, l'entrée est estimée d'après la taille de la
-/// requête, si elle a pu partir.
-pub(crate) fn estimated_records(partial: &Partial) -> Result<Vec<UsageRecord>, AgentError> {
+/// requête à `model`, si elle a pu partir. Une recherche commencée est comptée, même si son total
+/// n'est pas arrivé.
+pub(crate) fn estimated_records(
+    partial: &Partial,
+    model: &Model,
+) -> Result<Vec<UsageRecord>, AgentError> {
     if let Some(message) = &partial.message {
         let content = serde_json::to_string(&message.content).map_err(|_| AgentError::Encoding)?;
         let mut usage = message.usage.clone();
         usage.output_tokens = usage.output_tokens.max(estimated_tokens(&content)?);
-        return usage_records(&usage, MODEL.as_str(), message.model.as_str());
+        let mut records = usage_records(&usage, model.as_str(), message.model.as_str())?;
+        if records.iter().all(|record| record.model != WEB_SEARCH) {
+            let started = message
+                .content
+                .iter()
+                .filter(|block| {
+                    matches!(block, BetaContentBlock::ServerToolUse(call)
+                        if call.name == BetaServerToolUseBlockName::WebSearch)
+                })
+                .count();
+            records.extend(search_record(u64::try_from(started).unwrap_or(u64::MAX)));
+        }
+        return Ok(records);
     }
     let Some(request_chars) = partial.request_chars else {
         return Ok(Vec::new());
@@ -69,7 +109,7 @@ pub(crate) fn estimated_records(partial: &Partial) -> Result<Vec<UsageRecord>, A
         cache_read: 0,
         output: 0,
     };
-    Ok(vec![record(MODEL.as_str(), &counts)?])
+    Ok(vec![record(model.as_str(), &counts)?])
 }
 
 fn estimated_tokens(text: &str) -> Result<i64, AgentError> {
@@ -191,6 +231,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::model::MODEL;
 
     const OPUS: &str = "claude-opus-5-5";
 
@@ -345,7 +386,7 @@ mod tests {
         let partial = partial_reply(json!([{ "type": "text", "text": text }]), 1);
 
         // Act
-        let records = estimated_records(&partial).expect("coût estimé");
+        let records = estimated_records(&partial, &MODEL).expect("coût estimé");
 
         // Assert
         assert!(total_output(&records) >= 1_000);
@@ -357,7 +398,7 @@ mod tests {
         let partial = partial_reply(json!([]), 50_000);
 
         // Act
-        let records = estimated_records(&partial).expect("coût estimé");
+        let records = estimated_records(&partial, &MODEL).expect("coût estimé");
 
         // Assert
         assert_eq!(total_output(&records), 50_000);
@@ -372,7 +413,7 @@ mod tests {
         };
 
         // Act
-        let records = estimated_records(&partial).expect("coût estimé");
+        let records = estimated_records(&partial, &MODEL).expect("coût estimé");
 
         // Assert
         assert_eq!(records[0].cost, MicroUsd::from_micros(4_000));
@@ -384,7 +425,7 @@ mod tests {
         let partial = Partial::default();
 
         // Act
-        let records = estimated_records(&partial).expect("coût estimé");
+        let records = estimated_records(&partial, &MODEL).expect("coût estimé");
 
         // Assert
         assert!(records.is_empty());
@@ -400,5 +441,31 @@ mod tests {
 
         // Assert
         assert!(matches!(result, Err(AgentError::InvalidResponse)));
+    }
+
+    #[test]
+    fn should_count_search_when_reply_stopped_before_its_result() {
+        // Arrange
+        let content = [
+            json!({ "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search",
+                               "input": { "query": "thé" } }),
+        ];
+        let mut message = crate::test_support::search_reply(&content, "end_turn");
+        message.usage.server_tool_use = None;
+        let partial = Partial {
+            message: Some(Box::new(message)),
+            request_chars: None,
+        };
+
+        // Act
+        let records = estimated_records(&partial, &MODEL).expect("coût estimé");
+
+        // Assert
+        let searches: Vec<_> = records
+            .iter()
+            .filter(|record| record.model == WEB_SEARCH)
+            .map(|record| record.cost)
+            .collect();
+        assert_eq!(searches, [web_search_cost(1)]);
     }
 }

@@ -10,14 +10,18 @@ use futures_util::StreamExt;
 use futures_util::stream;
 use jiff::Timestamp;
 use nexus_core::{Autonomy, CapabilitySet, FixedClock, MicroUsd};
-use nexus_storage::ProfileStore;
+use nexus_storage::{Configuration, ConversationId, ProfileStore};
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 use crate::agent::Agent;
 use crate::client::ModelClient;
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::settings::TurnSettings;
+use crate::store::SharedStore;
+use crate::tools::ToolContext;
 use crate::tools::registry::ToolRegistry;
+use crate::web::WebSearcher;
 
 pub(crate) fn now() -> Timestamp {
     "2026-12-17T13:05:00Z".parse().expect("instant valide")
@@ -89,6 +93,30 @@ pub(crate) fn agent_with_clock(
     );
     agent.use_settings(settings());
     (agent, store)
+}
+
+/// Contexte d'outil sur `store`, sans réponse prévue pour le web.
+pub(crate) fn tool_context(store: &Arc<Mutex<ProfileStore>>) -> ToolContext {
+    tool_context_with(store, &MockHttpClient::new())
+}
+
+/// Comme [`tool_context`], avec les réponses de `mock` pour le web.
+pub(crate) fn tool_context_with(
+    store: &Arc<Mutex<ProfileStore>>,
+    mock: &MockHttpClient,
+) -> ToolContext {
+    let store = SharedStore::new(Arc::clone(store));
+    ToolContext {
+        store: store.clone(),
+        now: now(),
+        web: WebSearcher {
+            client: mock_client(mock),
+            store,
+            clock: Arc::new(FixedClock::new(now())),
+            monthly_budget: None,
+            cancel: CancellationToken::new(),
+        },
+    }
 }
 
 /// Réglages d'un profil prudent, avec les capacités par défaut et sans budget.
@@ -192,6 +220,29 @@ pub(crate) fn push_open_stream(mock: &MockHttpClient, text: &str) {
         .body(Body::from_stream(chunks))
         .expect("réponse valide");
     mock.push_response(response);
+}
+
+/// Réponse du petit modèle à une recherche sur le web, qui en a facturé une.
+pub(crate) fn search_reply(content: &[Value], stop_reason: &str) -> BetaMessage {
+    serde_json::from_value(json!({
+        "id": "msg_search", "type": "message", "role": "assistant",
+        "model": "claude-haiku-5-5", "content": content,
+        "stop_reason": stop_reason, "stop_sequence": null,
+        "usage": { "input_tokens": 2_000, "output_tokens": 200,
+                   "server_tool_use": { "web_search_requests": 1, "web_fetch_requests": 0 } }
+    }))
+    .expect("message valide")
+}
+
+/// Ouvre une conversation dans `store`.
+pub(crate) fn open_conversation(store: &mut ProfileStore) -> ConversationId {
+    let configuration = Configuration {
+        system: "\"test\"".to_owned(),
+        tools: "[]".to_owned(),
+    };
+    store
+        .open_conversation(&configuration, now())
+        .expect("conversation ouverte")
 }
 
 /// Réponse à une requête de compaction, avec le résumé `summary`.

@@ -256,7 +256,8 @@ async fn should_audit_call_as_failed_when_its_transaction_rolled_back() {
     let mock = MockHttpClient::new();
     let (agent, store) = tool_agent(&mock, approving());
     let tool = agent.tools.get("remember").expect("outil enregistré");
-    let audit = super::call_audit::CallAudit::for_tool(tool, &settings());
+    let audit =
+        super::call_audit::CallAudit::for_tool(tool, &TurnState::default().guarded(settings()));
     let call: BetaToolUseBlock = serde_json::from_value(json!({
         "type": "tool_use", "id": "toolu_1", "name": "remember", "input": {}
     }))

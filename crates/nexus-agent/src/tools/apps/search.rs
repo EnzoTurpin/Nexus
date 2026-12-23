@@ -152,8 +152,8 @@ mod tests {
     use super::super::tests::{FakeLauncher, app};
     use super::*;
     use crate::applications::OpenableApp;
-    use crate::store::SharedStore;
     use crate::test_support::now;
+    use crate::test_support::tool_context;
     use std::sync::Mutex;
 
     async fn found(apps: Vec<OpenableApp>, query: &str) -> Vec<String> {
@@ -171,10 +171,7 @@ mod tests {
 
     async fn searched(store: ProfileStore, apps: Vec<OpenableApp>, query: &str) -> Value {
         let store = Arc::new(Mutex::new(store));
-        let context = ToolContext {
-            store: SharedStore::new(Arc::clone(&store)),
-            now: now(),
-        };
+        let context = tool_context(&store);
         let tool = SearchApplications(FakeLauncher::with(apps, Ok(())));
         let mut call = tool
             .prepare(&json!({ "query": query }))

@@ -57,6 +57,7 @@ async fn race<T>(cancel: &CancellationToken, step: impl Future<Output = T>) -> R
 }
 
 /// Client de l'API Claude.
+#[derive(Clone)]
 pub(crate) struct ModelClient {
     client: Client,
 }

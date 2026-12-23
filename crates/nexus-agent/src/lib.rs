@@ -30,6 +30,7 @@ mod test_support;
 mod tools;
 mod transformations;
 mod usage;
+mod web;
 
 pub use agent::Agent;
 pub use applications::{AppLauncher, LaunchError, NoApplications, OpenableApp};

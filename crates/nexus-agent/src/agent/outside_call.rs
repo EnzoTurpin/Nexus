@@ -2,6 +2,7 @@
 //! consignée avant l'effet, puis l'issue. Une transaction ne pourrait pas annuler cet effet.
 
 use std::ops::ControlFlow;
+use std::sync::Arc;
 
 use anthropic::types::beta::messages::BetaToolUseBlock;
 use nexus_storage::{ActionOutcome, UserResponse};
@@ -15,13 +16,30 @@ use super::tool_call::CallAnswer;
 use super::turn::TurnState;
 use crate::error::AgentError;
 use crate::tools::{PreparedCall, ToolContext, ToolError};
+use crate::web::WebSearcher;
 
 /// Ce que le journal retient d'un appel, avec la réponse de l'utilisateur.
 type AuditedCall<'a> = (&'a CallAudit, Option<UserResponse>);
 
 impl Agent {
-    /// Laisse l'appel lire ce qui n'est pas dans la base. Rend la réponse s'il s'arrête là : rien
-    /// n'a encore été fait.
+    /// Ce dont un appel a besoin hors de sa transaction.
+    pub(super) fn tool_context(&self, cancel: &CancellationToken) -> ToolContext {
+        ToolContext {
+            store: self.store.clone(),
+            now: self.clock.now(),
+            web: WebSearcher {
+                client: self.client.clone(),
+                store: self.store.clone(),
+                clock: Arc::clone(&self.clock),
+                monthly_budget: self.settings().monthly_budget,
+                cancel: cancel.clone(),
+            },
+        }
+    }
+
+    /// Laisse l'appel lire ce qui n'est pas dans la base. Rend la réponse s'il s'arrête là.
+    /// Un appel qui envoie un texte à l'extérieur consigne d'abord son intention, et l'arrêt d'urgence
+    /// attend qu'il ait enregistré son coût.
     pub(super) async fn gather(
         &self,
         (audit, user_response): AuditedCall<'_>,
@@ -29,25 +47,47 @@ impl Agent {
         prepared: &mut dyn PreparedCall,
         cancel: &CancellationToken,
     ) -> Result<ControlFlow<CallAnswer>, AgentError> {
-        let context = ToolContext {
-            store: self.store.clone(),
-            now: self.clock.now(),
-        };
-        let gathered = tokio::select! {
-            biased;
-            () = cancel.cancelled() => None,
-            gathered = prepared.gather(&context) => Some(gathered),
+        let context = self.tool_context(cancel);
+        let gathered = if audit.sends_out {
+            self.record_action(audit.entry(&call.id, user_response, ActionOutcome::Started))
+                .await?;
+            let gathered = prepared.gather(&context).await;
+            (!cancel.is_cancelled()).then_some(gathered)
+        } else {
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => None,
+                gathered = prepared.gather(&context) => Some(gathered),
+            }
         };
         let answer = match gathered {
             Some(Ok(())) => return Ok(ControlFlow::Continue(())),
             Some(Err(error)) => {
                 tracing::warn!(tool = audit.tool, %error, "outil non exécuté");
                 let message = error.message_for_model();
-                self.not_run(audit, user_response, call, &message).await?
+                self.unfinished(audit, user_response, call, &message)
+                    .await?
             }
             None => self.cancelled_call(audit, user_response, call).await?,
         };
         Ok(ControlFlow::Break(answer))
+    }
+
+    /// Consigne un appel arrêté après sa lecture : « échoué » s'il a pu envoyer un texte, « non exécuté »
+    /// sinon.
+    pub(super) async fn unfinished(
+        &self,
+        audit: &CallAudit,
+        user_response: Option<UserResponse>,
+        call: &BetaToolUseBlock,
+        message: &str,
+    ) -> Result<CallAnswer, AgentError> {
+        if !audit.sends_out {
+            return self.not_run(audit, user_response, call, message).await;
+        }
+        self.record_action(audit.entry(&call.id, user_response, ActionOutcome::Failed))
+            .await?;
+        Ok(CallAnswer::Answered(call.error_result(message)))
     }
 
     /// Agit hors de la base, si l'appel le demande. Rend la réponse quand l'appel s'arrête là ;

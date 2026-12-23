@@ -60,6 +60,8 @@ mod turn;
 mod turn_tests;
 mod unexecuted;
 mod user_turn;
+#[cfg(test)]
+mod web_tests;
 
 /// Agent conversationnel d'un profil déverrouillé.
 pub struct Agent {
@@ -206,11 +208,11 @@ impl Agent {
         // Le résumé a pu durer une minute : la date du message est relue.
         self.append_user_turn(conversation, text, self.clock.now())
             .await?;
-        let has_read_outside = self
+        let outside = self
             .store
-            .run(move |store| store.has_outside_content(conversation))
+            .run(move |store| store.outside_content(conversation))
             .await?;
-        let mut state = TurnState::starting(has_read_outside);
+        let mut state = TurnState::starting(outside);
         let outcome = self
             .run_turn(conversation, &mut state, events, cancel)
             .await?;

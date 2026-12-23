@@ -211,8 +211,8 @@ async fn should_mark_conversation_when_stopped_after_reading_in_same_reply() {
     assert!(matches!(outcome, Ok(TurnOutcome::Cancelled)));
     let store = store.lock().expect("verrou libre");
     let open = store.current_conversation().expect("conversation lue");
-    let is_marked = store.has_outside_content(open.expect("conversation ouverte"));
-    assert!(is_marked.expect("marque lue"));
+    let content = store.outside_content(open.expect("conversation ouverte"));
+    assert!(content.expect("marque lue").file);
 }
 
 #[tokio::test]
