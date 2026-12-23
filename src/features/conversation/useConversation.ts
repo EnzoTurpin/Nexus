@@ -12,8 +12,8 @@ export interface Conversation {
   readonly state: ConversationState;
   /** Relit l'historique après un échec. */
   readonly reload: () => void;
-  /** Envoie `text` et suit la réponse ; faux si le tour a échoué sur une erreur. */
-  readonly send: (text: string) => Promise<boolean>;
+  /** Envoie `text`, écrit ou dicté, et suit la réponse ; faux si le tour a échoué sur une erreur. */
+  readonly send: (text: string, dictated: boolean) => Promise<boolean>;
   /** Vide l'écran, une fois la nouvelle conversation ouverte par le cœur. */
   readonly clear: () => void;
 }
@@ -58,10 +58,14 @@ export function useConversation(): Conversation {
   // L'écran se démonte au verrouillage, et le cœur annule alors le tour en cours et l'attend :
   // ce qui arrive ensuite de ce tour ne concerne plus aucun écran.
   const send = useCallback(
-    (text: string) =>
-      runTurn((action) => {
-        if (mounted.current) dispatch(action);
-      }, text),
+    (text: string, dictated: boolean) =>
+      runTurn(
+        (action) => {
+          if (mounted.current) dispatch(action);
+        },
+        text,
+        dictated,
+      ),
     [],
   );
 
@@ -72,10 +76,14 @@ export function useConversation(): Conversation {
   return { state, reload, send, clear };
 }
 
-async function runTurn(dispatch: Dispatch<ConversationAction>, text: string): Promise<boolean> {
+async function runTurn(
+  dispatch: Dispatch<ConversationAction>,
+  text: string,
+  dictated: boolean,
+): Promise<boolean> {
   dispatch({ type: "turnStarted", text, at: new Date().toISOString() });
   try {
-    const outcome = await sendMessage(text, {
+    const outcome = await sendMessage(text, dictated, {
       onEvent: (event) => {
         dispatch({ type: "turnEvent", event });
       },

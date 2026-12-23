@@ -59,6 +59,9 @@ export const ipc = {
   "ipc.error.MICROPHONE_DENIED":
     "Windows refuse le micro à NEXUS : autorise les applications de bureau dans Paramètres > Confidentialité et sécurité > Microphone.",
   "ipc.error.SPEECH_UNAVAILABLE": "NEXUS n'a pas réussi à comprendre l'enregistrement.",
+  "ipc.error.LOUDSPEAKER_UNAVAILABLE":
+    "NEXUS ne trouve pas de haut-parleur utilisable : vérifie la sortie du son dans Windows.",
+  "ipc.error.READING_FAILED": "NEXUS n'a pas réussi à lire sa réponse à voix haute.",
   "ipc.error.VOICE_DOWNLOAD_FAILED":
     "Le téléchargement de la voix a échoué : vérifie la connexion, puis recommence.",
   "ipc.error.VOICE_DISK_FAILED":

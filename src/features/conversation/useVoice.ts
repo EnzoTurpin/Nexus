@@ -7,6 +7,7 @@ import {
   fetchVoiceStatus,
   finishListening,
   startListening,
+  stopSpeaking,
   watchVoice,
 } from "../../services/voiceService";
 import type { VoiceEvent } from "../../types/Ipc.types";
@@ -21,12 +22,16 @@ export interface Voice {
   /** Le raccourci clavier répond. */
   readonly shortcut: boolean;
   readonly phase: VoicePhase;
+  /** NEXUS lit sa réponse à voix haute. */
+  readonly speaking: boolean;
   /** Pourquoi la dernière écoute n'a rien donné. */
   readonly notice: TranslationKey | null;
   readonly error: unknown;
   readonly start: () => void;
   readonly finish: () => void;
   readonly cancel: () => void;
+  /** Fait taire NEXUS. */
+  readonly silence: () => void;
 }
 
 /** Voix de la conversation ; `onHeard` reçoit chaque texte entendu, du bouton ou du raccourci. */
@@ -34,10 +39,16 @@ export function useVoice(onHeard: (text: string, cutShort: boolean) => void): Vo
   const [phase, setPhase] = useState<VoicePhase>("idle");
   const [notice, setNotice] = useState<TranslationKey | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const { speaking, failure, silence, onReading } = useReading(setError);
   const availability = useAvailability(phase !== "idle", setError);
   const starting = useRef<Promise<void>>(Promise.resolve());
 
   const onEvent = (event: VoiceEvent) => {
+    if (isReading(event)) {
+      onReading(event);
+      return;
+    }
+    onReading(null);
     setNotice(event.kind === "stopped" ? `voice.stopped.${event.reason}` : null);
     setError(event.kind === "failed" ? { code: event.code } : null);
     setPhase(phaseAfter(event));
@@ -63,8 +74,9 @@ export function useVoice(onHeard: (text: string, cutShort: boolean) => void): Vo
   return {
     ...availability,
     phase,
+    speaking,
     notice,
-    error,
+    error: error ?? failure,
     start: () => {
       starting.current = startListening();
       run(() => starting.current);
@@ -75,7 +87,32 @@ export function useVoice(onHeard: (text: string, cutShort: boolean) => void): Vo
     cancel: () => {
       afterStart(cancelListening);
     },
+    silence,
   };
+}
+
+type ReadingEvent = Extract<VoiceEvent, { readonly kind: "speaking" | "speechFailed" }>;
+
+/** La lecture a son propre cours : ses étapes ne changent rien à une écoute. */
+function isReading(event: VoiceEvent): event is ReadingEvent {
+  return event.kind === "speaking" || event.kind === "speechFailed";
+}
+
+/** Lecture de la réponse à voix haute, et de quoi la faire taire. */
+function useReading(onFailure: (error: unknown) => void) {
+  const { state, dispatch } = useAppContext();
+  const [speaking, setSpeaking] = useState(false);
+  const failure = state.speechFailure === null ? null : { code: state.speechFailure };
+  // Une écoute (`null`) ou une nouvelle lecture efface l'échec précédent.
+  const onReading = (event: ReadingEvent | null) => {
+    if (event?.kind === "speaking") setSpeaking(event.active);
+    if (event?.kind === "speechFailed") dispatch({ type: "speechChecked", failure: event.code });
+    else if (event === null || event.active) dispatch({ type: "speechChecked", failure: null });
+  };
+  const silence = () => {
+    stopSpeaking().catch(onFailure);
+  };
+  return { speaking, failure, silence, onReading };
 }
 
 function phaseAfter(event: VoiceEvent): VoicePhase {
@@ -104,7 +141,7 @@ function useVoiceEvents(handler: (event: VoiceEvent) => void, onFailure: (error:
     let current = true;
     watchVoice((event) => {
       if (!current) return;
-      setOpen(phaseAfter(event) !== "idle");
+      if (!isReading(event)) setOpen(phaseAfter(event) !== "idle");
       latest.current(event);
     }).catch((error: unknown) => {
       if (current) onFailure(error);

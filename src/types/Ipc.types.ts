@@ -131,17 +131,30 @@ export interface VoiceStatus {
   readonly installed: boolean;
   /** Le raccourci clavier répond ; faux aussi quand la voix n'est pas prête. */
   readonly shortcut: boolean;
+  readonly speech: SpeechStatus;
   readonly totalBytes: number;
+  /** Ce qu'il reste à télécharger. */
+  readonly missingBytes: number;
   /** Octets déjà reçus ; `null` hors d'un téléchargement. */
   readonly receivedBytes: number | null;
   /** Raison de l'échec du dernier téléchargement. */
   readonly failure: IpcErrorCode | null;
 }
 
+/** Lecture des réponses à voix haute. */
+export interface SpeechStatus {
+  /** NEXUS lit ses réponses aux messages dictés. */
+  readonly enabled: boolean;
+  /** Voix choisie, à partir de zéro. */
+  readonly voice: number;
+  /** Les fichiers de la parole sont sur le PC. */
+  readonly installed: boolean;
+}
+
 /** Pourquoi une écoute finit sans texte. */
 export type VoiceStopReason = "tooShort" | "nothingHeard" | "cancelled";
 
-/** Étape d'une écoute ; le son lui-même n'arrive jamais dans l'interface. */
+/** Étape d'une écoute ou d'une lecture ; le son lui-même n'arrive jamais dans l'interface. */
 export type VoiceEvent =
   | { readonly kind: "opening" }
   | { readonly kind: "listening" }
@@ -149,7 +162,10 @@ export type VoiceEvent =
   /** `cutShort` : coupé par la durée maximale, le texte attend que l'utilisateur l'envoie. */
   | { readonly kind: "heard"; readonly text: string; readonly cutShort: boolean }
   | { readonly kind: "stopped"; readonly reason: VoiceStopReason }
-  | { readonly kind: "failed"; readonly code: IpcErrorCode };
+  | { readonly kind: "failed"; readonly code: IpcErrorCode }
+  /** NEXUS commence ou finit de lire ; une écoute peut suivre son cours. */
+  | { readonly kind: "speaking"; readonly active: boolean }
+  | { readonly kind: "speechFailed"; readonly code: IpcErrorCode };
 
 export type TurnOutcome = "completed" | "truncated" | "refused" | "cancelled" | "toolLimitReached";
 
@@ -266,6 +282,8 @@ export type IpcErrorCode =
   | "MICROPHONE_UNAVAILABLE"
   | "MICROPHONE_DENIED"
   | "SPEECH_UNAVAILABLE"
+  | "LOUDSPEAKER_UNAVAILABLE"
+  | "READING_FAILED"
   | "VOICE_DOWNLOAD_FAILED"
   | "VOICE_DISK_FAILED"
   | "STORAGE"

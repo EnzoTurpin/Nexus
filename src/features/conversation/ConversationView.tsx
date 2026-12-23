@@ -60,9 +60,9 @@ export function ConversationView() {
         inputRef={input}
         busy={busy}
         disabled={!ready || fresh.pending}
-        onSend={(text) => {
+        onSend={(text, dictated) => {
           clearStopError();
-          return send(text);
+          return send(text, dictated);
         }}
         onStop={stop.run}
       />

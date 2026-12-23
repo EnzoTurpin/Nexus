@@ -130,7 +130,7 @@ describe("VoiceControls", () => {
     // Assert
     expect(await screen.findByText("Quelle heure est-il ?")).toBeTruthy();
     expect(argsOf(calls, IPC_COMMANDS.sendMessage)).toMatchObject([
-      { text: "Quelle heure est-il ?" },
+      { text: "Quelle heure est-il ?", dictated: true },
     ]);
   });
 
@@ -310,6 +310,115 @@ describe("VoiceControls", () => {
 
     // Assert
     expect((await screen.findByRole("alert")).textContent).toBe("Choisis d'abord un profil.");
+  });
+
+  it("should silence NEXUS when asked while it speaks", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend({ [IPC_COMMANDS.stopSpeaking]: answer(null) });
+    const calls = openProfile(handlers);
+    render(<App />);
+    await talkButton();
+    emit({ kind: "speaking", active: true });
+    const shown = screen.getByText("NEXUS te répond à voix haute.");
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Silence" }));
+    emit({ kind: "speaking", active: false });
+
+    // Assert
+    expect(shown).toBeTruthy();
+    expect(commandsSent(calls, IPC_COMMANDS.stopSpeaking)).toBe(1);
+    expect(screen.queryByRole("button", { name: "Silence" })).toBeNull();
+  });
+
+  it("should move the focus to the talk button when reading ends by itself", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    openProfile(handlers);
+    render(<App />);
+    const talk = await talkButton();
+    emit({ kind: "speaking", active: true });
+    screen.getByRole("button", { name: "Silence" }).focus();
+
+    // Act
+    emit({ kind: "speaking", active: false });
+
+    // Assert
+    expect(document.activeElement).toBe(talk);
+  });
+
+  it("should forget the reading failure when the next answer is read", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    openProfile(handlers);
+    render(<App />);
+    await talkButton();
+    emit({ kind: "speechFailed", code: "READING_FAILED" });
+
+    // Act
+    emit({ kind: "speaking", active: true });
+
+    // Assert
+    expect(screen.getByText("NEXUS te répond à voix haute.")).toBeTruthy();
+    expect(screen.queryByText(/pas réussi à lire/)).toBeNull();
+  });
+
+  it("should show the failure in the settings when a voice cannot be tried", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    const { user } = openSettings(handlers);
+    render(<App />);
+    await showSettings(user);
+    const voice = await screen.findByRole("group", { name: "Réponses à voix haute" });
+
+    // Act
+    emit({ kind: "speechFailed", code: "LOUDSPEAKER_UNAVAILABLE" });
+
+    // Assert
+    expect(voice.textContent).toContain("haut-parleur");
+  });
+
+  it("should keep showing the open microphone when NEXUS stops speaking", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    openProfile(handlers);
+    render(<App />);
+    await talkButton();
+    emit({ kind: "speaking", active: true }, { kind: "opening" });
+
+    // Act
+    emit({ kind: "speaking", active: false }, { kind: "listening" });
+
+    // Assert
+    expect(screen.getByText("Micro ouvert : NEXUS t'écoute.")).toBeTruthy();
+  });
+
+  it("should explain the failure when no loudspeaker works", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    openProfile(handlers);
+    render(<App />);
+    await talkButton();
+
+    // Act
+    emit({ kind: "speechFailed", code: "LOUDSPEAKER_UNAVAILABLE" });
+
+    // Assert
+    expect(screen.getByRole("alert").textContent).toContain("haut-parleur");
+  });
+
+  it("should stay in the settings when a voice is tried", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    const { user } = openSettings(handlers);
+    render(<App />);
+    await showSettings(user);
+
+    // Act
+    emit({ kind: "speaking", active: true });
+
+    // Assert
+    expect(await screen.findByRole("button", { name: "Écouter" })).toBeTruthy();
   });
 
   it("should come back to the conversation when the shortcut opens the microphone", async () => {

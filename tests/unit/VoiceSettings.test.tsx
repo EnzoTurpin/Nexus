@@ -15,7 +15,7 @@ afterEach(() => {
   clearMocks();
 });
 
-const ENABLE = /^Activer la voix et télécharger 672 Mo$/;
+const ENABLE = /^Activer la voix et télécharger 817 Mo$/;
 
 /** Cœur simulé dont l'état de la voix change avec les commandes. */
 function voiceState(initial: VoiceStatus, afterInstall: Partial<VoiceStatus>) {
@@ -36,9 +36,7 @@ function voiceState(initial: VoiceStatus, afterInstall: Partial<VoiceStatus>) {
 describe("VoiceSettings", () => {
   it("should download the files when voice is enabled for the first time", async () => {
     // Arrange
-    const { calls, user } = openSettings(
-      voiceState(VOICE_OFF, { installed: true, shortcut: true }),
-    );
+    const { calls, user } = openSettings(voiceState(VOICE_OFF, VOICE_READY));
     render(<App />);
     await showSettings(user);
 
@@ -91,7 +89,7 @@ describe("VoiceSettings", () => {
     await showSettings(user);
 
     // Assert
-    expect(await screen.findByRole("button", { name: "Télécharger 672 Mo" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Télécharger 817 Mo" })).toBeTruthy();
     expect(screen.getByText(/Le téléchargement de la voix a échoué/)).toBeTruthy();
   });
 
@@ -111,7 +109,7 @@ describe("VoiceSettings", () => {
 
     // Assert
     expect(progress.getAttribute("value")).toBe("100000000");
-    expect(screen.getByText("Téléchargement de la voix : 100 Mo sur 672 Mo.")).toBeTruthy();
+    expect(screen.getByText("Téléchargement de la voix : 100 Mo sur 817 Mo.")).toBeTruthy();
     expect(commandsSent(calls, IPC_COMMANDS.cancelVoiceInstallation)).toBe(1);
   });
 
@@ -133,11 +131,68 @@ describe("VoiceSettings", () => {
     await showSettings(user);
 
     // Act
-    await user.click(await screen.findByRole("button", { name: "Télécharger 672 Mo" }));
+    await user.click(await screen.findByRole("button", { name: "Télécharger 817 Mo" }));
 
     // Assert
-    const shown = await screen.findByText(/300 Mo sur 672 Mo/, {}, { timeout: 2500 });
+    const shown = await screen.findByText(/300 Mo sur 817 Mo/, {}, { timeout: 2500 });
     expect(shown).toBeTruthy();
+  });
+
+  it("should download only the speech when NEXUS can already listen", async () => {
+    // Arrange
+    const listening = {
+      ...VOICE_READY,
+      speech: { ...VOICE_READY.speech, installed: false },
+      missingBytes: 145_295_768,
+    };
+    const { user } = openSettings(voiceState(listening, VOICE_READY));
+    render(<App />);
+    await showSettings(user);
+    const explained = await screen.findByText(/^Tu peux parler à NEXUS/);
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Télécharger 145 Mo" }));
+
+    // Assert
+    expect(explained).toBeTruthy();
+    expect(await screen.findByText("La voix est prête.")).toBeTruthy();
+  });
+
+  it("should save the voice when another one is chosen", async () => {
+    // Arrange
+    const { calls, user } = openSettings({
+      [IPC_COMMANDS.voiceStatus]: answer(VOICE_READY),
+      [IPC_COMMANDS.setSpeech]: answer(null),
+      [IPC_COMMANDS.previewVoice]: answer(null),
+    });
+    render(<App />);
+    await showSettings(user);
+
+    // Act
+    await user.selectOptions(await screen.findByLabelText("Voix de NEXUS"), "Voix 3");
+    await user.click(screen.getByRole("button", { name: "Écouter" }));
+
+    // Assert
+    expect(argsOf(calls, IPC_COMMANDS.setSpeech)).toEqual([{ enabled: true, voice: 2 }]);
+    expect(argsOf(calls, IPC_COMMANDS.previewVoice)).toEqual([{ voice: 2 }]);
+  });
+
+  it("should keep reading on when turning it off fails", async () => {
+    // Arrange
+    const { user } = openSettings({
+      [IPC_COMMANDS.voiceStatus]: answer(VOICE_READY),
+      [IPC_COMMANDS.setSpeech]: reject({ code: "INTERNAL" }),
+    });
+    render(<App />);
+    await showSettings(user);
+    const reading = await screen.findByRole("checkbox", { name: /^Lire à voix haute/ });
+
+    // Act
+    await user.click(reading);
+
+    // Assert
+    expect(await screen.findByText("Erreur interne de NEXUS.")).toBeTruthy();
+    expect((reading as HTMLInputElement).checked).toBe(true);
   });
 
   it("should say the shortcut is taken when only the button works", async () => {
