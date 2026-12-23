@@ -100,8 +100,8 @@ conservés 14 jours.
 └── .github/          CI, modèles d'issues et de pull requests, Dependabot
 ```
 
-La crate `nexus-voice` arrivera avec sa phase
-([ADR-0001](docs/adr/0001-workspace-tauri-react.md)).
+La crate `nexus-voice` écoute et parle en local
+([ADR-0020](docs/adr/0020-voix.md)).
 
 ## Contribuer
 

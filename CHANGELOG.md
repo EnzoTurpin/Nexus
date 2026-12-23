@@ -61,10 +61,14 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   message écrit. La reconnaissance se fait sur le PC ; le son n'est ni enregistré ni envoyé. Un témoin
   montre quand le micro est ouvert. La voix est coupée au départ : chaque profil l'active dans ses
   réglages, PIN redemandé, et télécharge une fois 672 Mo. Nouvelles dépendances : `sherpa-onnx`, `cpal` et `reqwest`.
+- NEXUS répond à voix haute à un message dicté, phrase par phrase, sans lire les liens, le code ni les
+  tableaux. Le bouton « Silence » l'interrompt, comme lui parler, verrouiller le profil ou lancer l'arrêt
+  d'urgence. Chaque profil choisit parmi dix voix ou coupe la lecture dans ses réglages. La voix est
+  fabriquée sur le PC ; 145 Mo de plus à télécharger une fois.
 
 ### Changed
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
-- La base d'un profil passe en version 7 et le registre des profils en version 5 : ils ne
+- La base d'un profil passe en version 7 et le registre des profils en version 6 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.
 
 ## [0.1.0] - 2026-12-21
