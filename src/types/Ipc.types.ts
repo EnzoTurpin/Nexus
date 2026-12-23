@@ -147,6 +147,7 @@ export interface VoiceStatus {
   /** Le raccourci clavier répond ; faux aussi quand la voix n'est pas prête. */
   readonly shortcut: boolean;
   readonly speech: SpeechStatus;
+  readonly wake: WakeStatus;
   readonly totalBytes: number;
   /** Ce qu'il reste à télécharger. */
   readonly missingBytes: number;
@@ -166,6 +167,19 @@ export interface SpeechStatus {
   readonly installed: boolean;
 }
 
+/** Appel « Nexus » à la voix. */
+export interface WakeStatus {
+  readonly enabled: boolean;
+  /** Son détecteur de parole est sur le PC. */
+  readonly installed: boolean;
+}
+
+/**
+ * Micro de l'appel « Nexus » : fermé, ouvert en attente du nom, ouvert en attente de la demande, ou
+ * fermé jusqu'à ce que l'utilisateur le rouvre.
+ */
+export type WakeState = "off" | "listening" | "attentive" | "paused";
+
 /** Pourquoi une écoute finit sans texte. */
 export type VoiceStopReason = "tooShort" | "nothingHeard" | "cancelled";
 
@@ -180,6 +194,7 @@ export type VoiceEvent =
   | { readonly kind: "failed"; readonly code: IpcErrorCode }
   /** NEXUS commence ou finit de lire ; une écoute peut suivre son cours. */
   | { readonly kind: "speaking"; readonly active: boolean }
+  | { readonly kind: "waking"; readonly state: WakeState }
   | { readonly kind: "speechFailed"; readonly code: IpcErrorCode };
 
 export type TurnOutcome = "completed" | "truncated" | "refused" | "cancelled" | "toolLimitReached";

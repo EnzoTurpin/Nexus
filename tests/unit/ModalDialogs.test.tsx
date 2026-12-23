@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
 import { IPC_EVENTS } from "../../src/constants/IPC_EVENTS";
+import { APPROVE_DELAY_MS } from "../../src/features/conversation/ConfirmationDialog";
 import { openProfile, typeMessage } from "./support/conversationScreen";
 import { heldTurn } from "./support/turnStream";
 import { voiceBackend } from "./support/voiceBackend";
@@ -38,7 +39,7 @@ async function askingScreen() {
   act(() => {
     turn.emit([REQUEST]);
   });
-  return { turn, emit };
+  return { turn, emit, user };
 }
 
 const stopEverything = () => act(() => emitEvent(IPC_EVENTS.emergencyStop));
@@ -80,6 +81,20 @@ describe("modal dialogs", () => {
 
     // Assert
     expect(within(screen.getByRole("dialog")).getByText(MICROPHONE)).toBeTruthy();
+  });
+
+  it("should keep approval disabled when keys are still being pressed", async () => {
+    // Arrange
+    const { user } = await askingScreen();
+    const wait = () => new Promise((resolve) => setTimeout(resolve, APPROVE_DELAY_MS * 0.6));
+
+    // Act
+    await act(wait);
+    await user.keyboard("a");
+    await act(wait);
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Autoriser" })).toHaveProperty("disabled", true);
   });
 
   it("should keep the stop dialog open when the request closes after it", async () => {

@@ -187,6 +187,12 @@
   gap: 12px;
 }
 
+.voice__wake {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .voice__button {
   /* Maintenir le doigt ne doit ni faire défiler ni sélectionner le texte. */
   touch-action: none;

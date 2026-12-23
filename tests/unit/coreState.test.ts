@@ -76,16 +76,18 @@ describe("coreStateOf", () => {
 
 describe("voiceActivityOf", () => {
   it.each([
-    [null, "idle", false],
-    ["speaking", "idle", true],
-    ["listening", "opening", false],
-    ["listening", "listening", true],
-    ["thinking", "writing", false],
+    [null, "idle", false, "off"],
+    [null, "idle", false, "listening"],
+    ["listening", "idle", false, "attentive"],
+    ["speaking", "idle", true, "off"],
+    ["listening", "opening", false, "off"],
+    ["listening", "listening", true, "off"],
+    ["thinking", "writing", false, "off"],
   ] as const)(
-    "should be %s when the phase is %s and speaking is %s",
-    (expected, phase, speaking) => {
+    "should be %s when the phase is %s, speaking is %s and the call is %s",
+    (expected, phase, speaking, wake) => {
       // Act
-      const activity = voiceActivityOf({ phase, speaking });
+      const activity = voiceActivityOf({ phase, speaking, wake });
 
       // Assert
       expect(activity).toBe(expected);

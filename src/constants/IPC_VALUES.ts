@@ -10,6 +10,7 @@ import type {
   RiskLevel,
   TurnOutcome,
   VoiceStopReason,
+  WakeState,
 } from "../types/Ipc.types";
 
 // Valeurs énumérées du contrat IPC, pour valider à l'exécution ce qui arrive du cœur Rust.
@@ -67,6 +68,13 @@ export const VOICE_STOP_REASONS = [
   "nothingHeard",
   "cancelled",
 ] as const satisfies readonly VoiceStopReason[];
+
+export const WAKE_STATES = [
+  "off",
+  "listening",
+  "attentive",
+  "paused",
+] as const satisfies readonly WakeState[];
 
 export const CONFIRMATION_ACTIONS = [
   "tools.memory.remember",

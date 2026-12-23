@@ -6,6 +6,13 @@ import { t } from "../../i18n/translate";
 import { useHoldToTalk } from "./useHoldToTalk";
 import type { Voice } from "./useVoice";
 
+/** Étape de l'écoute, ou aide ; rien quand le témoin de l'appel « Nexus » prend la place de l'aide. */
+function stateText(voice: Voice): string {
+  const { phase, speaking, notice, wake, error } = voice;
+  const idle = phase === "idle" && !speaking && notice === null;
+  return error !== null || (idle && wake !== "off") ? "" : t(stateKey(voice));
+}
+
 function stateKey({ phase, speaking, notice, shortcut }: Voice): TranslationKey {
   if (phase !== "idle") return `voice.state.${phase}`;
   if (speaking) return "voice.state.speaking";
@@ -36,14 +43,37 @@ function QuietButton({ label, onPress, next }: QuietButtonProps) {
   );
 }
 
+/** Témoin du micro de l'appel « Nexus », et de quoi le fermer ; absents quand il est coupé. */
+function WakeControls({ voice, next }: Pick<QuietButtonProps, "next"> & { readonly voice: Voice }) {
+  const { wake, pauseWake } = voice;
+  const paused = wake === "paused";
+  // La zone existe avant son texte : un lecteur d'écran n'annonce que ce qui y change.
+  return (
+    <div className="voice__wake">
+      <p className={paused ? "voice__state" : "voice__state voice__state--open"} role="status">
+        {wake === "off" ? "" : t(`voice.wake.${wake}`)}
+      </p>
+      {wake === "off" ? null : (
+        <QuietButton
+          label={paused ? "voice.wake.resume" : "voice.wake.pause"}
+          onPress={() => {
+            pauseWake(!paused);
+          }}
+          next={next}
+        />
+      )}
+    </div>
+  );
+}
+
 /** Bouton pour parler, témoin du micro et bouton pour faire taire NEXUS ; absents sans la voix. */
 export function VoiceControls({ voice }: { readonly voice: Voice }) {
   const hold = useHoldToTalk(voice);
-  const { ready, phase, speaking, error, cancel, silence } = voice;
+  const { ready, phase, speaking, wake, error, cancel, silence } = voice;
   const talk = useRef<HTMLButtonElement>(null);
   // Un micro ouvert se montre toujours, même si la voix ne semblait pas prête.
   const active = phase !== "idle";
-  if (!ready && !active && !speaking) return <FormError error={error} />;
+  if (!ready && !active && !speaking && wake === "off") return <FormError error={error} />;
   const open = phase === "opening" || phase === "listening";
 
   return (
@@ -63,8 +93,9 @@ export function VoiceControls({ voice }: { readonly voice: Voice }) {
         className={phase === "listening" ? "voice__state voice__state--open" : "voice__state"}
         role="status"
       >
-        {error === null ? t(stateKey(voice)) : ""}
+        {stateText(voice)}
       </p>
+      <WakeControls voice={voice} next={talk} />
       <FormError error={error} />
     </div>
   );

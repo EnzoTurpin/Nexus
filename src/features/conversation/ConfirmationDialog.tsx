@@ -24,7 +24,8 @@ const MS_PER_SECOND = 1000;
 
 /**
  * Délai avant qu'« Autoriser » réponde : la boîte s'ouvre quand le cœur le décide, et un clic
- * lancé avant (double clic dans la conversation) ne doit pas tomber sur l'approbation.
+ * lancé avant (double clic dans la conversation) ne doit pas tomber sur l'approbation. Une frappe
+ * le relance : l'utilisateur tapait peut-être ailleurs.
  */
 export const APPROVE_DELAY_MS = 800;
 
@@ -44,7 +45,7 @@ export function ConfirmationDialog({ request }: { readonly request: Confirmation
     useCallback((approved: boolean) => answerConfirmation(request.id, approved), [request.id]),
   );
   const refuse = answer.run;
-  const approveReady = useDelayPassed(APPROVE_DELAY_MS);
+  const approveReady = useQuietDelay(APPROVE_DELAY_MS);
   const { reopen } = useModal(dialog, reject, () => {
     refuse(false);
   });
@@ -110,17 +111,27 @@ function expiryText(remaining: number): string {
   return t("confirmation.dialog.expires", { seconds: String(remaining) });
 }
 
-/** Vrai une fois `delay` millisecondes écoulées depuis le montage. */
-function useDelayPassed(delay: number): boolean {
+/** Vrai après `delay` millisecondes sans frappe, comptées depuis que la fenêtre a le clavier. */
+function useQuietDelay(delay: number): boolean {
   const [passed, setPassed] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setPassed(true);
-    }, delay);
+    if (passed) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const restart = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setPassed(true);
+      }, delay);
+    };
+    restart();
+    window.addEventListener("keydown", restart, true);
+    window.addEventListener("focus", restart);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("keydown", restart, true);
+      window.removeEventListener("focus", restart);
     };
-  }, [delay]);
+  }, [delay, passed]);
   return passed;
 }
 

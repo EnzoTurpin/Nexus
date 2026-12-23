@@ -54,7 +54,7 @@ function useComposer({ busy, disabled, onSend, onVoice }: ComposerProps) {
   });
 
   const activity = voiceActivityOf(voice);
-  useSharedMicrophone(activity === "listening");
+  useSharedMicrophone(activity === "listening" || voice.wake === "listening");
   useEffect(() => {
     onVoice(activity);
   }, [activity, onVoice]);
