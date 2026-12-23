@@ -1,9 +1,8 @@
-import { useId } from "react";
-
 import { FormError } from "../../components/FormError";
 import { t } from "../../i18n/translate";
 import type { ProfileSettings } from "../../types/Ipc.types";
 import { SettingsFormFields } from "./SettingsFormFields";
+import { SETTINGS_SECTIONS } from "./settingsSections";
 import { useSettingsForm } from "./useSettingsForm";
 
 interface SettingsFormProps {
@@ -16,16 +15,15 @@ interface SettingsFormProps {
 /** Réglages du profil ouvert ; son PIN, s'il en a un, est redemandé à chaque enregistrement. */
 export function SettingsForm({ settings, hasPin, onSaved }: SettingsFormProps) {
   const form = useSettingsForm(settings, hasPin, onSaved);
-  const titleId = useId();
 
   return (
     <form
       className="profile-settings__section"
       onSubmit={form.submit}
       noValidate
-      aria-labelledby={titleId}
+      aria-labelledby={SETTINGS_SECTIONS.profile}
     >
-      <h3 id={titleId} className="profile-settings__heading">
+      <h3 id={SETTINGS_SECTIONS.profile} className="profile-settings__heading" tabIndex={-1}>
         {t("profileSettings.form.title")}
       </h3>
       <SettingsFormFields

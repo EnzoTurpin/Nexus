@@ -75,6 +75,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   demande de réduire les animations.
 - Demande d'accord : le délai restant se lit aussi sur un anneau du noyau. L'arrêt d'urgence
   s'affiche dans une boîte rouge à fermer, à la place d'un bandeau.
+- Choix du profil : un anneau autour des initiales se remplit à chaque chiffre du PIN, sans jamais
+  montrer lequel.
+- Réglages du profil : une navigation mène à chaque section, le long d'un noyau qui montre la part du
+  budget déjà dépensée.
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
 - La base d'un profil passe en version 7 et le registre des profils en version 6 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.

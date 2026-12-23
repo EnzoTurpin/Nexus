@@ -8,6 +8,7 @@ import { AllowedFolders } from "./AllowedFolders";
 import { BlockedApps } from "./BlockedApps";
 import { PinSettings } from "./PinSettings";
 import { SettingsForm } from "./SettingsForm";
+import { SettingsNav } from "./SettingsNav";
 import { UsageSummary } from "./UsageSummary";
 import { useProfileSettingsData } from "./useProfileSettingsData";
 import { VoiceSettings } from "./VoiceSettings";
@@ -37,27 +38,33 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
       <h2 ref={title} id="profile-settings-title" className="profile-settings__title" tabIndex={-1}>
         {t("profileSettings.view.title", { name: profile.displayName })}
       </h2>
-      <UsageSummary usage={usage} />
-      {settings.status === "loading" ? (
-        <p role="status">{t("profileSettings.view.loading")}</p>
-      ) : null}
-      {settings.status === "error" ? (
-        <div>
-          <p role="alert">
-            {t("profileSettings.view.loadFailed", { reason: errorMessage(settings.error) })}
-          </p>
-          <button type="button" className="button" onClick={reloadSettings}>
-            {t("profileSettings.view.retry")}
-          </button>
-        </div>
-      ) : null}
-      {settings.status === "ready" ? (
-        <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
-      ) : null}
-      <VoiceSettings hasPin={profile.hasPin} />
-      <AllowedFolders hasPin={profile.hasPin} />
-      <BlockedApps hasPin={profile.hasPin} />
-      <PinSettings profile={profile} />
+      <SettingsNav
+        usage={usage.status === "ready" ? usage.value : null}
+        formShown={settings.status === "ready"}
+      />
+      <div className="profile-settings__sections">
+        <UsageSummary usage={usage} />
+        {settings.status === "loading" ? (
+          <p role="status">{t("profileSettings.view.loading")}</p>
+        ) : null}
+        {settings.status === "error" ? (
+          <div>
+            <p role="alert">
+              {t("profileSettings.view.loadFailed", { reason: errorMessage(settings.error) })}
+            </p>
+            <button type="button" className="button" onClick={reloadSettings}>
+              {t("profileSettings.view.retry")}
+            </button>
+          </div>
+        ) : null}
+        {settings.status === "ready" ? (
+          <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
+        ) : null}
+        <VoiceSettings hasPin={profile.hasPin} />
+        <AllowedFolders hasPin={profile.hasPin} />
+        <BlockedApps hasPin={profile.hasPin} />
+        <PinSettings profile={profile} />
+      </div>
     </section>
   );
 }

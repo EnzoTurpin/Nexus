@@ -4,6 +4,7 @@ import type { ActiveProfile } from "../../types/Ipc.types";
 import { ChangePinForm } from "./ChangePinForm";
 import { RemovePinForm } from "./RemovePinForm";
 import { ResetPinSection } from "./ResetPinSection";
+import { SETTINGS_SECTIONS } from "./settingsSections";
 import { usePinSection } from "./usePinSection";
 
 /**
@@ -16,8 +17,13 @@ export function PinSettings({ profile }: { readonly profile: ActiveProfile }) {
   const targets = state.profiles.filter((other) => other.id !== profile.id && other.hasPin);
 
   return (
-    <section className="profile-settings__section" aria-labelledby="pin-settings-title">
-      <h3 ref={heading} id="pin-settings-title" className="profile-settings__heading" tabIndex={-1}>
+    <section className="profile-settings__section" aria-labelledby={SETTINGS_SECTIONS.pin}>
+      <h3
+        ref={heading}
+        id={SETTINGS_SECTIONS.pin}
+        className="profile-settings__heading"
+        tabIndex={-1}
+      >
         {t("pinSettings.section.title")}
       </h3>
       <p className="profile-settings__note">

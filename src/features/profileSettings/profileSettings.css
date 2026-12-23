@@ -1,12 +1,21 @@
 .profile-settings {
+  display: grid;
+  grid-template-columns: 370px minmax(0, 860px);
+}
+
+.profile-settings__sections {
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px 32px;
+  min-width: 0;
+  padding: 16px 32px 24px 0;
 }
 
 .profile-settings__title {
+  grid-column: 2;
   margin: 0;
+  padding-top: 20px;
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 500;
@@ -129,4 +138,130 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+/* Atteint par la navigation : le titre ne se colle pas au bord. */
+:is(.profile-settings__heading, .choices > legend) {
+  scroll-margin-top: 28px;
+}
+
+.settings-nav {
+  position: sticky;
+  top: 0;
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  align-self: start;
+  height: 520px;
+  overflow: hidden;
+}
+
+/* Centre du noyau à 28 px hors du cadre ; les liens suivent son bord. */
+.settings-nav__core {
+  position: absolute;
+  top: 20px;
+  left: -268px;
+  width: 480px;
+}
+
+.settings-nav__share {
+  position: absolute;
+  top: 246px;
+  left: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.settings-nav__list {
+  position: absolute;
+  top: 99px;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-nav__item {
+  height: 46px;
+}
+
+.settings-nav__item:nth-child(1) {
+  margin-left: 188px;
+}
+
+.settings-nav__item:nth-child(2) {
+  margin-left: 211px;
+}
+
+.settings-nav__item:nth-child(3) {
+  margin-left: 224px;
+}
+
+.settings-nav__item:nth-child(4) {
+  margin-left: 228px;
+}
+
+.settings-nav__item:nth-child(5) {
+  margin-left: 224px;
+}
+
+.settings-nav__item:nth-child(6) {
+  margin-left: 211px;
+}
+
+.settings-nav__item:nth-child(7) {
+  margin-left: 188px;
+}
+
+.settings-nav__link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.settings-nav__link:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+
+.settings-nav__link:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Fenêtre étroite : une simple rangée de liens, au-dessus des sections. */
+@media (max-width: 899px) {
+  .profile-settings {
+    display: flex;
+    flex-direction: column;
+    padding: 0 32px;
+  }
+
+  .profile-settings__sections {
+    padding-right: 0;
+  }
+
+  .settings-nav {
+    position: static;
+    align-self: stretch;
+    height: auto;
+  }
+
+  .settings-nav__core,
+  .settings-nav__share {
+    display: none;
+  }
+
+  .settings-nav__list {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .settings-nav__item:nth-child(n) {
+    height: auto;
+    margin-left: 0;
+  }
 }
