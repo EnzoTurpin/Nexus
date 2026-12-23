@@ -1,9 +1,8 @@
-import { useId } from "react";
-
 import { errorMessage } from "../../i18n/errorMessage";
 import { t } from "../../i18n/translate";
 import type { AsyncValue } from "../../types/AsyncValue.types";
 import type { MonthlyUsage } from "../../types/Ipc.types";
+import { SETTINGS_SECTIONS } from "./settingsSections";
 import { formatDollars, monthLabel } from "./budgetFormat";
 
 function spendingText(usage: MonthlyUsage): string {
@@ -46,10 +45,9 @@ function UsageContent({ usage }: { readonly usage: AsyncValue<MonthlyUsage> }) {
 
 /** Dépense du mois face au budget ; l'alerte ne repose pas sur la seule couleur. */
 export function UsageSummary({ usage }: { readonly usage: AsyncValue<MonthlyUsage> }) {
-  const titleId = useId();
   return (
-    <section className="profile-settings__section" aria-labelledby={titleId}>
-      <h3 id={titleId} className="profile-settings__heading">
+    <section className="profile-settings__section" aria-labelledby={SETTINGS_SECTIONS.usage}>
+      <h3 id={SETTINGS_SECTIONS.usage} className="profile-settings__heading" tabIndex={-1}>
         {t("profileSettings.usage.title")}
       </h3>
       <UsageContent usage={usage} />

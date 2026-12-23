@@ -1,10 +1,11 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { trackAsync } from "../../hooks/trackAsync";
 import { errorMessage } from "../../i18n/errorMessage";
 import type { AsyncValue } from "../../types/AsyncValue.types";
 
 interface LoadedSectionProps<T> {
+  readonly titleId: string;
   readonly title: string;
   readonly note: string;
   readonly loading: string;
@@ -16,11 +17,10 @@ interface LoadedSectionProps<T> {
 
 /** Section des réglages dont le contenu est lu à l'ouverture, et relu après un échec. */
 export function LoadedSection<T>(props: LoadedSectionProps<T>) {
-  const { title, note, loading, retry, load, children } = props;
+  const { titleId, title, note, loading, retry, load, children } = props;
   const [value, setValue] = useState<AsyncValue<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const titleId = useId();
 
   useEffect(() => trackAsync(load, setValue), [attempt, load]);
 

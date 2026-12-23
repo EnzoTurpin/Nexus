@@ -3,6 +3,7 @@ import { useId } from "react";
 import { AUTONOMIES, CAPABILITIES } from "../../constants/IPC_VALUES";
 import { t } from "../../i18n/translate";
 import type { Autonomy, Capability } from "../../types/Ipc.types";
+import { SETTINGS_SECTIONS } from "./settingsSections";
 
 /** Capacités qui ont déjà un outil ; les autres sont grisées « bientôt » (décision D2). */
 export const AVAILABLE_CAPABILITIES: readonly Capability[] = [
@@ -44,7 +45,9 @@ export function AutonomyFieldset({ value, onChange }: AutonomyFieldsetProps) {
   const name = useId();
   return (
     <fieldset className="choices">
-      <legend className="field__label">{t("profileSettings.autonomy.legend")}</legend>
+      <legend id={SETTINGS_SECTIONS.autonomy} className="field__label" tabIndex={-1}>
+        {t("profileSettings.autonomy.legend")}
+      </legend>
       {AUTONOMIES.map((autonomy) => {
         const [label, hint] = AUTONOMY_KEYS[autonomy];
         const hintId = `${name}-${autonomy}-hint`;
@@ -97,7 +100,9 @@ export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetPr
 
   return (
     <fieldset className="choices">
-      <legend className="field__label">{t("profileSettings.capabilities.legend")}</legend>
+      <legend id={SETTINGS_SECTIONS.capabilities} className="field__label" tabIndex={-1}>
+        {t("profileSettings.capabilities.legend")}
+      </legend>
       {CAPABILITIES.map((capability) => (
         <label key={capability} className="choice__label">
           <input
