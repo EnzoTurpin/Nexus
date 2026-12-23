@@ -28,17 +28,6 @@ export function budgetText(micros: number | null): string {
   return (micros / MICROS_PER_DOLLAR).toFixed(2).replace(".", ",").replace(/,00$/, "");
 }
 
-const DOLLARS = new Intl.NumberFormat(LOCALE, {
-  style: "currency",
-  currency: "USD",
-  currencyDisplay: "narrowSymbol",
-});
-
-/** Montant affiché, par exemple « 9,00 $ ». */
-export function formatDollars(micros: number): string {
-  return DOLLARS.format(micros / MICROS_PER_DOLLAR);
-}
-
 const MONTH = new Intl.DateTimeFormat(LOCALE, {
   month: "long",
   year: "numeric",

@@ -18,6 +18,7 @@ import { app } from "../../src/i18n/fr/app";
 import { ipc } from "../../src/i18n/fr/ipc";
 import { confirmation } from "../../src/i18n/fr/confirmation";
 import { core } from "../../src/i18n/fr/core";
+import { day } from "../../src/i18n/fr/day";
 import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
@@ -86,6 +87,7 @@ describe("IPC_VALUES", () => {
       conversation,
       confirmation,
       core,
+      day,
       tools,
       voice,
       ipc,

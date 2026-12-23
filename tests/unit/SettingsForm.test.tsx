@@ -196,13 +196,14 @@ describe("SettingsForm", () => {
   it("should read the usage again when the settings are saved", async () => {
     // Arrange
     const { calls, user } = await settingsShown();
+    const before = argsOf(calls, IPC_COMMANDS.monthlyUsage).length;
 
     // Act
     await user.click(screen.getByRole("button", SAVE));
 
     // Assert
     await screen.findByText("Réglages enregistrés.");
-    expect(argsOf(calls, IPC_COMMANDS.monthlyUsage)).toHaveLength(2);
+    expect(argsOf(calls, IPC_COMMANDS.monthlyUsage)).toHaveLength(before + 1);
   });
 
   it("should ask for the PIN when the profile has one", async () => {

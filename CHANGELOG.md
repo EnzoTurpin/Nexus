@@ -73,6 +73,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Conversation : un noyau animé montre si NEXUS réfléchit, répond ou attend ton accord. L'écran occupe
   toute la fenêtre, et seule la liste des messages défile. Les anneaux restent immobiles si Windows
   demande de réduire les animations.
+- Repères du jour autour du noyau : le prochain rappel, les tâches à faire et la dépense du mois. Le
+  texte du rappel reste visible tant que le profil est ouvert.
 - Demande d'accord : le délai restant se lit aussi sur un anneau du noyau. L'arrêt d'urgence
   s'affiche dans une boîte rouge à fermer, à la place d'un bandeau.
 - Choix du profil : un anneau autour des initiales se remplit à chaque chiffre du PIN, sans jamais

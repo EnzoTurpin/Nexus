@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   budgetText,
-  formatDollars,
   monthLabel,
   parseBudget,
 } from "../../src/features/profileSettings/budgetFormat";
+import { formatDollars } from "../../src/i18n/formatDollars";
 
 describe("parseBudget", () => {
   it.each([
