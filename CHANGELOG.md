@@ -48,6 +48,12 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   Un document protégé par un mot de passe ou fait de pages scannées est signalé. La lecture se fait
   dans un processus à part, limité en mémoire et en durée. Nouvelles dépendances : `hayro-interpret`,
   `zip` et `quick-xml`.
+- Chercher sur le web : NEXUS cherche, résume les résultats et cite ses sources, dont les adresses
+  s'ouvrent d'un clic dans le navigateur. La recherche ne contient que les mots cherchés, jamais la
+  conversation. Elle coûte environ un centime, compté dans le budget du profil, 5 fois au plus par
+  message. Si un fichier a été lu dans la conversation, chaque recherche montre ses mots et demande un
+  accord. Après une recherche, toute action qui change quelque chose demande un accord jusqu'à une nouvelle conversation. La
+  capacité est décochée au départ. La base du profil passe en version 10.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 
 ### Changed
