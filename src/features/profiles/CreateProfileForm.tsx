@@ -1,3 +1,4 @@
+import { NexusCore } from "../../components/core/NexusCore";
 import { FormError } from "../../components/FormError";
 import { PinField } from "../../components/PinField";
 import { TextField } from "../../components/TextField";
@@ -16,6 +17,7 @@ export function CreateProfileForm({ first, onCancel }: CreateProfileFormProps) {
 
   return (
     <form ref={form} className="create-profile" onSubmit={onSubmit} noValidate>
+      <NexusCore state="idle" className="core--backdrop" />
       <h2 className="screen__title">
         {t(first ? "profiles.create.firstTitle" : "profiles.create.title")}
       </h2>

@@ -40,6 +40,20 @@ describe("ProfilesScreen", () => {
     });
   });
 
+  it("should light one segment per digit when a PIN is typed", async () => {
+    // Arrange
+    mockBackend(appBackend());
+    render(<App />);
+    const user = userEvent.setup();
+    const input = (await card("Maman")).getByLabelText("Code PIN de Maman");
+
+    // Act
+    await user.type(input, "482");
+
+    // Assert
+    expect(document.querySelectorAll(".profile-face__segment--lit")).toHaveLength(3);
+  });
+
   it("should send the typed PIN when the profile has one", async () => {
     // Arrange
     const calls = mockBackend(appBackend({ [IPC_COMMANDS.unlockProfile]: answer(ACTIVE_MAMAN) }));

@@ -61,6 +61,17 @@
   font-weight: 500;
 }
 
+/* Décor des écrans de saisie : grand, en retrait, sorti du cadre par la droite. */
+.core--backdrop {
+  position: fixed;
+  top: 50%;
+  right: -24vw;
+  z-index: -1;
+  width: max(66vw, 90vh);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 /* Les anneaux ne tournent que pendant que NEXUS travaille. */
 .core__spin {
   transform-origin: 0 0;
@@ -87,6 +98,13 @@
 @media (prefers-reduced-motion: reduce) {
   .core__spin {
     animation: none;
+  }
+}
+
+/* Fenêtre étroite : le décor passe sous le texte, il s'efface pour ne pas gêner la lecture. */
+@media (max-width: 899px) {
+  .core--backdrop {
+    opacity: 0.3;
   }
 }
 

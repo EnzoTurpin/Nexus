@@ -1,9 +1,9 @@
 .onboarding {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
-  width: min(480px, 100%);
+  width: min(460px, 100%);
 }
 
 .onboarding__intro,
