@@ -54,10 +54,12 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
           </button>
         </div>
       </header>
-      <FormError error={action.error} />
-      <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
-      <MissedRemindersNotice profileId={profile.id} />
-      <div hidden={view !== "chat"}>
+      <div className="main-screen__notices">
+        <FormError error={action.error} />
+        <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
+        <MissedRemindersNotice profileId={profile.id} />
+      </div>
+      <div className="main-screen__view" hidden={view !== "chat"}>
         <ConversationView />
       </div>
       {view === "settings" ? <ProfileSettingsView profile={profile} /> : null}

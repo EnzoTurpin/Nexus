@@ -7,10 +7,12 @@ import { t } from "../../i18n/translate";
 import { cancelTurn, newConversation } from "../../services/turnService";
 import { Composer } from "./Composer";
 import { ConfirmationDialog } from "./ConfirmationDialog";
+import { ConversationCore } from "./ConversationCore";
 import { ConversationLog } from "./ConversationLog";
 import type { ConversationState } from "./conversationReducer";
 import { activityText } from "./conversationText";
 import { TurnNotices } from "./TurnNotices";
+import { coreStateOf } from "./coreState";
 import { useConversation } from "./useConversation";
 import "./conversation.css";
 
@@ -46,26 +48,29 @@ export function ConversationView() {
   };
 
   return (
-    <div ref={area} className="conversation-area" tabIndex={-1}>
-      <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
-      <HistoryContent state={state} onRetry={retry} />
-      {state.confirmation === null || !shown ? null : (
-        <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
-      )}
-      <TurnNotices notices={state.notices} error={state.turnError ?? stop.error} />
-      <p className="visually-hidden" aria-live="polite" data-testid="conversation-announcement">
-        {announcement(state)}
-      </p>
-      <Composer
-        inputRef={input}
-        busy={busy}
-        disabled={!ready || fresh.pending}
-        onSend={(text, dictated) => {
-          clearStopError();
-          return send(text, dictated);
-        }}
-        onStop={stop.run}
-      />
+    <div className="conversation-layout">
+      <ConversationCore state={coreStateOf(state)} />
+      <div ref={area} className="conversation-area" tabIndex={-1}>
+        <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
+        <HistoryContent state={state} onRetry={retry} />
+        {state.confirmation === null || !shown ? null : (
+          <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
+        )}
+        <TurnNotices notices={state.notices} error={state.turnError ?? stop.error} />
+        <p className="visually-hidden" aria-live="polite" data-testid="conversation-announcement">
+          {announcement(state)}
+        </p>
+        <Composer
+          inputRef={input}
+          busy={busy}
+          disabled={!ready || fresh.pending}
+          onSend={(text, dictated) => {
+            clearStopError();
+            return send(text, dictated);
+          }}
+          onStop={stop.run}
+        />
+      </div>
     </div>
   );
 }

@@ -70,6 +70,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour
   ce qui demande ton attention, rouge pour une action critique. Une seule police, Saira Semi
   Condensed, embarquée, remplace Space Grotesk et Inter.
+- Conversation : un noyau animé montre si NEXUS réfléchit, répond ou attend ton accord. L'écran occupe
+  toute la fenêtre, et seule la liste des messages défile. Les anneaux restent immobiles si Windows
+  demande de réduire les animations.
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
 - La base d'un profil passe en version 7 et le registre des profils en version 6 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.

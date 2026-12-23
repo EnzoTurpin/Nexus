@@ -1,10 +1,30 @@
 .main-screen {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: min(760px, 100%);
   /* Le choix du profil est centré ; un profil ouvert se lit aligné à gauche, comme ses champs. */
   text-align: left;
+}
+
+.main-screen__view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* `display` l'emporterait sur l'attribut `hidden`. */
+.main-screen__view[hidden] {
+  display: none;
+}
+
+.main-screen__notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.main-screen__notices:not(:empty) {
+  padding: 12px 32px 0;
 }
 
 .main-screen__header {
@@ -12,6 +32,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding: 10px 32px;
+  border-bottom: 1px solid var(--color-line);
 }
 
 .main-screen__actions {

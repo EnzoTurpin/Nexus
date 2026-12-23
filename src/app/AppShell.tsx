@@ -61,10 +61,13 @@ export function AppShell() {
   const screenRef = useFocusOnChange<HTMLDivElement>(state.screen.name);
 
   return (
-    <div className="shell">
+    <div className="shell" data-screen={state.screen.name}>
       <GlobalBanners />
       <main className="shell__screen">
-        <h1 className="shell__title">{t("app.header.title")}</h1>
+        {/* Le noyau porte déjà le nom à l'écran principal : le titre y reste pour les lecteurs d'écran. */}
+        <h1 className={state.screen.name === "main" ? "visually-hidden" : "shell__title"}>
+          {t("app.header.title")}
+        </h1>
         <div ref={screenRef} className="shell__content" tabIndex={-1} data-focus-return>
           <ScreenContent state={state} retry={retry} />
         </div>

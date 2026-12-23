@@ -17,6 +17,7 @@ import { fr } from "../../src/i18n/fr";
 import { app } from "../../src/i18n/fr/app";
 import { ipc } from "../../src/i18n/fr/ipc";
 import { confirmation } from "../../src/i18n/fr/confirmation";
+import { core } from "../../src/i18n/fr/core";
 import { conversation } from "../../src/i18n/fr/conversation";
 import { main } from "../../src/i18n/fr/main";
 import { onboarding } from "../../src/i18n/fr/onboarding";
@@ -84,6 +85,7 @@ describe("IPC_VALUES", () => {
       pinSettings,
       conversation,
       confirmation,
+      core,
       tools,
       voice,
       ipc,
