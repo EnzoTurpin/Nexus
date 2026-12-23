@@ -7,6 +7,7 @@ mod pin_failures;
 mod pin_reset;
 mod pin_update;
 mod settings;
+mod voice;
 
 pub use alarms::{Alarm, AlarmState};
 pub use pin::{PinCheck, UnlockedProfile};
@@ -28,6 +29,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/registry_v2.sql"),
     include_str!("../schema/registry_v3.sql"),
     include_str!("../schema/registry_v4.sql"),
+    include_str!("../schema/registry_v5.sql"),
 ];
 
 const SELECT_PROFILE: &str =
