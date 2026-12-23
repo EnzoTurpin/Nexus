@@ -4,6 +4,7 @@
 //! détail d'une confirmation) n'implémentent pas `Debug`.
 
 mod apps;
+mod day;
 mod display_text;
 mod error;
 mod events;
@@ -15,6 +16,7 @@ mod usage;
 mod voice;
 
 pub use apps::ApplicationDto;
+pub use day::{DaySummaryDto, NextReminderDto};
 #[cfg(test)]
 pub(crate) use display_text::MAX_CONFIRMATION_TEXT_CHARS;
 pub(crate) use display_text::{display_text, fits_confirmation};
