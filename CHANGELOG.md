@@ -73,6 +73,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Conversation : un noyau animé montre si NEXUS réfléchit, répond ou attend ton accord. L'écran occupe
   toute la fenêtre, et seule la liste des messages défile. Les anneaux restent immobiles si Windows
   demande de réduire les animations.
+- Demande d'accord : le délai restant se lit aussi sur un anneau du noyau. L'arrêt d'urgence
+  s'affiche dans une boîte rouge à fermer, à la place d'un bandeau.
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
 - La base d'un profil passe en version 7 et le registre des profils en version 6 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.

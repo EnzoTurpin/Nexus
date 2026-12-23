@@ -141,6 +141,7 @@ textarea {
 
 .button {
   --cut: 9px;
+  --button-color: var(--color-accent);
 
   min-height: 44px;
   padding: 8px 20px;
@@ -148,9 +149,9 @@ textarea {
   border: 1px solid transparent;
   /* Deux coins biseautés, en dégradé : `clip-path` couperait aussi le contour de focus. */
   background:
-    linear-gradient(135deg, transparent var(--cut), var(--color-accent) calc(var(--cut) + 0.5px))
+    linear-gradient(135deg, transparent var(--cut), var(--button-color) calc(var(--cut) + 0.5px))
       left / 51% 100% no-repeat border-box,
-    linear-gradient(-45deg, transparent var(--cut), var(--color-accent) calc(var(--cut) + 0.5px))
+    linear-gradient(-45deg, transparent var(--cut), var(--button-color) calc(var(--cut) + 0.5px))
       right / 51% 100% no-repeat border-box;
   color: var(--color-ground);
   font-weight: 600;

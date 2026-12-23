@@ -8,9 +8,11 @@ import {
   useState,
 } from "react";
 
+import { NexusCore } from "../../components/core/NexusCore";
 import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { useCountdown } from "../../hooks/useCountdown";
+import { useModal } from "../../hooks/useModal";
 import type { TranslationKey } from "../../i18n/fr";
 import { t } from "../../i18n/translate";
 import { answerConfirmation } from "../../services/turnService";
@@ -62,20 +64,41 @@ export function ConfirmationDialog({ request }: { readonly request: Confirmation
       onCancel={onCancel}
       onClose={reopen}
     >
-      <h2 id={titleId} className="confirmation__title">
-        {t("confirmation.dialog.title")}
-      </h2>
-      <div id={bodyId}>
-        <p className="confirmation__action">{t(request.action)}</p>
-        <p className={`confirmation__risk confirmation__risk--${request.risk}`}>
-          {t(`confirmation.risk.${request.risk}`)}
-        </p>
-        <RequestText request={request} />
+      <CountdownCore remaining={remaining} total={request.expiresInSeconds} />
+      <div className="confirmation__panel">
+        <h2 id={titleId} className="confirmation__title">
+          {t("confirmation.dialog.title")}
+        </h2>
+        <div id={bodyId}>
+          <p className="confirmation__action">{t(request.action)}</p>
+          <p className={`confirmation__risk confirmation__risk--${request.risk}`}>
+            {t(`confirmation.risk.${request.risk}`)}
+          </p>
+          <RequestText request={request} />
+        </div>
+        <p className="confirmation__expiry">{expiryText(remaining)}</p>
+        <FormError error={answer.error} />
+        <Answers rejectRef={reject} onAnswer={answer.run} approveReady={approveReady} />
       </div>
-      <p className="confirmation__expiry">{expiryText(remaining)}</p>
-      <FormError error={answer.error} />
-      <Answers rejectRef={reject} onAnswer={answer.run} approveReady={approveReady} />
     </dialog>
+  );
+}
+
+interface CountdownCoreProps {
+  readonly remaining: number;
+  readonly total: number;
+}
+
+/** Le délai restant, sur l'anneau du noyau ; il est aussi écrit sous la demande. */
+function CountdownCore({ remaining, total }: CountdownCoreProps) {
+  return (
+    <NexusCore
+      state="confirming"
+      gauge={remaining / total}
+      label={t("core.countdown.value", { seconds: String(remaining) })}
+      caption={t("core.countdown.caption")}
+      className="confirmation__core"
+    />
   );
 }
 
@@ -83,57 +106,6 @@ function expiryText(remaining: number): string {
   // À 0, le refus vient du cœur, qui ferme la demande : la boîte attend son annonce.
   if (remaining === 0) return t("confirmation.dialog.expiring");
   return t("confirmation.dialog.expires", { seconds: String(remaining) });
-}
-
-/**
- * Ouvre la boîte en modale au montage, focus sur `initial` ; la referme au démontage en rendant
- * le focus à l'élément qui l'avait. Échap appelle `onEscape` au lieu de fermer la boîte, et
- * `reopen` la rouvre si le navigateur la ferme quand même.
- */
-function useModal(
-  dialog: RefObject<HTMLDialogElement | null>,
-  initial: RefObject<HTMLButtonElement | null>,
-  onEscape: () => void,
-) {
-  const closing = useRef(false);
-  const escape = useRef(onEscape);
-
-  useEffect(() => {
-    escape.current = onEscape;
-  });
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (element === null) return;
-    const previous = document.activeElement;
-    // Le navigateur ne laisse empêcher la fermeture par Échap qu'une fois sans geste entre deux
-    // appuis : la touche est arrêtée avant de lui parvenir.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      escape.current();
-    };
-    closing.current = false;
-    element.addEventListener("keydown", onKeyDown);
-    // Modale : le reste de la fenêtre devient inerte tant que la demande est ouverte.
-    if (!element.open) element.showModal();
-    initial.current?.focus();
-    return () => {
-      closing.current = true;
-      element.removeEventListener("keydown", onKeyDown);
-      if (element.open) element.close();
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
-    };
-  }, [dialog, initial]);
-
-  const reopen = () => {
-    const element = dialog.current;
-    if (closing.current || element === null || element.open) return;
-    element.showModal();
-    initial.current?.focus();
-  };
-
-  return { reopen };
 }
 
 /** Vrai une fois `delay` millisecondes écoulées depuis le montage. */

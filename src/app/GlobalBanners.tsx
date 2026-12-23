@@ -4,11 +4,12 @@ import { Banner } from "../components/Banner";
 import { useEmergencyStop } from "../hooks/useEmergencyStop";
 import { t } from "../i18n/translate";
 import { useAppContext } from "./AppContext";
+import { EmergencyStopDialog } from "./EmergencyStopDialog";
 
 /**
  * Bandeaux qui valent pour tous les écrans : raccourci indisponible, écoute impossible, arrêt
- * d'urgence. La confirmation d'arrêt reste jusqu'à ce qu'on la ferme (pas de délai imposé) ;
- * chaque nouvel arrêt la recrée, donc l'annonce de nouveau.
+ * d'urgence. La boîte de l'arrêt reste jusqu'à ce qu'on la ferme (pas de délai imposé) ; chaque
+ * nouvel arrêt la recrée, donc l'annonce de nouveau.
  */
 export function GlobalBanners() {
   const { state } = useAppContext();
@@ -30,15 +31,12 @@ export function GlobalBanners() {
         <Banner tone="warning">{t("app.emergency.unavailable")}</Banner>
       ) : null}
       {stops > dismissed ? (
-        <Banner
+        <EmergencyStopDialog
           key={stops}
-          tone="info"
           onDismiss={() => {
             setDismissed(stops);
           }}
-        >
-          {t("app.emergency.stopped")}
-        </Banner>
+        />
       ) : null}
     </header>
   );
