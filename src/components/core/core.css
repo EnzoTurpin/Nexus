@@ -1,0 +1,100 @@
+/* Noyau de NEXUS (ADR-0020) : la couleur vient de l'état, le dessin de NexusCore.tsx. */
+.core {
+  --core-hot: #eafbff;
+
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  fill: none;
+  stroke: currentcolor;
+  color: var(--color-accent);
+}
+
+.core--confirming {
+  --core-hot: #fff0d2;
+
+  color: var(--color-warning);
+}
+
+.core--stopped {
+  --core-hot: #ffe1dd;
+
+  color: var(--color-danger);
+}
+
+.core--idle .core__rings {
+  opacity: 0.55;
+}
+
+.core__filament,
+.core__wave {
+  stroke: var(--core-hot);
+}
+
+.core--stopped .core__filament {
+  stroke-opacity: 0.3;
+}
+
+.core__disc {
+  fill: var(--color-ground);
+  fill-opacity: 0.85;
+}
+
+.core__label,
+.core__caption {
+  stroke: none;
+  text-anchor: middle;
+}
+
+.core__label {
+  fill: var(--core-hot);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.core__caption {
+  fill: currentcolor;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+/* Les anneaux ne tournent que pendant que NEXUS travaille. */
+.core__spin {
+  transform-origin: 0 0;
+  animation: core-turn 40s linear infinite;
+  animation-play-state: paused;
+}
+
+.core__spin--backward {
+  animation-duration: 26s;
+  animation-direction: reverse;
+}
+
+.core--thinking .core__spin,
+.core--replying .core__spin {
+  animation-play-state: running;
+}
+
+@keyframes core-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .core__spin {
+    animation: none;
+  }
+}
+
+/* Contraste élevé : les couleurs du système remplacent les nôtres, sans disparaître. */
+@media (forced-colors: active) {
+  .core {
+    --core-hot: CanvasText;
+
+    color: CanvasText;
+  }
+}
