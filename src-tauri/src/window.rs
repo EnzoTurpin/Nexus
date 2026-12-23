@@ -1,7 +1,9 @@
 //! Fenêtre principale. La fermer la masque seulement : NEXUS reste dans la zone de notification,
 //! et seul le menu « Quitter » l'arrête.
 
-use tauri::{AppHandle, Manager as _, Runtime, Window, WindowEvent};
+use nexus_session::AppCore;
+use tauri::webview::{PageLoadEvent, PageLoadPayload};
+use tauri::{AppHandle, Manager as _, Runtime, Webview, Window, WindowEvent};
 
 /// Étiquette de la fenêtre principale dans tauri.conf.json.
 pub const MAIN_WINDOW: &str = "main";
@@ -22,6 +24,41 @@ pub fn reveal_main<R: Runtime>(app: &AppHandle<R>) {
             tracing::warn!(step, %error, "affichage de la fenêtre principale incomplet");
         }
     }
+}
+
+/// Ferme le micro quand la fenêtre se ferme ou se réduit : son témoin ne se verrait plus (ADR-0020).
+pub fn stop_listening_when_hidden<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
+    // Windows réduit une fenêtre en lui donnant une taille nulle.
+    let hidden = match event {
+        WindowEvent::CloseRequested { .. } => true,
+        WindowEvent::Resized(size) => size.width == 0 && size.height == 0,
+        _ => false,
+    };
+    if !hidden || window.label() != MAIN_WINDOW {
+        return;
+    }
+    let app = window.app_handle().clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = app.state::<AppCore>().cancel_listening().await {
+            tracing::error!(%error, "micro non fermé avec la fenêtre");
+        }
+    });
+}
+
+/// Ferme le micro quand la page se recharge : la nouvelle ne sait rien de l'écoute en cours.
+pub fn stop_listening_on_reload<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
+    if payload.event() != PageLoadEvent::Started {
+        return;
+    }
+    let app = webview.app_handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(core) = app.try_state::<AppCore>() else {
+            return;
+        };
+        if let Err(error) = core.unwatch_voice().await {
+            tracing::error!(%error, "micro non fermé au rechargement");
+        }
+    });
 }
 
 /// Masque la fenêtre principale au lieu de la fermer.
