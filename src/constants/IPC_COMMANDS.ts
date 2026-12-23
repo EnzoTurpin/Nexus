@@ -40,6 +40,7 @@ export const IPC_COMMANDS = {
   conversationHistory: "conversation_history",
   missedReminders: "missed_reminders",
   acknowledgeMissedReminders: "acknowledge_missed_reminders",
+  daySummary: "day_summary",
   monthlyUsage: "monthly_usage",
   emergencyShortcutStatus: "emergency_shortcut_status",
 } as const;

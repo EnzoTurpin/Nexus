@@ -84,6 +84,7 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::turn::conversation_history,
         commands::reminders::missed_reminders,
         commands::reminders::acknowledge_missed_reminders,
+        commands::day::day_summary,
         commands::profile::monthly_usage,
         commands::api_key::api_key_status,
         commands::api_key::set_api_key,
