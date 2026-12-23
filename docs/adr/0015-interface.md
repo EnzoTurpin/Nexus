@@ -1,7 +1,8 @@
 # ADR-0015 : Interface de la phase 1
 
 **Date** : 2026-12-21  
-**Statut** : Accepté
+**Statut** : Accepté  
+**Amendement proposé** : [ADR-0020](0020-refonte-interface.md) (police, D3)
 
 ## Contexte
 
