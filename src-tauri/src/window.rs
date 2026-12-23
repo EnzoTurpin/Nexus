@@ -27,7 +27,8 @@ pub fn reveal_main<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Ferme le micro quand la fenêtre se ferme ou se réduit : son témoin ne se verrait plus (ADR-0020).
-pub fn stop_listening_when_hidden<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
+/// Fermée, elle fait aussi taire NEXUS ; réduite, elle le laisse finir.
+pub fn stop_voice_when_hidden<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
     // Windows réduit une fenêtre en lui donnant une taille nulle.
     let hidden = match event {
         WindowEvent::CloseRequested { .. } => true,
@@ -37,16 +38,21 @@ pub fn stop_listening_when_hidden<R: Runtime>(window: &Window<R>, event: &Window
     if !hidden || window.label() != MAIN_WINDOW {
         return;
     }
+    let closed = matches!(event, WindowEvent::CloseRequested { .. });
     let app = window.app_handle().clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(error) = app.state::<AppCore>().cancel_listening().await {
+        let core = app.state::<AppCore>();
+        if let Err(error) = core.cancel_listening().await {
             tracing::error!(%error, "micro non fermé avec la fenêtre");
+        }
+        if closed && let Err(error) = core.stop_speaking().await {
+            tracing::error!(%error, "lecture non coupée avec la fenêtre");
         }
     });
 }
 
-/// Ferme le micro quand la page se recharge : la nouvelle ne sait rien de l'écoute en cours.
-pub fn stop_listening_on_reload<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
+/// Ferme le micro et fait taire NEXUS quand la page se recharge : la nouvelle n'en sait rien.
+pub fn stop_voice_on_reload<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
     if payload.event() != PageLoadEvent::Started {
         return;
     }
@@ -56,7 +62,7 @@ pub fn stop_listening_on_reload<R: Runtime>(webview: &Webview<R>, payload: &Page
             return;
         };
         if let Err(error) = core.unwatch_voice().await {
-            tracing::error!(%error, "micro non fermé au rechargement");
+            tracing::error!(%error, "voix non coupée au rechargement");
         }
     });
 }

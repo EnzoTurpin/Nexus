@@ -9,10 +9,11 @@ use secrecy::SecretString;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager as _, State};
 
+use crate::labels;
 use crate::voice::{Engine, SharedVoice};
 use crate::voice_shortcut;
 
-fn engine(app: &AppHandle) -> Arc<dyn VoiceEngine> {
+pub fn engine(app: &AppHandle) -> Arc<dyn VoiceEngine> {
     Arc::new(Engine(Arc::clone(&app.state::<SharedVoice>())))
 }
 
@@ -63,6 +64,34 @@ pub async fn watch_voice(
         }
     });
     Ok(core.watch_voice(sink).await?)
+}
+
+/// Choisit la voix du profil ouvert, et si NEXUS lit ses réponses.
+#[tauri::command]
+pub async fn set_speech(
+    core: State<'_, AppCore>,
+    enabled: bool,
+    voice: u8,
+) -> Result<(), IpcError> {
+    Ok(core.set_speech(enabled, voice).await?)
+}
+
+/// Fait entendre une voix. La phrase vient d'ici : la fenêtre ne choisit pas ce qui est dit.
+#[tauri::command]
+pub async fn preview_voice(
+    app: AppHandle,
+    core: State<'_, AppCore>,
+    voice: u8,
+) -> Result<(), IpcError> {
+    Ok(core
+        .preview_voice(engine(&app), voice, labels::VOICE_SAMPLE)
+        .await?)
+}
+
+/// Fait taire NEXUS.
+#[tauri::command]
+pub async fn stop_speaking(core: State<'_, AppCore>) -> Result<(), IpcError> {
+    Ok(core.stop_speaking().await?)
 }
 
 #[tauri::command]

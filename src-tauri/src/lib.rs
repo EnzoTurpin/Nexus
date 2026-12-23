@@ -47,10 +47,10 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
         .on_window_event(|window, event| {
-            window::stop_listening_when_hidden(window, event);
+            window::stop_voice_when_hidden(window, event);
             window::hide_on_close(window, event);
         })
-        .on_page_load(window::stop_listening_on_reload)
+        .on_page_load(window::stop_voice_on_reload)
         .invoke_handler(handler())
         .build(tauri::generate_context!())?;
 
@@ -101,6 +101,9 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::voice::install_voice,
         commands::voice::cancel_voice_installation,
         commands::voice::watch_voice,
+        commands::voice::set_speech,
+        commands::voice::preview_voice,
+        commands::voice::stop_speaking,
         commands::voice::start_listening,
         commands::voice::finish_listening,
         commands::voice::cancel_listening,
