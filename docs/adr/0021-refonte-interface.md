@@ -1,7 +1,7 @@
 # ADR-0021 : Refonte de l'interface autour d'un noyau
 
 **Date** : 2026-12-23  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
