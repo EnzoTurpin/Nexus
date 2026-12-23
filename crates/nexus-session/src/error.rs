@@ -9,6 +9,7 @@ use crate::apps::AppCatalogError;
 use crate::autostart::AutostartError;
 use crate::folders::FolderSystemError;
 use crate::links::LinkError;
+use crate::voice::VoiceError;
 
 /// Erreur d'une opération de la session.
 #[derive(Debug, thiserror::Error)]
@@ -65,6 +66,12 @@ pub enum SessionError {
     /// L'adresse ne vient pas d'une recherche de la conversation ouverte.
     #[error("adresse inconnue")]
     UnknownLink,
+    /// Le profil n'a pas activé la voix.
+    #[error("voix désactivée")]
+    VoiceDisabled,
+    /// Les modèles de voix ne sont pas sur le PC.
+    #[error("modèles de voix absents")]
+    VoiceNotInstalled,
     // Erreurs système : inattendues.
     /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
     /// le secret.
@@ -78,6 +85,9 @@ pub enum SessionError {
     FolderSystem(#[from] FolderSystemError),
     #[error("navigateur indisponible")]
     Link(#[from] LinkError),
+    /// Le micro, les modèles ou la reconnaissance de la parole ont échoué.
+    #[error("voix indisponible : {0}")]
+    Voice(#[from] VoiceError),
     #[error("erreur du stockage")]
     Storage(#[from] StorageError),
     #[error("erreur de l'agent")]

@@ -1,7 +1,7 @@
 //! État de l'application : registre des profils, coffre de la clé et session du profil actif.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicU32;
+use std::sync::atomic::{AtomicU32, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use nexus_agent::confirmation::Confirmer;
@@ -13,7 +13,9 @@ use tokio::sync::watch;
 
 use crate::broker::{CONFIRMATION_TTL, ConfirmationBroker, EventSink};
 use crate::error::SessionError;
+use crate::listening::ListeningDesk;
 use crate::vault::KeyVault;
+use crate::voice::Installation;
 
 /// Fabrique de l'agent d'une session : l'API réelle en production, un faux serveur en test.
 pub type AgentFactory = Arc<
@@ -51,6 +53,10 @@ pub struct AppCore {
     pub(crate) autostart_lock: tokio::sync::Mutex<()>,
     /// Pris pendant le choix d'un dossier : une seule fenêtre de choix à la fois.
     pub(crate) folder_choice: tokio::sync::Mutex<()>,
+    /// Téléchargement des modèles de voix, commun aux profils.
+    pub(crate) voice_installation: Arc<Mutex<Installation>>,
+    /// Numéros des écoutes, jamais réutilisés d'une session à l'autre.
+    listening_ids: Arc<AtomicU64>,
     /// Notifications du système, branchées au lancement de l'ordonnanceur.
     pub(crate) notifier: std::sync::OnceLock<Arc<dyn crate::notice::Notifier>>,
 }
@@ -67,6 +73,8 @@ pub(crate) struct Session {
     /// session fermée, et la fermeture annule toujours le tour commencé.
     pub(crate) turn: Mutex<TurnSlot>,
     pub(crate) broker: Arc<ConfirmationBroker>,
+    /// Micro du profil, fermé avec la session (ADR-0020).
+    pub(crate) listening: ListeningDesk,
 }
 
 #[derive(Default)]
@@ -119,6 +127,8 @@ impl AppCore {
             alarms_changed: tokio::sync::Notify::new(),
             autostart_lock: tokio::sync::Mutex::new(()),
             folder_choice: tokio::sync::Mutex::new(()),
+            voice_installation: Arc::default(),
+            listening_ids: Arc::default(),
             notifier: std::sync::OnceLock::new(),
         })
     }
@@ -194,6 +204,7 @@ impl AppCore {
             agent: Arc::new(tokio::sync::Mutex::new(None)),
             turn: Mutex::new(TurnSlot::default()),
             broker: Arc::new(broker),
+            listening: ListeningDesk::new(Arc::clone(&self.listening_ids)),
         }
     }
 }
@@ -245,6 +256,8 @@ impl Session {
     /// Ferme la session : plus aucun tour ne commence, le tour en cours est annulé et perd tous
     /// ses droits, puis il est attendu.
     pub(crate) async fn close(&self) -> Result<(), SessionError> {
+        // Le micro d'abord : un profil verrouillé n'est jamais écouté.
+        let microphone = self.listening.close();
         {
             let mut slot = lock(&self.turn)?;
             slot.closed = true;
@@ -254,7 +267,8 @@ impl Session {
         }
         self.settings.send_replace(TurnSettings::closed());
         self.drop_agent().await;
-        Ok(())
+        // Rendu en dernier : un micro en panne n'empêche pas de fermer le reste.
+        microphone
     }
 }
 

@@ -66,12 +66,16 @@ impl AppCore {
     }
 
     /// Arrêt d'urgence (ADR-0009) : annule le tour en cours, ses confirmations et une
-    /// compaction en cours. Sans tour, il ne fait rien.
+    /// compaction en cours. Il ferme aussi le micro. Sans tour ni écoute, il ne fait rien.
     ///
     /// # Errors
     ///
     /// [`SessionError::Internal`] si l'état de la session est indisponible.
     pub async fn emergency_stop(&self) -> Result<bool, SessionError> {
+        // Un micro qui ne se ferme pas ne doit pas empêcher l'arrêt du tour.
+        if let Err(error) = self.cancel_listening().await {
+            tracing::error!(%error, "micro non fermé par l'arrêt d'urgence");
+        }
         let stopped = self.cancel_turn().await?;
         tracing::info!(stopped, "arrêt d'urgence");
         Ok(stopped)

@@ -1,0 +1,97 @@
+//! Voix, côté interface (ADR-0020). Le texte entendu ne s'affiche pas en `Debug`.
+
+use serde::Serialize;
+
+use super::IpcErrorCode;
+
+/// État de la voix pour le profil ouvert.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceStatusDto {
+    /// Le profil a activé la voix.
+    pub enabled: bool,
+    /// Les modèles sont sur le PC.
+    pub installed: bool,
+    /// Le raccourci clavier répond ; faux aussi quand la voix n'est pas prête.
+    pub shortcut: bool,
+    /// Taille des modèles, en octets.
+    pub total_bytes: u64,
+    /// Octets déjà là pendant un téléchargement.
+    pub received_bytes: Option<u64>,
+    /// Raison de l'échec du dernier téléchargement.
+    pub failure: Option<IpcErrorCode>,
+}
+
+/// Pourquoi une écoute finit sans texte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceStopReason {
+    /// Relâché avant que le micro ne s'ouvre.
+    TooShort,
+    /// Aucune parole reconnue.
+    NothingHeard,
+    /// Annulée par l'utilisateur, l'arrêt d'urgence ou la coupure de la voix.
+    Cancelled,
+}
+
+/// Étape d'une écoute.
+#[derive(Clone, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum VoiceEventDto {
+    /// Le micro s'ouvre : il ne capte pas encore.
+    Opening,
+    /// Le micro capte.
+    Listening,
+    /// Le micro est fermé, NEXUS écrit ce qu'il a entendu.
+    Writing,
+    /// Texte entendu, à envoyer comme un message écrit ; `cut_short` : coupé par la durée maximale,
+    /// il attend que l'utilisateur l'envoie.
+    Heard { text: String, cut_short: bool },
+    /// Fin sans texte.
+    Stopped { reason: VoiceStopReason },
+    /// Échec.
+    Failed { code: IpcErrorCode },
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn should_tag_events_by_kind_when_sent() {
+        // Arrange
+        let events = [
+            VoiceEventDto::Listening,
+            VoiceEventDto::Heard {
+                text: "bonjour".to_owned(),
+                cut_short: false,
+            },
+            VoiceEventDto::Stopped {
+                reason: VoiceStopReason::NothingHeard,
+            },
+            VoiceEventDto::Failed {
+                code: IpcErrorCode::MicrophoneDenied,
+            },
+        ];
+
+        // Act
+        let sent = serde_json::to_value(events).expect("événements sérialisés");
+
+        // Assert
+        assert_eq!(
+            sent,
+            json!([
+                { "kind": "listening" },
+                { "kind": "heard", "text": "bonjour", "cutShort": false },
+                { "kind": "stopped", "reason": "nothingHeard" },
+                { "kind": "failed", "code": "MICROPHONE_DENIED" }
+            ])
+        );
+    }
+}

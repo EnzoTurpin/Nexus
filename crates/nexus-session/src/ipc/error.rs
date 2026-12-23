@@ -5,6 +5,7 @@ use nexus_storage::StorageError;
 use serde::Serialize;
 
 use crate::error::SessionError;
+use crate::voice::VoiceError;
 
 /// Code d'erreur du contrat IPC ; le message affiché vient de `src/i18n/fr.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -57,6 +58,20 @@ pub enum IpcErrorCode {
     /// L'adresse ne vient pas d'une recherche de la conversation.
     UnknownLink,
     LinkUnavailable,
+    /// Le profil n'a pas activé la voix.
+    VoiceDisabled,
+    /// Les modèles de voix sont absents ou modifiés : il faut les télécharger.
+    VoiceNotInstalled,
+    /// Aucun micro utilisable.
+    MicrophoneUnavailable,
+    /// Windows refuse le micro à NEXUS.
+    MicrophoneDenied,
+    /// La parole n'a pas pu être reconnue.
+    SpeechUnavailable,
+    /// Les modèles de voix ne se sont pas téléchargés.
+    VoiceDownloadFailed,
+    /// Les modèles de voix n'ont pas pu être enregistrés.
+    VoiceDiskFailed,
     Storage,
     Internal,
 }
@@ -132,8 +147,23 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::FolderSystem(_) => IpcErrorCode::FolderUnavailable,
         SessionError::UnknownLink => IpcErrorCode::UnknownLink,
         SessionError::Link(_) => IpcErrorCode::LinkUnavailable,
+        SessionError::VoiceDisabled => IpcErrorCode::VoiceDisabled,
+        SessionError::VoiceNotInstalled => IpcErrorCode::VoiceNotInstalled,
+        SessionError::Voice(error) => voice(*error),
         SessionError::Storage(_) => IpcErrorCode::Storage,
         SessionError::Agent(_) | SessionError::Internal => IpcErrorCode::Internal,
+    }
+}
+
+const fn voice(error: VoiceError) -> IpcErrorCode {
+    match error {
+        VoiceError::Microphone => IpcErrorCode::MicrophoneUnavailable,
+        VoiceError::MicrophoneDenied => IpcErrorCode::MicrophoneDenied,
+        VoiceError::ModelsMissing => IpcErrorCode::VoiceNotInstalled,
+        VoiceError::Recognition => IpcErrorCode::SpeechUnavailable,
+        // Un arrêt demandé n'est pas transmis comme une erreur.
+        VoiceError::Download | VoiceError::Cancelled => IpcErrorCode::VoiceDownloadFailed,
+        VoiceError::Disk => IpcErrorCode::VoiceDiskFailed,
     }
 }
 
@@ -192,7 +222,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 44] = [
+    const ALL_CODES: [IpcErrorCode; 51] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -235,10 +265,18 @@ mod tests {
         IpcErrorCode::FolderUnavailable,
         IpcErrorCode::UnknownLink,
         IpcErrorCode::LinkUnavailable,
+        IpcErrorCode::VoiceDisabled,
+        IpcErrorCode::VoiceNotInstalled,
+        IpcErrorCode::MicrophoneUnavailable,
+        IpcErrorCode::MicrophoneDenied,
+        IpcErrorCode::SpeechUnavailable,
+        IpcErrorCode::VoiceDownloadFailed,
+        IpcErrorCode::VoiceDiskFailed,
         IpcErrorCode::Storage,
         IpcErrorCode::Internal,
     ];
 
+    #[allow(clippy::too_many_lines, reason = "une ligne par code")]
     const fn listed(code: IpcErrorCode) -> bool {
         match code {
             IpcErrorCode::NoActiveProfile
@@ -283,6 +321,13 @@ mod tests {
             | IpcErrorCode::FolderUnavailable
             | IpcErrorCode::UnknownLink
             | IpcErrorCode::LinkUnavailable
+            | IpcErrorCode::VoiceDisabled
+            | IpcErrorCode::VoiceNotInstalled
+            | IpcErrorCode::MicrophoneUnavailable
+            | IpcErrorCode::MicrophoneDenied
+            | IpcErrorCode::SpeechUnavailable
+            | IpcErrorCode::VoiceDownloadFailed
+            | IpcErrorCode::VoiceDiskFailed
             | IpcErrorCode::Storage
             | IpcErrorCode::Internal => true,
         }

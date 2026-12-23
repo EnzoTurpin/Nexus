@@ -18,6 +18,7 @@ mod folders;
 mod history;
 pub mod ipc;
 mod links;
+mod listening;
 mod missed;
 mod notice;
 mod profiles;
@@ -26,6 +27,7 @@ mod scheduler;
 mod turn;
 mod usage;
 mod vault;
+mod voice;
 
 #[cfg(test)]
 mod api_key_tests;
@@ -51,6 +53,10 @@ mod test_support;
 mod turn_tests;
 #[cfg(test)]
 mod usage_tests;
+#[cfg(test)]
+mod voice_fakes;
+#[cfg(test)]
+mod voice_tests;
 
 pub use apps::{AppCatalog, AppCatalogError, AppSource, InstalledApp, app_launcher};
 pub use autostart::{Autostart, AutostartError};
@@ -68,3 +74,4 @@ pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
 pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
 pub use turn::MAX_MESSAGE_CHARS;
 pub use vault::KeyVault;
+pub use voice::{Listening, VoiceEngine, VoiceError, VoiceSink};
