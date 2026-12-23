@@ -412,6 +412,7 @@ fn finish(
     if !session.waking.ended(id, result)? {
         return Ok(());
     }
+    tracing::info!("NEXUS appelé par son nom, demande attendue");
     let settings = session.speech.settings()?;
     if settings.enabled && engine.can_speak() {
         session
