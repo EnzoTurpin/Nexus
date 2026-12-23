@@ -1,5 +1,5 @@
 //! Ouvrir une adresse du web dans le navigateur (ADR-0019) : seulement une adresse trouvée par une
-//! recherche de la conversation ouverte.
+//! recherche de la conversation ouverte, ou dont NEXUS y a lu la page.
 
 use std::sync::Arc;
 
@@ -22,7 +22,7 @@ pub trait LinkOpener: Send + Sync {
 }
 
 impl AppCore {
-    /// Ouvre `url`, si une recherche de la conversation ouverte l'a trouvée telle quelle.
+    /// Ouvre `url`, si la conversation ouverte la connaît telle quelle : trouvée par une recherche, ou page lue.
     ///
     /// # Errors
     ///

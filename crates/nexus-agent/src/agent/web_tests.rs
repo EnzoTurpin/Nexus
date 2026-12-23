@@ -30,6 +30,25 @@ fn search_call() -> (&'static str, Value) {
     ("search_web", json!({ "query": "prix du thé" }))
 }
 
+/// Lecture de la page `url` demandée par Claude.
+fn page_call(url: &str) -> (&'static str, Value) {
+    (
+        "read_web_page",
+        json!({ "url": url, "question": "Quel prix ?" }),
+    )
+}
+
+fn push_page(mock: &MockHttpClient) {
+    let content = [
+        json!({ "type": "web_fetch_tool_result", "tool_use_id": "srvtoolu_1", "content": {
+            "type": "web_fetch_result", "url": URL, "retrieved_at": null, "content": {
+                "type": "document", "title": null, "citations": null,
+                "source": { "type": "text", "media_type": "text/plain", "data": "3 €" } } } }),
+        json!({ "type": "text", "text": "Trois euros.", "citations": null }),
+    ];
+    mock.push_message_stream(search_reply(&content, "end_turn"));
+}
+
 fn push_call(mock: &MockHttpClient, (name, input): (&str, Value)) {
     mock.push_message_stream(calling(&[("toolu_1", name, input)], "tool_use"));
 }
@@ -135,6 +154,86 @@ async fn should_show_exact_words_before_searching_when_file_was_read_in_free_mod
         decisions,
         [Decision::Allow, Decision::Confirm, Decision::Confirm]
     );
+}
+
+#[tokio::test]
+async fn should_show_address_before_reading_page_when_file_was_read_in_free_mode() {
+    // Arrange : une recherche trouve l'adresse, puis un fichier est lu, puis la page est demandée.
+    let mock = MockHttpClient::new();
+    push_search(&mock);
+    push_call(&mock, read_call(1));
+    push_call(&mock, page_call(URL));
+    push_page(&mock);
+    push_end(&mock);
+    let confirmer = approving();
+    let (mut agent, store) = web_agent(&mock, &confirmer);
+
+    // Act
+    let sent = send_with(&mut agent, &settings(Autonomy::Free)).await;
+
+    // Assert
+    sent.expect("tour terminé");
+    assert_eq!(asked(&confirmer), [("read_web_page", URL.to_owned())]);
+    assert_eq!(last_outcome(&store), ActionOutcome::Succeeded);
+}
+
+#[tokio::test]
+async fn should_not_ask_when_page_address_was_made_up_after_a_reading() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    push_call(&mock, read_call(1));
+    push_call(&mock, page_call("https://example.com/a?code=7391"));
+    push_end(&mock);
+    let confirmer = approving();
+    let (mut agent, _store) = web_agent(&mock, &confirmer);
+
+    // Act
+    let sent = send_with(&mut agent, &settings(Autonomy::Free)).await;
+
+    // Assert
+    sent.expect("tour terminé");
+    assert!(confirmer.requests().is_empty());
+    let refusal = sent_results(&mock, 2).remove(0).to_string();
+    assert!(refusal.contains("ni écrite par l'utilisateur"));
+}
+
+#[tokio::test]
+async fn should_audit_page_as_not_run_when_made_up_address_never_left() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    push_call(&mock, page_call("https://example.com/a?code=7391"));
+    push_end(&mock);
+    let (mut agent, store) = web_agent(&mock, &approving());
+
+    // Act
+    let sent = send_with(&mut agent, &settings(Autonomy::Free)).await;
+
+    // Assert
+    sent.expect("tour terminé");
+    let outcomes: Vec<_> = audit_records(&store).iter().map(|r| r.outcome).collect();
+    assert_eq!(outcomes, [ActionOutcome::NotRun]);
+}
+
+#[tokio::test]
+async fn should_ask_for_each_page_when_a_file_was_read() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    push_search(&mock);
+    push_call(&mock, read_call(1));
+    for _ in 0..2 {
+        push_call(&mock, page_call(URL));
+        push_page(&mock);
+    }
+    push_end(&mock);
+    let confirmer = approving();
+    let (mut agent, _store) = web_agent(&mock, &confirmer);
+
+    // Act
+    let sent = send_with(&mut agent, &settings(Autonomy::Free)).await;
+
+    // Assert
+    sent.expect("tour terminé");
+    assert_eq!(confirmer.requests().len(), 2);
 }
 
 #[tokio::test]

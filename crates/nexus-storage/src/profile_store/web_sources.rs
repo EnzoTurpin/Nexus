@@ -1,4 +1,5 @@
-//! Adresses trouvées sur le web, par conversation (ADR-0019) : les seules que NEXUS ouvre.
+//! Adresses du web connues d'une conversation (ADR-0019) : NEXUS n'ouvre dans le
+//! navigateur que celles qu'une recherche a trouvées ou dont il a lu la page.
 
 use jiff::Timestamp;
 use rusqlite::params;
@@ -6,6 +7,9 @@ use rusqlite::params;
 use super::ProfileStore;
 use crate::convert::to_millis;
 use crate::error::StorageError;
+
+/// Messages relus au plus pour retrouver une adresse.
+const MAX_USER_TEXTS: i64 = 50;
 
 impl ProfileStore {
     /// Garde `urls` dans la conversation ouverte ; une adresse déjà connue est ignorée.
@@ -32,7 +36,7 @@ impl ProfileStore {
         Ok(())
     }
 
-    /// Dit si une recherche de la conversation ouverte a trouvé exactement `url`.
+    /// Dit si la conversation ouverte a gardé exactement `url` : source d'une recherche, ou page lue.
     ///
     /// # Errors
     ///
@@ -47,12 +51,32 @@ impl ProfileStore {
         )?;
         Ok(is_known)
     }
+
+    /// Messages de l'utilisateur, dans la conversation ouverte, qui contiennent `text` sans tenir
+    /// compte de la casse des lettres ASCII ; les plus récents, et au plus [`MAX_USER_TEXTS`].
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si SQLite échoue.
+    pub fn user_texts_with(&self, text: &str) -> Result<Vec<String>, StorageError> {
+        let mut statement = self.connection.prepare(
+            "SELECT messages.search_text FROM messages JOIN conversations \
+             ON conversations.id = messages.conversation_id \
+             WHERE conversations.archived_at_ms IS NULL AND messages.kind = 'message' \
+             AND messages.role = 'user' \
+             AND instr(lower(messages.search_text), lower(?1)) > 0 \
+             ORDER BY messages.seq DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(params![text, MAX_USER_TEXTS], |row| row.get(0))?;
+        rows.collect::<Result<_, _>>().map_err(StorageError::from)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::profile_store::tests::{configuration, now, store_with_conversation};
+    use crate::profile_store::{NewMessage, Role};
 
     const URL: &str = "https://example.com/a";
 
@@ -92,6 +116,32 @@ mod tests {
 
         // Assert
         assert!(!store.is_web_source(URL).expect("adresse cherchée"));
+    }
+
+    #[test]
+    fn should_return_only_user_messages_when_looking_for_a_site() {
+        // Arrange
+        let (mut store, conversation) = store_with_conversation();
+        for (role, text) in [
+            (Role::User, "Lis Example.com/a"),
+            (Role::Assistant, "Voici example.com/b"),
+            (Role::User, "Merci"),
+        ] {
+            let message = NewMessage {
+                role,
+                body: "{}".to_owned(),
+                search_text: text.to_owned(),
+            };
+            store
+                .append_message(conversation, &message, now())
+                .expect("message ajouté");
+        }
+
+        // Act
+        let texts = store.user_texts_with("example.com");
+
+        // Assert
+        assert_eq!(texts.expect("messages lus"), ["Lis Example.com/a"]);
     }
 
     #[test]

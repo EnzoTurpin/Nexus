@@ -91,7 +91,7 @@ describe("SettingsForm", () => {
     // Assert
     const web = field("Recherche sur le web");
     expect([web.disabled, web.checked]).toEqual([false, false]);
-    expect(screen.getByText(/^Web : les mots cherchés/).id).toBe(
+    expect(screen.getByText(/^Web : NEXUS cherche et lit des pages/).id).toBe(
       web.getAttribute("aria-describedby"),
     );
   });
