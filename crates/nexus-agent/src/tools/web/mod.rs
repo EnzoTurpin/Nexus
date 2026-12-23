@@ -1,7 +1,8 @@
 //! Outils du web (ADR-0019).
 
-use super::{Tool, ToolError};
-use crate::error::AgentError;
+use nexus_storage::OutsideContent;
+
+use super::Tool;
 
 mod page;
 #[cfg(test)]
@@ -10,14 +11,10 @@ mod search;
 #[cfg(test)]
 mod search_tests;
 
-const NO_BUDGET: &str = "Le budget du mois est épuisé : rien n'a été envoyé.";
-
-/// Erreur d'outil pour une requête web qui n'a pas abouti.
-fn sending_error(error: AgentError) -> ToolError {
-    match error {
-        AgentError::BudgetExhausted => ToolError::Refused(NO_BUDGET),
-        other => ToolError::Failed(other),
-    }
+/// Vrai si la conversation a lu un fichier ou l'écran : les mots ou l'adresse envoyés pourraient en
+/// porter un secret, l'utilisateur les voit d'abord (ADR-0019, D3 ; ADR-0022, D5).
+const fn is_private(read: OutsideContent) -> bool {
+    read.file || read.screen
 }
 
 /// Outils du web à enregistrer.

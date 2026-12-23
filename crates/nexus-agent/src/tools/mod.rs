@@ -10,15 +10,17 @@ use std::pin::Pin;
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::{OutsideSource, ProfileStore};
+use nexus_storage::{OutsideContent, OutsideSource, ProfileStore};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use crate::confirmation::ConfirmationText;
 use crate::error::AgentError;
+use crate::settings::TurnSettings;
+use crate::side::SideRequests;
 use crate::store::SharedStore;
-use crate::web::WebSearcher;
 
 mod apps;
 mod files;
@@ -26,6 +28,7 @@ mod memory;
 mod notes;
 pub(crate) mod registry;
 mod reminders;
+mod screen;
 mod tasks;
 pub(crate) mod text;
 mod web;
@@ -34,6 +37,8 @@ mod web;
 pub(crate) use apps::tests as test_launcher;
 #[cfg(test)]
 pub(crate) use files::tests as test_files;
+#[cfg(test)]
+pub(crate) use screen::tests as test_screen;
 
 /// Futur renvoyé par un outil : mis en boîte pour que le trait reste utilisable en `dyn`.
 pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -43,7 +48,9 @@ pub(crate) struct ToolContext {
     pub(crate) store: SharedStore,
     /// Instant où la confirmation se prépare ; l'exécution relit l'horloge.
     pub(crate) now: jiff::Timestamp,
-    pub(crate) web: WebSearcher,
+    /// Réglages du profil, relus juste avant un envoi qui a pris du temps à préparer.
+    pub(crate) settings: watch::Receiver<TurnSettings>,
+    pub(crate) side: SideRequests,
 }
 
 /// Échec d'un outil. Le texte renvoyé à Claude est une constante : jamais le détail d'une erreur.
@@ -123,9 +130,14 @@ pub(crate) trait Tool: Send + Sync {
     fn outside_source(&self) -> Option<OutsideSource> {
         None
     }
-    /// Vrai si l'appel envoie à l'extérieur un texte choisi par Claude : après la lecture d'un
-    /// fichier, l'utilisateur voit ce texte et donne son accord à chaque fois (ADR-0019, D3).
-    fn sends_text_out(&self) -> bool {
+    /// Vrai si l'appel envoie quelque chose à l'extérieur dès sa lecture : le journal note l'intention
+    /// avant l'envoi (ADR-0019, D8).
+    fn sends_out(&self) -> bool {
+        false
+    }
+    /// Vrai si l'appel demande un accord, même en mode Libre, dans une conversation qui a reçu `read`
+    /// (ADR-0019, D3 ; ADR-0022, D5).
+    fn confirms_after(&self, _read: OutsideContent) -> bool {
         false
     }
     /// Vrai si une exécution réussie change les rappels en attente : la session recopie alors
@@ -200,6 +212,16 @@ fn storage_error(error: nexus_storage::StorageError) -> ToolError {
 fn agent_error(error: AgentError) -> ToolError {
     match error {
         AgentError::Storage(error) => storage_error(error),
+        other => ToolError::Failed(other),
+    }
+}
+
+const NO_BUDGET: &str = "Le budget du mois est épuisé : rien n'a été envoyé.";
+
+/// Erreur d'outil pour une requête à part qui n'a pas abouti.
+fn sending_error(error: AgentError) -> ToolError {
+    match error {
+        AgentError::BudgetExhausted => ToolError::Refused(NO_BUDGET),
         other => ToolError::Failed(other),
     }
 }

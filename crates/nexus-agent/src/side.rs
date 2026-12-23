@@ -1,0 +1,100 @@
+//! Requêtes à part (ADR-0019, ADR-0022) : elles ne contiennent jamais la conversation, et leur coût
+//! compte dans le budget du profil.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use anthropic::types::beta::messages::{BetaMessage, BetaStopReason, MessageCreateParams};
+use anthropic::types::messages::Model;
+use nexus_core::{Clock, MicroUsd};
+use nexus_storage::UsageRecord;
+use tokio::sync::mpsc::unbounded_channel;
+use tokio_util::sync::CancellationToken;
+
+use crate::budget::is_exhausted;
+use crate::client::{ModelClient, StreamOutcome};
+use crate::error::AgentError;
+use crate::store::SharedStore;
+use crate::usage::{estimated_records, usage_records};
+
+/// Au-delà, la requête est abandonnée : la réponse attend.
+const TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Envoi de requêtes à part au nom d'un profil : son budget est vérifié avant, leur coût enregistré
+/// après.
+pub(crate) struct SideRequests {
+    pub(crate) client: ModelClient,
+    pub(crate) store: SharedStore,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) monthly_budget: Option<MicroUsd>,
+    /// Arrêt d'urgence.
+    pub(crate) cancel: CancellationToken,
+}
+
+impl SideRequests {
+    /// Refuse une requête quand le budget du mois est épuisé.
+    pub(crate) async fn check_budget(&self) -> Result<(), AgentError> {
+        if is_exhausted(&self.store, self.clock.now(), self.monthly_budget).await? {
+            return Err(AgentError::BudgetExhausted);
+        }
+        Ok(())
+    }
+
+    /// Réponse complète de `model`, celui que `params` demande. L'arrêt d'urgence interrompt la
+    /// requête, mais ce futur se mène jusqu'au bout : il enregistre d'abord le coût.
+    pub(crate) async fn ask(
+        &self,
+        params: MessageCreateParams,
+        model: &Model,
+    ) -> Result<BetaMessage, AgentError> {
+        let cancel = self.cancel.child_token();
+        self.check_budget().await?;
+        // Le texte n'est pas une réponse à afficher : personne n'écoute.
+        let (silent, _ignored) = unbounded_channel();
+        let reply = self.client.stream(params, &cancel, &silent);
+        tokio::pin!(reply);
+        let (outcome, is_late) = tokio::select! {
+            outcome = &mut reply => (outcome?, false),
+            () = tokio::time::sleep(TIMEOUT) => {
+                cancel.cancel();
+                (reply.await?, true)
+            }
+        };
+        match outcome {
+            StreamOutcome::Completed(message) => {
+                match usage_records(&message.usage, model.as_str(), message.model.as_str()) {
+                    Ok(records) => self.save_usage(records).await?,
+                    Err(error) => tracing::warn!(%error, "coût d'une requête à part illisible"),
+                }
+                Ok(*message)
+            }
+            StreamOutcome::Interrupted { partial, error } => {
+                self.save_usage(estimated_records(&partial, model)?).await?;
+                Err(match error {
+                    Some(error) => error,
+                    None if is_late => AgentError::Timeout,
+                    None => AgentError::InvalidResponse,
+                })
+            }
+        }
+    }
+
+    async fn save_usage(&self, records: Vec<UsageRecord>) -> Result<(), AgentError> {
+        let now = self.clock.now();
+        self.store
+            .run(move |store| {
+                records
+                    .iter()
+                    .try_for_each(|record| store.record_usage(record, now))
+            })
+            .await
+    }
+}
+
+/// Vrai si le modèle a fini de répondre, ou atteint sa longueur maximale.
+pub(crate) fn is_answered(message: &BetaMessage) -> bool {
+    matches!(
+        message.stop_reason,
+        Some(BetaStopReason::EndTurn | BetaStopReason::MaxTokens)
+    )
+}

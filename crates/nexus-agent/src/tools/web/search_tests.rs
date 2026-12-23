@@ -169,7 +169,7 @@ async fn should_not_send_request_when_budget_is_exhausted() {
     // Arrange
     let mock = MockHttpClient::new();
     let (mut context, store, _conversation) = setup(&mock);
-    context.web.monthly_budget = Some(MicroUsd::from_micros(0));
+    context.side.monthly_budget = Some(MicroUsd::from_micros(0));
 
     // Act
     let found = search(&context, &store).await;
@@ -219,8 +219,8 @@ async fn should_record_cost_when_search_is_cancelled() {
     let mock = MockHttpClient::new();
     push_open_stream(&mock, "Début");
     let (mut context, store, _conversation) = setup(&mock);
-    context.web.client = mock_client_with_timer(&mock);
-    let cancel = context.web.cancel.clone();
+    context.side.client = mock_client_with_timer(&mock);
+    let cancel = context.side.cancel.clone();
 
     // Act
     let (found, ()) = tokio::join!(search(&context, &store), async {
@@ -239,7 +239,7 @@ async fn should_give_up_when_reply_never_ends() {
     let mock = MockHttpClient::new();
     push_open_stream(&mock, "Début");
     let (mut context, store, _conversation) = setup(&mock);
-    context.web.client = mock_client_with_timer(&mock);
+    context.side.client = mock_client_with_timer(&mock);
 
     // Act
     let found = search(&context, &store).await;

@@ -1,7 +1,7 @@
 //! Ce que la politique décide d'un outil pour un tour, et l'entrée d'audit qui en découle.
 
 use nexus_core::{Capability, Decision, RiskLevel, decide};
-use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
+use nexus_storage::{ActionOutcome, AuditEntry, OutsideContent, UserResponse};
 
 use crate::settings::TurnSettings;
 use crate::tools::Tool;
@@ -23,8 +23,8 @@ fn storable_call_id(call_id: &str) -> Option<String> {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Rules {
     pub(super) settings: TurnSettings,
-    /// Un fichier a été lu : rien ne part vers l'extérieur sans accord.
-    pub(super) confirms_sending: bool,
+    /// Contenus extérieurs lus : certains outils demandent alors un accord.
+    pub(super) read: OutsideContent,
 }
 
 /// Décision de la politique pour un outil, avec ce que le journal d'audit en retient.
@@ -34,7 +34,7 @@ pub(super) struct CallAudit {
     pub(super) capability: Capability,
     pub(super) risk: RiskLevel,
     pub(super) decision: Decision,
-    /// L'appel envoie un texte à l'extérieur dès sa lecture.
+    /// L'appel envoie quelque chose à l'extérieur dès sa lecture.
     pub(super) sends_out: bool,
 }
 
@@ -48,7 +48,7 @@ impl CallAudit {
             settings.autonomy,
             settings.capabilities,
         ) {
-            Decision::Allow if rules.confirms_sending && tool.sends_text_out() => Decision::Confirm,
+            Decision::Allow if tool.confirms_after(rules.read) => Decision::Confirm,
             decision => decision,
         };
         Self {
@@ -56,7 +56,7 @@ impl CallAudit {
             capability: tool.capability(),
             risk: tool.risk(),
             decision,
-            sends_out: tool.sends_text_out(),
+            sends_out: tool.sends_out(),
         }
     }
 

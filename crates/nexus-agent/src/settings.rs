@@ -2,6 +2,7 @@
 //! d'outil, pour qu'un changement de consentement ou de budget s'applique aussitôt.
 
 use nexus_core::{Autonomy, CapabilitySet, MicroUsd, Profile};
+use tokio::sync::watch;
 
 /// Réglages du profil que l'agent applique.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,6 +26,16 @@ impl TurnSettings {
             capabilities: CapabilitySet::empty(),
         }
     }
+}
+
+/// Réglages à cet instant : la session peut les changer pendant un tour. Une session fermée ne permet
+/// plus rien : le tour s'arrête à la vérification suivante.
+pub(crate) fn current(settings: &watch::Receiver<TurnSettings>) -> TurnSettings {
+    if settings.has_changed().is_err() {
+        tracing::warn!("session fermée : réglages du profil retirés");
+        return TurnSettings::closed();
+    }
+    *settings.borrow()
 }
 
 impl From<&Profile> for TurnSettings {

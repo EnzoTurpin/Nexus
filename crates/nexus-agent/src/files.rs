@@ -9,6 +9,7 @@ use nexus_storage::AllowedFolder;
 use tokio_util::sync::CancellationToken;
 
 use crate::applications::{AppLauncher, NoApplications};
+use crate::screen::{NoScreen, ScreenCapturer};
 
 /// Endroit d'un dossier autorisé. Un chemin est personnel : pas de `Debug`.
 #[derive(Clone, PartialEq, Eq)]
@@ -228,6 +229,7 @@ pub trait FileLibrary: Send + Sync {
 pub struct Computer {
     pub apps: Arc<dyn AppLauncher>,
     pub files: Arc<dyn FileLibrary>,
+    pub screen: Arc<dyn ScreenCapturer>,
 }
 
 impl Computer {
@@ -237,6 +239,7 @@ impl Computer {
         Self {
             apps: Arc::new(NoApplications),
             files: Arc::new(NoFiles),
+            screen: Arc::new(NoScreen),
         }
     }
 }

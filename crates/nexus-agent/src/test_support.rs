@@ -9,7 +9,7 @@ use anthropic::types::beta::messages::BetaMessage;
 use futures_util::StreamExt;
 use futures_util::stream;
 use jiff::Timestamp;
-use nexus_core::{Autonomy, CapabilitySet, FixedClock, MicroUsd};
+use nexus_core::{Autonomy, Capability, CapabilitySet, FixedClock, MicroUsd};
 use nexus_storage::{Configuration, ConversationId, ProfileStore};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
@@ -18,10 +18,10 @@ use crate::agent::Agent;
 use crate::client::ModelClient;
 use crate::confirmation::{ConfirmFuture, ConfirmationAnswer, ConfirmationRequest, Confirmer};
 use crate::settings::TurnSettings;
+use crate::side::SideRequests;
 use crate::store::SharedStore;
 use crate::tools::ToolContext;
 use crate::tools::registry::ToolRegistry;
-use crate::web::WebSearcher;
 
 pub(crate) fn now() -> Timestamp {
     "2026-12-17T13:05:00Z".parse().expect("instant valide")
@@ -106,10 +106,14 @@ pub(crate) fn tool_context_with(
     mock: &MockHttpClient,
 ) -> ToolContext {
     let store = SharedStore::new(Arc::clone(store));
+    let (sender, receiver) = tokio::sync::watch::channel(settings_with_screen());
+    // Sans émetteur, les réglages passeraient pour retirés : il vit aussi longtemps que les tests.
+    std::mem::forget(sender);
     ToolContext {
+        settings: receiver,
         store: store.clone(),
         now: now(),
-        web: WebSearcher {
+        side: SideRequests {
             client: mock_client(mock),
             store,
             clock: Arc::new(FixedClock::new(now())),
@@ -125,6 +129,15 @@ pub(crate) fn settings() -> TurnSettings {
         monthly_budget: None,
         autonomy: Autonomy::Cautious,
         capabilities: CapabilitySet::new_profile_default(),
+    }
+}
+
+/// Réglages par défaut avec la capacité de regarder l'écran.
+fn settings_with_screen() -> TurnSettings {
+    let capabilities = settings().capabilities.with(Capability::Screen);
+    TurnSettings {
+        capabilities,
+        ..settings()
     }
 }
 

@@ -2793,6 +2793,7 @@ dependencies = [
  "jiff",
  "nexus-core",
  "nexus-storage",
+ "png",
  "secrecy",
  "serde",
  "serde_json",

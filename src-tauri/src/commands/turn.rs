@@ -11,6 +11,18 @@ use tauri::{AppHandle, State};
 use super::voice::engine;
 use crate::window;
 
+/// Vrai pour ce qui ne doit pas se passer fenêtre fermée : une demande d'accord, qui expirerait sans que
+/// personne ne la voie, et un regard sur l'écran, que la phrase d'un tiers a pu demander.
+fn must_be_seen(event: &TurnEventDto) -> bool {
+    matches!(
+        event,
+        TurnEventDto::ConfirmationRequested { .. }
+            | TurnEventDto::ToolCall {
+                tool: "look_at_screen"
+            }
+    )
+}
+
 /// Envoie `text` ; les événements du tour arrivent par `on_event`, propre à cet appel. `dictated` : le
 /// message a été dicté, et NEXUS lit sa réponse si le profil le veut.
 #[tauri::command]
@@ -23,8 +35,7 @@ pub async fn send_message(
 ) -> Result<TurnOutcomeDto, IpcError> {
     let revealed = app.clone();
     let sink: EventSink = Arc::new(move |event| {
-        // Dictée fenêtre fermée, la demande d'accord expirerait sans que personne ne la voie.
-        if dictated && matches!(event, TurnEventDto::ConfirmationRequested { .. }) {
+        if dictated && must_be_seen(&event) {
             window::show_main_quietly(&revealed);
         }
         if let Err(error) = on_event.send(event) {

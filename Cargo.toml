@@ -33,6 +33,8 @@ nexus-session = { path = "crates/nexus-session" }
 nexus-storage = { path = "crates/nexus-storage" }
 nexus-voice = { path = "crates/nexus-voice" }
 nexus-windows = { path = "crates/nexus-windows" }
+# Image de l'écran, encodée sans perte (ADR-0022) ; déjà présente par tauri.
+png = "=0.18.1"
 # Contenu XML des documents Word.
 quick-xml = "=0.42.0"
 # Téléchargement des modèles de voix (ADR-0020) ; même version que celle du SDK anthropic.

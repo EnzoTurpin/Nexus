@@ -2,13 +2,14 @@
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::{OutsideSource, ProfileStore, StorageError};
+use nexus_storage::{OutsideContent, OutsideSource, ProfileStore, StorageError};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::sending_error;
+use super::is_private;
 use crate::confirmation::ConfirmationText;
 use crate::error::AgentError;
+use crate::tools::sending_error;
 use crate::tools::text::checked_text;
 use crate::tools::{BoxFuture, PreparedCall, Tool, ToolContext, ToolError, parse, storage_error};
 use crate::web::PageFailure;
@@ -95,8 +96,12 @@ impl Tool for ReadWebPage {
         Some(OutsideSource::Web)
     }
 
-    fn sends_text_out(&self) -> bool {
+    fn sends_out(&self) -> bool {
         true
+    }
+
+    fn confirms_after(&self, read: OutsideContent) -> bool {
+        is_private(read)
     }
 
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
@@ -165,13 +170,13 @@ impl PreparedCall for Reading {
     fn check<'a>(&'a self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
             self.check_origin(context).await?;
-            context.web.check_budget().await.map_err(sending_error)
+            context.side.check_budget().await.map_err(sending_error)
         })
     }
 
     fn gather<'a>(&'a mut self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
-            let read = context.web.read_page(&self.url, &self.question).await;
+            let read = context.side.read_page(&self.url, &self.question).await;
             self.summary = Some(read.map_err(|failure| match failure {
                 PageFailure::Unreadable(reason) => ToolError::Refused(reason),
                 PageFailure::Request(error) => sending_error(error),
