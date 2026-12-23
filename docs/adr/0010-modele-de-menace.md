@@ -73,6 +73,17 @@ Appel « Nexus » (étape 10c, [ADR-0020](0020-voix.md), D13), par exception à 
 - **Interface plantée** : le micro peut rester ouvert sans pouvoir envoyer de demande ; l'icône le montre
   et permet de le fermer.
 
+Regarder l'écran (phase 4, [ADR-0022](0022-regarder-l-ecran.md)) :
+
+- **Texte piégé affiché à l'écran** : la description est une donnée. Après un regard, agir ou chercher sur
+  le web demande un accord.
+- **Capture demandée par un fichier ou une page** : après leur lecture, chaque capture demande un accord.
+- **Secret resté à l'écran** : l'image entière part chez Anthropic. NEXUS ne la garde pas. Le
+  modèle a pour consigne de ne pas recopier les mots de passe, sans garantie, et rien ne reconnaît d'avance
+  une fenêtre sensible.
+- **Appel par un tiers ou la télévision** : il peut provoquer une capture et entendre ce qu'elle montre,
+  si le profil est ouvert et la capacité cochée. La fenêtre de NEXUS s'ouvre alors pour le montrer.
+
 ## Conséquences
 
 - Chaque nouvelle fonctionnalité se situe dans ce tableau ; une menace nouvelle met cet ADR à jour.

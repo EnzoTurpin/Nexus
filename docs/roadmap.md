@@ -8,8 +8,8 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 | 0 | Fondations | terminée |
 | 1 | Cerveau, chat, profils, mémoire | terminée (v0.1.0) |
 | 2 | Notes, tâches et rappels ; applications ; fichiers ; recherche web | terminée |
-| 3 | Voix locale | en cours |
-| 4 | Vision de l'écran et contrôle du PC | à venir |
+| 3 | Voix locale | terminée |
+| 4 | Vision de l'écran et contrôle du PC | en cours |
 | 5 | Tâches complexes, routines, installateur | à venir |
 
 ## Phase 0 : fondations
@@ -310,7 +310,7 @@ Points reportés par l'étape 3c :
 |---|---|---|
 | 2 | Notes, tâches et rappels (ordonnanceur persistant, rattrapage au démarrage, lancement avec Windows) ; fichiers (dossiers autorisés, chemins canonicalisés, jonctions refusées, corbeille) ; index des applications ; recherche web | notifications Windows invisibles tant que l'application n'est pas installée ; contournement de chemins ; coût des recherches ; le dossier de données de NEXUS est interdit à l'outil fichiers, et écrire en mémoire après avoir lu un contenu extérieur demande confirmation |
 | 3 | Voix locale ([ADR-0020](adr/0020-voix.md)) : 10a parler en maintenant un bouton ou Ctrl+Alt+N ; 10b lecture de la réponse ; 10c appel « Nexus », micro ouvert | écho de la synthèse dans le micro ; fausses détections du mot d'éveil ; mémoire du modèle |
-| 4 | Contrôle du PC : captures redimensionnées, clavier et souris via `SendInput`, UI Automation, surcouche exclue des captures | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
+| 4 | Regarder l'écran à la demande ([ADR-0022](adr/0022-regarder-l-ecran.md)) ; puis, après essai et accord : clavier et souris via `SendInput`, UI Automation | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
 | 5 | Plans multi-étapes, routines, consolidation des préférences, identification vocale, installateur signé, sauvegarde | la voix n'authentifie pas ; signature de code (SmartScreen) |
 
 ## Questions ouvertes
@@ -321,7 +321,7 @@ Tranchées le 2026-12-17 :
   bases ([ADR-0007](adr/0007-profils.md), [ADR-0010](adr/0010-modele-de-menace.md)).
 - **Mode autonome** : les actions sensibles et critiques sont toujours confirmées ; deux niveaux
   d'autonomie, prudent et libre ([ADR-0009](adr/0009-politique-de-securite.md)).
-- **Dépôt** : GitHub privé, `EnzoTurpin/Nexus` ; tickets préfixés `NEX-`.
+- **Dépôt** : GitHub, `EnzoTurpin/Nexus`, public depuis le 2026-12-23 ; tickets préfixés `NEX-`.
 - **Contrôle du PC** : accepté pour les deux profils, même s'il voit les fenêtres de l'autre
   ([ADR-0007](adr/0007-profils.md)).
 - **Budget** : budget mensuel par profil, réglé dans ses paramètres
@@ -337,7 +337,6 @@ Tranchées le 2026-12-17 :
   requête séparée qui ne touche pas à l'historique de la conversation. ADR à rédiger avec sa mise
   en œuvre, au plus tard en phase 5 ; il complétera l'[ADR-0005](adr/0005-modele-et-effort.md).
 - **Écoute vocale** : micro toujours ouvert, en attente du mot d'éveil. La détection se fait en
-  local ; aucun son ne quitte le PC avant le mot d'éveil. ADR à rédiger en phase 3 (fausses
-  détections, consommation, voix de la télévision ou de l'autre profil).
+  local ; aucun son ne quitte le PC ([ADR-0020](adr/0020-voix.md)).
 
 Plus aucune question ouverte ne bloque la phase 1.
