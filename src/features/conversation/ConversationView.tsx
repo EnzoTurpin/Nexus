@@ -49,7 +49,7 @@ export function ConversationView() {
 
   return (
     <div className="conversation-layout">
-      <ConversationCore state={coreStateOf(state)} />
+      <ConversationCore state={coreStateOf(state)} shown={shown} />
       <div ref={area} className="conversation-area" tabIndex={-1}>
         <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
         <HistoryContent state={state} onRetry={retry} />

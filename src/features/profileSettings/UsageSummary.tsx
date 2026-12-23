@@ -1,9 +1,10 @@
 import { errorMessage } from "../../i18n/errorMessage";
+import { formatDollars } from "../../i18n/formatDollars";
 import { t } from "../../i18n/translate";
 import type { AsyncValue } from "../../types/AsyncValue.types";
 import type { MonthlyUsage } from "../../types/Ipc.types";
 import { SETTINGS_SECTIONS } from "./settingsSections";
-import { formatDollars, monthLabel } from "./budgetFormat";
+import { monthLabel } from "./budgetFormat";
 
 function spendingText(usage: MonthlyUsage): string {
   const month = monthLabel(usage.year, usage.month);
