@@ -115,4 +115,9 @@
 
     color: CanvasText;
   }
+
+  .core__disc {
+    fill: Canvas;
+    fill-opacity: 1;
+  }
 }

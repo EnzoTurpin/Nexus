@@ -109,4 +109,8 @@
   .profile-face {
     stroke: CanvasText;
   }
+
+  .profile-face__initials {
+    fill: CanvasText;
+  }
 }

@@ -1,12 +1,15 @@
 import { type RefObject, useEffect, useRef } from "react";
 
-/** Rend le focus à l'élément qui l'avait, ou à l'écran courant s'il a disparu entre-temps. */
+/**
+ * Rend le focus à l'élément qui l'avait, ou à l'écran courant si cet élément a disparu ou a été
+ * désactivé entre-temps : `focus()` n'a alors aucun effet.
+ */
 function restoreFocus(previous: Element | null): void {
-  if (previous instanceof HTMLElement && previous.isConnected && previous !== document.body) {
+  if (previous instanceof HTMLElement && previous !== document.body) {
     previous.focus();
-  } else {
-    document.querySelector<HTMLElement>("[data-focus-return]")?.focus();
+    if (document.activeElement === previous) return;
   }
+  document.querySelector<HTMLElement>("[data-focus-return]")?.focus();
 }
 
 /**

@@ -75,7 +75,11 @@
   font-size: 1.9rem;
   font-weight: 300;
   line-height: 1.1;
-  white-space: nowrap;
+}
+
+/* « 24 déc., 18:00 » tient sur la largeur du repère, ou passe à la ligne. */
+.day__item--reminder .day__value {
+  font-size: clamp(1.2rem, 6cqw, 1.9rem);
 }
 
 .day__detail {
@@ -109,7 +113,7 @@
     content: none;
   }
 
-  .day__value {
+  .day__item--reminder .day__value {
     font-size: 1.2rem;
   }
 
