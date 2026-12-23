@@ -9,6 +9,7 @@ mod blocked_apps;
 mod configuration;
 mod context;
 mod conversation;
+mod day;
 mod history;
 mod memory;
 mod memory_guarded;
