@@ -7,6 +7,10 @@ const NAMES: [&str; 10] = [
     "ohnexus",
 ];
 
+/// « Nexus » dit seul, sans phrase française autour, s'écrit souvent en anglais : « Next us », « Next
+/// use », « Next is ». La suite varie trop pour une liste ; c'est la brièveté qui fait l'appel.
+const ENGLISH_NAME: &str = "next";
+
 /// Mots qui peuvent précéder le nom sans que la phrase parle d'autre chose.
 const GREETINGS: [&str; 13] = [
     "dis", "dit", "di", "du", "hé", "he", "hey", "et", "eh", "ok", "oh", "salut", "bonjour",
@@ -34,6 +38,9 @@ impl std::fmt::Debug for Call {
 /// Appel contenu dans `text` ; rien si la phrase ne commence pas par le nom de NEXUS. Après un appel
 /// (`attentive`), toute phrase est une demande.
 pub(crate) fn call_in(text: &str, attentive: bool) -> Option<Call> {
+    if is_english_name(text) {
+        return Some(Call::Name);
+    }
     let request = after_name(text);
     let request = if attentive {
         request.unwrap_or(text)
@@ -60,6 +67,15 @@ fn after_name(text: &str) -> Option<&str> {
     }
     let (second, rest) = first_word(rest)?;
     NAMES.contains(&second.as_str()).then_some(rest)
+}
+
+/// Vrai si toute la phrase est « Next », suivi d'un mot au plus.
+fn is_english_name(text: &str) -> bool {
+    let mut words = text
+        .split(|letter: char| !letter.is_alphanumeric())
+        .filter(|word| !word.is_empty());
+    let first = words.next().map(str::to_lowercase);
+    first.as_deref() == Some(ENGLISH_NAME) && words.count() <= 1
 }
 
 /// Premier mot de `text`, en minuscules, et ce qui le suit.
@@ -109,6 +125,30 @@ mod tests {
 
         // Assert
         assert!(calls.iter().all(|call| *call == Some(Call::Name)));
+    }
+
+    #[test]
+    fn should_wait_for_request_when_name_alone_is_written_in_english() {
+        // Arrange
+        let heard = ["Next us.", "Next use.", "Next is", "Next süß!", "Next."];
+
+        // Act
+        let calls = heard.map(|text| [false, true].map(|attentive| call_in(text, attentive)));
+
+        // Assert
+        assert!(calls.iter().flatten().all(|call| *call == Some(Call::Name)));
+    }
+
+    #[test]
+    fn should_ignore_sentence_when_it_only_starts_like_the_english_name() {
+        // Arrange
+        let heard = ["Next week we go to Paris.", "Nextcloud est en panne."];
+
+        // Act
+        let calls = heard.map(|text| call_in(text, false));
+
+        // Assert
+        assert!(calls.iter().all(Option::is_none));
     }
 
     #[test]
