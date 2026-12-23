@@ -20,6 +20,15 @@ ignore = []
 allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "Unicode-3.0", "Zlib"]
 confidence-threshold = 0.93
 
+# Exceptions limitées à des crates qui ne servent qu'à la compilation : `sherpa-onnx-sys` s'en sert
+# pour télécharger et extraire sa bibliothèque (ADR-0020). Leurs licences sont permissives.
+exceptions = [
+  { crate = "libbz2-rs-sys", allow = ["bzip2-1.0.6"] },
+  { crate = "ppmd-rust", allow = ["CC0-1.0", "MIT-0"] },
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+  { crate = "zstd-sys", allow = ["BSD-2-Clause"] },
+]
+
 [licenses.private]
 # Les crates du workspace ne sont pas publiées (publish = false).
 ignore = true
