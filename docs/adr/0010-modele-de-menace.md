@@ -50,9 +50,9 @@ Mémoire à long terme et outils (étape 3b) :
 - Le journal d'audit consigne chaque appel d'un outil connu, avec le nom tiré du registre, jamais
   un texte fourni par le modèle. Un appel d'outil inconnu n'est pas consigné.
 
-## Amendement proposé le 2026-12-23
+## Amendement du 2026-12-23
 
-Voix (étape 10a, [ADR-0020](0020-voix.md)), en attente de validation :
+Voix (étape 10a, [ADR-0020](0020-voix.md)) :
 
 - **Micro ouvert à l'insu de l'utilisateur** : il ne s'ouvre que si le profil a activé la voix et si la
   fenêtre peut le montrer ; verrouillage et arrêt d'urgence le ferment.
