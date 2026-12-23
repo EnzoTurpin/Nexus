@@ -462,6 +462,23 @@ describe("ConfirmationDialog and emergency stop", () => {
     expect(document.activeElement).not.toBe(document.body);
   });
 
+  it("should keep the focus in the window when the stop disables the sending button", async () => {
+    // Arrange
+    const { turn, user } = await runningTurn();
+    screen.getByRole("button", { name: "Arrêter" }).focus();
+    await act(() => emit(IPC_EVENTS.emergencyStop));
+    await act(async () => {
+      turn.finish("cancelled");
+      await Promise.resolve();
+    });
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Fermer" }));
+
+    // Assert
+    expect(document.activeElement?.className).toBe("shell__content");
+  });
+
   it("should show the time left on the core when the request opens", async () => {
     // Arrange
     const { turn } = await runningTurn();

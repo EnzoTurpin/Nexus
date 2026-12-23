@@ -64,7 +64,12 @@ export function SettingsNav({ usage, formShown }: SettingsNavProps) {
       )}
       <ul className="settings-nav__list">
         {LINKS.map(({ target, label, inForm = false }) => (
-          <li key={target} className="settings-nav__item">
+          // Une place vide garde l'alignement des autres liens le long du noyau.
+          <li
+            key={target}
+            className="settings-nav__item"
+            aria-hidden={inForm && !formShown ? true : undefined}
+          >
             {inForm && !formShown ? null : (
               <a
                 className="settings-nav__link"

@@ -55,6 +55,14 @@ describe("SettingsNav", () => {
     expect(linkNames()).toEqual(["Consommation", "Dossiers", "Applications", "Code PIN"]);
   });
 
+  it("should not announce the empty places when the settings are not loaded", () => {
+    // Act
+    render(<SettingsNav usage={null} formShown={false} />);
+
+    // Assert
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  });
+
   it("should show the spent share when the profile has a budget", () => {
     // Act
     render(<SettingsNav usage={USAGE} formShown />);
