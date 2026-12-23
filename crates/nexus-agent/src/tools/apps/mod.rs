@@ -28,9 +28,8 @@ fn launch_error(error: LaunchError) -> ToolError {
     match error {
         LaunchError::NotFound => ToolError::NotFound,
         LaunchError::Declined => ToolError::Declined,
-        LaunchError::Cancelled | LaunchError::Unavailable => {
-            ToolError::Failed(AgentError::Applications)
-        }
+        LaunchError::Cancelled => ToolError::Cancelled,
+        LaunchError::Unavailable => ToolError::Failed(AgentError::Applications),
     }
 }
 
