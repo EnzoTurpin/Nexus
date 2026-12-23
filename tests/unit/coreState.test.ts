@@ -5,7 +5,7 @@ import {
   type ConversationState,
   INITIAL_CONVERSATION,
 } from "../../src/features/conversation/conversationReducer";
-import { coreStateOf } from "../../src/features/conversation/coreState";
+import { coreStateOf, voiceActivityOf } from "../../src/features/conversation/coreState";
 import type { TurnEvent } from "../../src/types/Ipc.types";
 
 const AT = "2026-12-23T12:00:00Z";
@@ -54,9 +54,41 @@ describe("coreStateOf", () => {
     ],
   ])("should be %s when %s", (expected, _, state) => {
     // Act
-    const core = coreStateOf(state);
+    const core = coreStateOf(state, null);
 
     // Assert
     expect(core).toBe(expected);
   });
+
+  it.each([
+    ["listening", "the microphone is open while a reply arrives", after(TEXT), "listening"],
+    ["speaking", "the reply is read while it arrives", after(TEXT), "speaking"],
+    ["speaking", "the reply is read after the turn", INITIAL_CONVERSATION, "speaking"],
+    ["confirming", "an agreement is awaited while NEXUS speaks", after(REQUEST), "speaking"],
+  ] as const)("should be %s when %s", (expected, _, state, voice) => {
+    // Act
+    const core = coreStateOf(state, voice);
+
+    // Assert
+    expect(core).toBe(expected);
+  });
+});
+
+describe("voiceActivityOf", () => {
+  it.each([
+    [null, "idle", false],
+    ["speaking", "idle", true],
+    ["listening", "opening", false],
+    ["listening", "listening", true],
+    ["thinking", "writing", false],
+  ] as const)(
+    "should be %s when the phase is %s and speaking is %s",
+    (expected, phase, speaking) => {
+      // Act
+      const activity = voiceActivityOf({ phase, speaking });
+
+      // Assert
+      expect(activity).toBe(expected);
+    },
+  );
 });

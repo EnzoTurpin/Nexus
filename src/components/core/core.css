@@ -1,4 +1,4 @@
-/* Noyau de NEXUS (ADR-0020) : la couleur vient de l'état, le dessin de NexusCore.tsx. */
+/* Noyau de NEXUS (ADR-0021) : la couleur vient de l'état, le dessin de NexusCore.tsx. */
 .core {
   --core-hot: #eafbff;
 
@@ -85,8 +85,20 @@
 }
 
 .core--thinking .core__spin,
-.core--replying .core__spin {
+.core--replying .core__spin,
+.core--speaking .core__spin {
   animation-play-state: running;
+}
+
+/* Voix : l'onde bat, plus vite quand NEXUS parle que quand il écoute. */
+.core--listening .core__wave,
+.core--speaking .core__wave {
+  transform-origin: 0 0;
+  animation: core-beat 1.4s ease-in-out infinite alternate;
+}
+
+.core--speaking .core__wave {
+  animation-duration: 0.5s;
 }
 
 @keyframes core-turn {
@@ -95,8 +107,19 @@
   }
 }
 
+@keyframes core-beat {
+  from {
+    transform: scale(0.94);
+  }
+
+  to {
+    transform: scale(1.06);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .core__spin {
+  .core__spin,
+  .core .core__wave {
     animation: none;
   }
 }

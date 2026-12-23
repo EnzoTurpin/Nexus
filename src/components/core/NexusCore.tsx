@@ -3,8 +3,12 @@ import { useId } from "react";
 import { dashes, gaugeDashes, litCells, wavePath } from "./coreGeometry";
 import "./core.css";
 
-/** Ce que fait NEXUS, montré par le noyau (ADR-0020). */
-export type CoreState = "idle" | "thinking" | "replying" | "confirming" | "stopped";
+/** Ce que fait NEXUS, montré par le noyau (ADR-0021). */
+export type CoreState =
+  "idle" | "listening" | "thinking" | "replying" | "speaking" | "confirming" | "stopped";
+
+/** États où l'onde entoure le cœur : des mots passent, dans un sens ou dans l'autre. */
+const WAVING: readonly CoreState[] = ["listening", "replying", "speaking"];
 
 interface NexusCoreProps {
   readonly state: CoreState;
@@ -95,10 +99,10 @@ function Gauge({ fraction }: { readonly fraction: number | undefined }) {
   );
 }
 
-function Heart({ replying }: { readonly replying: boolean }) {
+function Heart({ waving }: { readonly waving: boolean }) {
   return (
     <>
-      {replying ? (
+      {waving ? (
         <path className="core__wave" d={wavePath(136, 150, 58)} strokeWidth={3} />
       ) : (
         <circle
@@ -148,7 +152,7 @@ export function NexusCore({ state, gauge, label, caption, className = "" }: Nexu
           <RingShape key={index} ring={ring} />
         ))}
         <Gauge fraction={gauge} />
-        <Heart replying={state === "replying"} />
+        <Heart waving={WAVING.includes(state)} />
       </g>
       {label === undefined ? null : (
         <text className="core__label" y={caption === undefined ? 10 : 0}>

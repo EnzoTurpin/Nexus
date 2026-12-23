@@ -174,7 +174,7 @@
 
 .settings-nav__list {
   position: absolute;
-  top: 99px;
+  top: 76px;
   left: 0;
   margin: 0;
   padding: 0;
@@ -186,31 +186,35 @@
 }
 
 .settings-nav__item:nth-child(1) {
-  margin-left: 188px;
+  margin-left: 171px;
 }
 
 .settings-nav__item:nth-child(2) {
-  margin-left: 211px;
+  margin-left: 201px;
 }
 
 .settings-nav__item:nth-child(3) {
-  margin-left: 224px;
+  margin-left: 218px;
 }
 
 .settings-nav__item:nth-child(4) {
-  margin-left: 228px;
+  margin-left: 227px;
 }
 
 .settings-nav__item:nth-child(5) {
-  margin-left: 224px;
+  margin-left: 227px;
 }
 
 .settings-nav__item:nth-child(6) {
-  margin-left: 211px;
+  margin-left: 218px;
 }
 
 .settings-nav__item:nth-child(7) {
-  margin-left: 188px;
+  margin-left: 201px;
+}
+
+.settings-nav__item:nth-child(8) {
+  margin-left: 171px;
 }
 
 .settings-nav__link {

@@ -14,14 +14,30 @@ describe("NexusCore", () => {
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it.each(["idle", "thinking", "replying", "confirming", "stopped"] as const)(
-    "should carry its state as a class when it is %s",
+  it.each([
+    "idle",
+    "listening",
+    "thinking",
+    "replying",
+    "speaking",
+    "confirming",
+    "stopped",
+  ] as const)("should carry its state as a class when it is %s", (state) => {
+    // Act
+    const { container } = render(<NexusCore state={state} />);
+
+    // Assert
+    expect(container.querySelector(`svg.core--${state}`)).not.toBeNull();
+  });
+
+  it.each(["listening", "replying", "speaking"] as const)(
+    "should draw the wave when words go through and it is %s",
     (state) => {
       // Act
       const { container } = render(<NexusCore state={state} />);
 
       // Assert
-      expect(container.querySelector(`svg.core--${state}`)).not.toBeNull();
+      expect(container.querySelector(".core__wave")).not.toBeNull();
     },
   );
 
