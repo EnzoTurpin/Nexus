@@ -11,11 +11,13 @@ import type {
   ApiKeyStatus,
   Application,
   AutostartStatus,
+  DaySummary,
   EmergencyShortcutStatus,
   HistoryEntry,
   MissedReminder,
   MissedReminders,
   MonthlyUsage,
+  NextReminder,
   PinReset,
   ProfileSettings,
   ProfileSummary,
@@ -62,6 +64,18 @@ function isMissedReminder(value: unknown): value is MissedReminder {
 
 export function isMissedReminders(value: unknown): value is MissedReminders {
   return hasFields(value, { total: isCount, reminders: isArrayOf(isMissedReminder) });
+}
+
+function isNextReminder(value: unknown): value is NextReminder {
+  return hasFields(value, { text: isString, dueAt: isString });
+}
+
+export function isDaySummary(value: unknown): value is DaySummary {
+  return hasFields(value, {
+    nextReminder: isNullable(isNextReminder),
+    openTasks: isCount,
+    nextTaskDue: isNullable(isString),
+  });
 }
 
 export function isPinReset(value: unknown): value is PinReset {

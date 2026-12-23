@@ -67,6 +67,21 @@ export interface MissedReminders {
   readonly reminders: readonly MissedReminder[];
 }
 
+/** Prochain rappel en attente. */
+export interface NextReminder {
+  readonly text: string;
+  /** Instant prévu, RFC 3339, en UTC. */
+  readonly dueAt: string;
+}
+
+/** Repères du jour du profil ouvert. */
+export interface DaySummary {
+  readonly nextReminder: NextReminder | null;
+  readonly openTasks: number;
+  /** Échéance la plus proche parmi les tâches à faire (AAAA-MM-JJ). */
+  readonly nextTaskDue: string | null;
+}
+
 export interface PinReset {
   readonly resetBy: string;
   /** Instant RFC 3339, en UTC. */

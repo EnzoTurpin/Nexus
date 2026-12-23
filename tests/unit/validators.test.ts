@@ -4,6 +4,7 @@ import { isArrayOf, isCount, isOptional, isRecord, isString } from "../../src/se
 import { isTurnEvent } from "../../src/services/ipc/turnEvent";
 import {
   isActiveProfile,
+  isDaySummary,
   isMonthlyUsage,
   isProfileSettings,
   isProfileSummary,
@@ -131,5 +132,20 @@ describe("isTurnEvent", () => {
 
     // Assert
     expect(accepted).toBe(false);
+  });
+});
+
+describe("isDaySummary", () => {
+  it.each([
+    ["a full summary", { text: "gâteau", dueAt: "2026-12-23T18:00:00Z" }, "2026-12-24", true],
+    ["an empty summary", null, null, true],
+    ["a reminder without instant", { text: "gâteau" }, null, false],
+    ["a numeric due date", null, 20261224, false],
+  ])("should judge %s when validated", (_case, nextReminder, nextTaskDue, expected) => {
+    // Act
+    const accepted = isDaySummary({ nextReminder, openTasks: 2, nextTaskDue });
+
+    // Assert
+    expect(accepted).toBe(expected);
   });
 });

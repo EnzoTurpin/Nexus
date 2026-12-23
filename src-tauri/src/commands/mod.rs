@@ -6,6 +6,7 @@
 pub mod api_key;
 pub mod apps;
 pub mod autostart;
+pub mod day;
 pub mod folders;
 pub mod links;
 pub mod profile;
@@ -42,6 +43,7 @@ pub const NAMES: &[&str] = &[
     "conversation_history",
     "missed_reminders",
     "acknowledge_missed_reminders",
+    "day_summary",
     "monthly_usage",
     "api_key_status",
     "set_api_key",

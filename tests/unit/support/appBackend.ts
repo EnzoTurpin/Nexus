@@ -17,6 +17,7 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
     [IPC_COMMANDS.missedReminders]: answer({ total: 0, reminders: [] }),
     [IPC_COMMANDS.voiceStatus]: answer(VOICE_OFF),
     [IPC_COMMANDS.watchVoice]: answer(null),
+    [IPC_COMMANDS.daySummary]: answer({ nextReminder: null, openTasks: 0, nextTaskDue: null }),
     [IPC_COMMANDS.emergencyShortcutStatus]: answer({
       registered: true,
       shortcut: "control+alt+Escape",
