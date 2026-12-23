@@ -11,6 +11,7 @@ mod apps;
 mod autostart;
 mod broker;
 mod core;
+mod day;
 mod error;
 mod files;
 mod folder_filter;
@@ -36,6 +37,8 @@ mod api_key_tests;
 mod apps_tests;
 #[cfg(test)]
 mod autostart_tests;
+#[cfg(test)]
+mod day_tests;
 #[cfg(test)]
 mod folders_tests;
 #[cfg(test)]
