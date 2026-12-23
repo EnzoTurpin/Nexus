@@ -1,4 +1,4 @@
-// Géométrie du noyau (ADR-0020), dans un repère centré en 0, de -300 à 300.
+// Géométrie du noyau (ADR-0021), dans un repère centré en 0, de -300 à 300.
 
 const FULL_TURN = 360;
 /** Cran de la jauge, puis l'espace qui le suit, en degrés. */

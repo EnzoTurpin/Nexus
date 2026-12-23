@@ -1,4 +1,4 @@
-/** Repères du jour, autour du noyau (ADR-0020, D8). */
+/** Repères du jour, autour du noyau (ADR-0021, D8). */
 export const day = {
   "day.list.label": "Repères du jour",
   "day.tasks.one": "1 tâche",

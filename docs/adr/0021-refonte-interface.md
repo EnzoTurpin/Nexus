@@ -1,4 +1,4 @@
-# ADR-0020 : Refonte de l'interface autour d'un noyau
+# ADR-0021 : Refonte de l'interface autour d'un noyau
 
 **Date** : 2026-12-23  
 **Statut** : Proposé
@@ -13,7 +13,7 @@ le 2026-12-23, avec un plan en huit livraisons (L0 à L7).
 ## Décision
 
 - **D1. Un noyau comme élément central.** Un dessin SVG à anneaux suit l'état de NEXUS : veille,
-  réflexion, réponse, accord demandé, arrêt. Il est décoratif pour les lecteurs d'écran
+  écoute, réflexion, réponse, lecture à voix haute, accord demandé, arrêt. Il est décoratif pour les lecteurs d'écran
   (`aria-hidden`) : chaque état reste dit en toutes lettres ailleurs.
 - **D2. Trois couleurs de lumière sur fond presque noir.** Cyan en temps normal, ambre quand NEXUS attend
   un accord ou signale un problème, rouge pour une action critique ou un arrêt d'urgence. La couleur
@@ -21,7 +21,8 @@ le 2026-12-23, avec un plan en huit livraisons (L0 à L7).
 - **D3. Police.** Saira Semi Condensed (graisses 300, 400, 500 et 600, sous-ensemble latin, licence OFL)
   remplace Space Grotesk et Inter. Elle reste embarquée, sans appel réseau. Cette décision amende la D3 de
   l'ADR-0015.
-- **D4. Mouvement.** Les anneaux tournent seulement pendant que NEXUS travaille. `prefers-reduced-motion`
+- **D4. Mouvement.** Les anneaux tournent seulement pendant que NEXUS travaille ou parle, et l'onde bat quand il écoute ou
+  parle. `prefers-reduced-motion`
   les fige, et le contraste élevé de Windows (`forced-colors`) garde des contours visibles.
 - **D5. Arrêt d'urgence.** Il s'affiche dans une boîte modale à fermer, à la place du bandeau. Elle dit
   seulement ce que l'interface sait : l'arrêt a eu lieu.
@@ -30,7 +31,8 @@ le 2026-12-23, avec un plan en huit livraisons (L0 à L7).
 - **D7. Code PIN.** Un anneau montre le nombre de chiffres saisis, jamais leur valeur.
 - **D8. Repères du jour.** Autour du noyau : le prochain rappel, les tâches ouvertes et la dépense du mois.
   Une commande IPC `day_summary` lit les deux premiers pour le profil ouvert, et pour lui seul.
-- **D9. Rien des phases futures.** Ni micro, ni état « écoute » avant la phase 3 (ADR-0015, D2).
+- **D9. Voix.** Le noyau montre « t'écoute » et « te parle » ([ADR-0020](0020-voix.md)). Le témoin écrit du micro
+  reste sous la conversation : le noyau ne le remplace pas.
 
 ## Conséquences
 

@@ -1,4 +1,4 @@
-//! Repères du jour montrés autour du noyau de l'interface (ADR-0020, D8).
+//! Repères du jour montrés autour du noyau de l'interface (ADR-0021, D8).
 
 use jiff::Timestamp;
 use rusqlite::OptionalExtension as _;

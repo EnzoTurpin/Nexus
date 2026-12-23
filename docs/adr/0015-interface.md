@@ -2,7 +2,7 @@
 
 **Date** : 2026-12-21  
 **Statut** : Accepté  
-**Amendement proposé** : [ADR-0020](0020-refonte-interface.md) (police, D3)
+**Amendement proposé** : [ADR-0021](0021-refonte-interface.md) (police, D3)
 
 ## Contexte
 
