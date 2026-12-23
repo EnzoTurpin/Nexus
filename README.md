@@ -7,10 +7,10 @@ toute action sensible. Deux profils indépendants, Melvyn et Maman, partagent la
 Windows. Le raisonnement passe par l'API Claude ; la voix est traitée en local. L'application est
 écrite en Rust avec Tauri 2, l'interface en React et TypeScript.
 
-Le projet est en phase 1 (le cerveau). Le cœur est prêt : profils protégés par PIN, agent Claude
-avec mémoire, budget mensuel et confirmations, clé d'API dans le Gestionnaire d'identifiants
-Windows, arrêt d'urgence. Les écrans qui s'en servent (choix du profil, chat, réglages) arrivent à
-l'étape 5, voir la [feuille de route](docs/roadmap.md).
+NEXUS sait aujourd'hui tenir une conversation, se souvenir, gérer notes, tâches et rappels, ouvrir des
+applications, lire et ranger les fichiers des dossiers autorisés, chercher sur le web, écouter et
+répondre à voix haute, et regarder l'écran quand on le lui demande. Il ne se sert pas encore du clavier
+ni de la souris : voir la [feuille de route](docs/roadmap.md).
 
 ## Prérequis
 

@@ -51,11 +51,11 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Chercher sur le web : NEXUS cherche, résume les résultats et cite ses sources, dont les adresses
   s'ouvrent d'un clic dans le navigateur. La recherche ne contient que les mots cherchés, jamais la
   conversation. Elle coûte environ un centime, compté dans le budget du profil, 5 fois au plus par
-  message. Si un fichier a été lu dans la conversation, chaque recherche montre ses mots et demande un
+  message. Si un fichier ou l'écran a été lu dans la conversation, chaque recherche montre ses mots et demande un
   accord. Après une recherche, toute action qui change quelque chose demande un accord jusqu'à une nouvelle conversation. La
   capacité est décochée au départ. La base du profil passe en version 10.
 - Lire une page web : NEXUS ouvre une adresse que tu as écrite, ou qu'une recherche a trouvée, page ou PDF,
-  et répond d'après son contenu. Après la lecture d'un fichier, il montre l'adresse et demande un accord.
+  et répond d'après son contenu. Après la lecture d'un fichier ou de l'écran, il montre l'adresse et demande un accord.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 - Parler à NEXUS : maintiens le bouton « Parler » ou Ctrl+Alt+N, parle, et le texte reconnu part comme un
   message écrit. La reconnaissance se fait sur le PC ; le son n'est ni enregistré ni envoyé. Un témoin
@@ -69,6 +69,11 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   Coupé au départ, il s'active dans les réglages de la voix, PIN redemandé. Le micro reste alors ouvert, ce
   que montre un point ambre sur l'icône près de l'horloge ; son menu permet de le fermer. Les phrases qui ne
   commencent pas par « Nexus » sont oubliées sur le PC. Le registre des profils passe en version 7.
+- Regarder l'écran : à la demande (« c'est quoi cette erreur ? »), NEXUS prend une seule image de l'écran
+  où l'on travaille, sans sa propre fenêtre, l'envoie à Anthropic et répond. L'image n'est gardée nulle
+  part sur le PC. Après un regard, agir ou chercher sur le web demande un accord. La capacité est décochée au
+  départ ; un regard coûte environ deux centimes, comptés dans le budget. La base du profil passe en
+  version 11. Nouvelle dépendance directe : la crate `png`.
 
 ### Changed
 - Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour
