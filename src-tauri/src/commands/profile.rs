@@ -7,7 +7,7 @@ use nexus_session::ipc::{
 use secrecy::SecretString;
 use tauri::{AppHandle, State};
 
-use crate::emergency;
+use crate::{emergency, voice_shortcut};
 
 #[tauri::command]
 pub async fn list_profiles(core: State<'_, AppCore>) -> Result<Vec<ProfileSummary>, IpcError> {
@@ -35,15 +35,21 @@ pub async fn unlock_profile(
     // Le raccourci pris au démarrage a pu être libéré depuis (roadmap, étape 4c). L'essai attend
     // le fil principal : il se fait hors du runtime async, avant la réponse, pour que l'interface
     // relise un état à jour.
-    if let Err(error) = tauri::async_runtime::spawn_blocking(move || emergency::retry(&app)).await {
+    let retried = app.clone();
+    let retry = tauri::async_runtime::spawn_blocking(move || emergency::retry(&retried));
+    if let Err(error) = retry.await {
         tracing::error!(%error, "nouvel essai du raccourci d'arrêt interrompu");
     }
+    voice_shortcut::sync(&app).await;
     Ok(profile)
 }
 
 #[tauri::command]
-pub async fn lock_profile(core: State<'_, AppCore>) -> Result<(), IpcError> {
-    Ok(core.lock_profile().await?)
+pub async fn lock_profile(app: AppHandle, core: State<'_, AppCore>) -> Result<(), IpcError> {
+    let locked = core.lock_profile().await;
+    // Même après un échec : le raccourci suit l'état réel de la session.
+    voice_shortcut::sync(&app).await;
+    Ok(locked?)
 }
 
 #[tauri::command]

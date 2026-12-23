@@ -22,6 +22,7 @@ auto-launch.workspace = true
 nexus-core.workspace = true
 nexus-documents.workspace = true
 nexus-session.workspace = true
+nexus-voice.workspace = true
 nexus-windows.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
 serde.workspace = true

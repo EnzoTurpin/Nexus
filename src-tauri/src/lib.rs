@@ -16,6 +16,8 @@ mod notifier;
 mod security_guard;
 mod toast;
 mod tray;
+mod voice;
+mod voice_shortcut;
 mod window;
 
 use std::sync::Arc;
@@ -44,40 +46,12 @@ pub fn run() -> tauri::Result<()> {
         // Aucune permission n'est accordée à la fenêtre : seul Rust ouvre une boîte de dialogue.
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
-        .on_window_event(window::hide_on_close)
-        .invoke_handler(tauri::generate_handler![
-            commands::app_version,
-            commands::profile::list_profiles,
-            commands::profile::create_profile,
-            commands::profile::unlock_profile,
-            commands::profile::lock_profile,
-            commands::profile::active_profile,
-            commands::profile::profile_settings,
-            commands::profile::update_profile_settings,
-            commands::profile::set_pin,
-            commands::profile::clear_pin,
-            commands::profile::reset_pin,
-            commands::turn::send_message,
-            commands::turn::cancel_turn,
-            commands::turn::answer_confirmation,
-            commands::turn::new_conversation,
-            commands::turn::conversation_history,
-            commands::reminders::missed_reminders,
-            commands::reminders::acknowledge_missed_reminders,
-            commands::profile::monthly_usage,
-            commands::api_key::api_key_status,
-            commands::api_key::set_api_key,
-            commands::api_key::delete_api_key,
-            commands::apps::applications,
-            commands::apps::set_blocked_applications,
-            commands::folders::allowed_folders,
-            commands::folders::add_folder,
-            commands::folders::remove_folder,
-            commands::links::open_link,
-            commands::autostart::autostart_status,
-            commands::autostart::set_autostart,
-            emergency::emergency_shortcut_status,
-        ])
+        .on_window_event(|window, event| {
+            window::stop_listening_when_hidden(window, event);
+            window::hide_on_close(window, event);
+        })
+        .on_page_load(window::stop_listening_on_reload)
+        .invoke_handler(handler())
         .build(tauri::generate_context!())?;
 
     app.run(|handle, event| {
@@ -87,6 +61,51 @@ pub fn run() -> tauri::Result<()> {
         }
     });
     Ok(())
+}
+
+/// Commandes que la fenêtre peut appeler (`commands::NAMES`).
+fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::app_version,
+        commands::profile::list_profiles,
+        commands::profile::create_profile,
+        commands::profile::unlock_profile,
+        commands::profile::lock_profile,
+        commands::profile::active_profile,
+        commands::profile::profile_settings,
+        commands::profile::update_profile_settings,
+        commands::profile::set_pin,
+        commands::profile::clear_pin,
+        commands::profile::reset_pin,
+        commands::turn::send_message,
+        commands::turn::cancel_turn,
+        commands::turn::answer_confirmation,
+        commands::turn::new_conversation,
+        commands::turn::conversation_history,
+        commands::reminders::missed_reminders,
+        commands::reminders::acknowledge_missed_reminders,
+        commands::profile::monthly_usage,
+        commands::api_key::api_key_status,
+        commands::api_key::set_api_key,
+        commands::api_key::delete_api_key,
+        commands::apps::applications,
+        commands::apps::set_blocked_applications,
+        commands::folders::allowed_folders,
+        commands::folders::add_folder,
+        commands::folders::remove_folder,
+        commands::links::open_link,
+        commands::autostart::autostart_status,
+        commands::autostart::set_autostart,
+        commands::voice::voice_status,
+        commands::voice::set_voice_enabled,
+        commands::voice::install_voice,
+        commands::voice::cancel_voice_installation,
+        commands::voice::watch_voice,
+        commands::voice::start_listening,
+        commands::voice::finish_listening,
+        commands::voice::cancel_listening,
+        emergency::emergency_shortcut_status,
+    ]
 }
 
 /// Prépare les journaux, le cœur, les rappels, le démarrage avec Windows, l'arrêt d'urgence et
@@ -107,6 +126,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(open_core(app, computer)?);
     app.manage(catalog);
     app.manage(folders);
+    app.manage(voice::LocalVoice::shared(&app.path().app_local_data_dir()?));
+    app.manage(voice_shortcut::VoiceShortcut::default());
     notifier::start(app.handle());
     autostart::install(app.handle());
     let shortcut = emergency::install(app.handle());

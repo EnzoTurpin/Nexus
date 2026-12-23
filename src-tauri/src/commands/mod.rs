@@ -11,6 +11,7 @@ pub mod links;
 pub mod profile;
 pub mod reminders;
 pub mod turn;
+pub mod voice;
 
 use tauri::{AppHandle, Runtime};
 
@@ -53,6 +54,14 @@ pub const NAMES: &[&str] = &[
     "open_link",
     "autostart_status",
     "set_autostart",
+    "voice_status",
+    "set_voice_enabled",
+    "install_voice",
+    "cancel_voice_installation",
+    "watch_voice",
+    "start_listening",
+    "finish_listening",
+    "cancel_listening",
     "emergency_shortcut_status",
 ];
 
