@@ -24,6 +24,7 @@ mod notice;
 mod profiles;
 mod reminder_audit;
 mod scheduler;
+mod speech;
 mod turn;
 mod usage;
 mod vault;
@@ -47,6 +48,8 @@ mod missed_tests;
 mod profiles_tests;
 #[cfg(test)]
 mod scheduler_tests;
+#[cfg(test)]
+mod speech_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
@@ -72,6 +75,7 @@ pub use nexus_agent::{CancellationToken, Computer, FileError, LaunchError};
 pub use nexus_documents::DocumentKind;
 pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
 pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
+pub use speech::{Speaking, SpeechEnd};
 pub use turn::MAX_MESSAGE_CHARS;
 pub use vault::KeyVault;
 pub use voice::{Listening, VoiceEngine, VoiceError, VoiceSink};

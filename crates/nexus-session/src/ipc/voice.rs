@@ -14,12 +14,28 @@ pub struct VoiceStatusDto {
     pub installed: bool,
     /// Le raccourci clavier répond ; faux aussi quand la voix n'est pas prête.
     pub shortcut: bool,
+    /// Lecture des réponses.
+    pub speech: SpeechStatusDto,
     /// Taille des modèles, en octets.
     pub total_bytes: u64,
+    /// Octets des modèles qui manquent.
+    pub missing_bytes: u64,
     /// Octets déjà là pendant un téléchargement.
     pub received_bytes: Option<u64>,
     /// Raison de l'échec du dernier téléchargement.
     pub failure: Option<IpcErrorCode>,
+}
+
+/// Lecture des réponses à voix haute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpeechStatusDto {
+    /// NEXUS lit ses réponses aux messages dictés.
+    pub enabled: bool,
+    /// Voix choisie, à partir de zéro.
+    pub voice: u8,
+    /// Les modèles de la parole sont sur le PC.
+    pub installed: bool,
 }
 
 /// Pourquoi une écoute finit sans texte.
@@ -34,7 +50,7 @@ pub enum VoiceStopReason {
     Cancelled,
 }
 
-/// Étape d'une écoute.
+/// Étape d'une écoute ou d'une lecture.
 #[derive(Clone, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "kind",
@@ -53,8 +69,12 @@ pub enum VoiceEventDto {
     Heard { text: String, cut_short: bool },
     /// Fin sans texte.
     Stopped { reason: VoiceStopReason },
-    /// Échec.
+    /// Échec de l'écoute.
     Failed { code: IpcErrorCode },
+    /// NEXUS commence ou finit de lire ; une écoute peut suivre son cours.
+    Speaking { active: bool },
+    /// Échec de la lecture.
+    SpeechFailed { code: IpcErrorCode },
 }
 
 #[cfg(test)]
@@ -78,6 +98,10 @@ mod tests {
             VoiceEventDto::Failed {
                 code: IpcErrorCode::MicrophoneDenied,
             },
+            VoiceEventDto::Speaking { active: true },
+            VoiceEventDto::SpeechFailed {
+                code: IpcErrorCode::LoudspeakerUnavailable,
+            },
         ];
 
         // Act
@@ -90,7 +114,9 @@ mod tests {
                 { "kind": "listening" },
                 { "kind": "heard", "text": "bonjour", "cutShort": false },
                 { "kind": "stopped", "reason": "nothingHeard" },
-                { "kind": "failed", "code": "MICROPHONE_DENIED" }
+                { "kind": "failed", "code": "MICROPHONE_DENIED" },
+                { "kind": "speaking", "active": true },
+                { "kind": "speechFailed", "code": "LOUDSPEAKER_UNAVAILABLE" }
             ])
         );
     }

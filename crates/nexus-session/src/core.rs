@@ -7,13 +7,14 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use nexus_agent::confirmation::Confirmer;
 use nexus_agent::{Agent, AgentError, CancellationToken, Computer, SecretString, TurnSettings};
 use nexus_core::{Clock, ProfileId};
-use nexus_storage::{PinCheck, ProfileRegistry, ProfileStore, UnlockedProfile};
+use nexus_storage::{PinCheck, ProfileRegistry, ProfileStore, SpeechSettings, UnlockedProfile};
 use secrecy::ExposeSecret;
 use tokio::sync::watch;
 
 use crate::broker::{CONFIRMATION_TTL, ConfirmationBroker, EventSink};
 use crate::error::SessionError;
 use crate::listening::ListeningDesk;
+use crate::speech::SpeechDesk;
 use crate::vault::KeyVault;
 use crate::voice::Installation;
 
@@ -75,6 +76,8 @@ pub(crate) struct Session {
     pub(crate) broker: Arc<ConfirmationBroker>,
     /// Micro du profil, fermé avec la session (ADR-0020).
     pub(crate) listening: ListeningDesk,
+    /// Lecture des réponses, tue avec la session.
+    pub(crate) speech: Arc<SpeechDesk>,
 }
 
 #[derive(Default)]
@@ -195,6 +198,7 @@ impl AppCore {
         profile: ProfileId,
         store: ProfileStore,
         settings: TurnSettings,
+        speech: SpeechSettings,
     ) -> Session {
         let broker = ConfirmationBroker::new(CONFIRMATION_TTL, Arc::clone(&self.confirmation_ids));
         Session {
@@ -205,6 +209,7 @@ impl AppCore {
             turn: Mutex::new(TurnSlot::default()),
             broker: Arc::new(broker),
             listening: ListeningDesk::new(Arc::clone(&self.listening_ids)),
+            speech: SpeechDesk::new(speech),
         }
     }
 }
@@ -258,6 +263,7 @@ impl Session {
     pub(crate) async fn close(&self) -> Result<(), SessionError> {
         // Le micro d'abord : un profil verrouillé n'est jamais écouté.
         let microphone = self.listening.close();
+        let loudspeaker = self.speech.close();
         {
             let mut slot = lock(&self.turn)?;
             slot.closed = true;
@@ -268,7 +274,7 @@ impl Session {
         self.settings.send_replace(TurnSettings::closed());
         self.drop_agent().await;
         // Rendu en dernier : un micro en panne n'empêche pas de fermer le reste.
-        microphone
+        microphone.and(loudspeaker)
     }
 }
 

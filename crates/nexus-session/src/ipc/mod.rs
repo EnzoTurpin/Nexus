@@ -28,7 +28,7 @@ pub use profile::{
 };
 pub use reminders::{MissedReminderDto, MissedRemindersDto};
 pub use usage::{BudgetStatusDto, MonthlyUsageDto};
-pub use voice::{VoiceEventDto, VoiceStatusDto, VoiceStopReason};
+pub use voice::{SpeechStatusDto, VoiceEventDto, VoiceStatusDto, VoiceStopReason};
 
 use nexus_core::Capability;
 

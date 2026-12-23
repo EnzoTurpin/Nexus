@@ -72,6 +72,9 @@ pub enum SessionError {
     /// Les modèles de voix ne sont pas sur le PC.
     #[error("modèles de voix absents")]
     VoiceNotInstalled,
+    /// Aucune voix ne porte ce numéro.
+    #[error("voix inconnue")]
+    UnknownVoice,
     // Erreurs système : inattendues.
     /// Le Gestionnaire d'identifiants a échoué. Son erreur n'est pas gardée : elle peut citer
     /// le secret.
