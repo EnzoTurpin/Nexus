@@ -86,10 +86,11 @@ impl AppCore {
         let store = blocking(move || Ok(ProfileStore::open(&data_dir, &unlocked)?)).await?;
         let (profile, active) = self.describe(&id).await?;
         let voiced = id.clone();
-        let (voice, speech) = self
+        let (voice, wake, speech) = self
             .with_registry(move |registry| {
                 Ok((
                     registry.voice_enabled(&voiced)?,
+                    registry.wake_enabled(&voiced)?,
                     registry.speech_settings(&voiced)?,
                 ))
             })
@@ -99,6 +100,7 @@ impl AppCore {
         }
         let session = Arc::new(self.new_session(id, store, TurnSettings::from(&profile), speech));
         session.listening.set_enabled(voice)?;
+        session.waking.set_enabled(wake)?;
         self.adopt_alarms(&session).await;
         *slot = Some(session);
         drop(slot);

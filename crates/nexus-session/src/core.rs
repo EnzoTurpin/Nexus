@@ -17,6 +17,7 @@ use crate::listening::ListeningDesk;
 use crate::speech::SpeechDesk;
 use crate::vault::KeyVault;
 use crate::voice::Installation;
+use crate::waking::WakeDesk;
 
 /// Fabrique de l'agent d'une session : l'API réelle en production, un faux serveur en test.
 pub type AgentFactory = Arc<
@@ -78,6 +79,8 @@ pub(crate) struct Session {
     pub(crate) listening: ListeningDesk,
     /// Lecture des réponses, tue avec la session.
     pub(crate) speech: Arc<SpeechDesk>,
+    /// Attente de « Nexus », fermée avec la session.
+    pub(crate) waking: WakeDesk,
 }
 
 #[derive(Default)]
@@ -210,6 +213,7 @@ impl AppCore {
             broker: Arc::new(broker),
             listening: ListeningDesk::new(Arc::clone(&self.listening_ids)),
             speech: SpeechDesk::new(speech),
+            waking: WakeDesk::default(),
         }
     }
 }
@@ -242,6 +246,11 @@ impl Session {
         Ok(lock(&self.turn)?.closed)
     }
 
+    /// Vrai pendant un tour.
+    pub(crate) fn is_answering(&self) -> Result<bool, SessionError> {
+        Ok(lock(&self.turn)?.token.is_some())
+    }
+
     /// Annule le tour en cours, s'il y en a un, et dit s'il y en avait un.
     pub(crate) fn cancel_turn(&self) -> Result<bool, SessionError> {
         let slot = lock(&self.turn)?;
@@ -262,6 +271,7 @@ impl Session {
     /// ses droits, puis il est attendu.
     pub(crate) async fn close(&self) -> Result<(), SessionError> {
         // Le micro d'abord : un profil verrouillé n'est jamais écouté.
+        let waking = self.waking.close();
         let microphone = self.listening.close();
         let loudspeaker = self.speech.close();
         {
@@ -274,7 +284,7 @@ impl Session {
         self.settings.send_replace(TurnSettings::closed());
         self.drop_agent().await;
         // Rendu en dernier : un micro en panne n'empêche pas de fermer le reste.
-        microphone.and(loudspeaker)
+        waking.and(microphone).and(loudspeaker)
     }
 }
 

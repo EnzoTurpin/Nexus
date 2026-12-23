@@ -42,6 +42,9 @@ impl AppCore {
         if let Err(error) = session.listening.close() {
             tracing::error!(%error, "micro non fermé au verrouillage");
         }
+        if let Err(error) = session.waking.close() {
+            tracing::error!(%error, "attente non fermée au verrouillage");
+        }
         // Effacées avant d'attendre la fin du tour : une fermeture coupée par un délai les efface.
         self.clear_notices(&session.profile).await;
         let closed = session.close().await;

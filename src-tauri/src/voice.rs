@@ -3,8 +3,11 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use nexus_session::{CancellationToken, Listening, Speaking, SpeechEnd, VoiceEngine, VoiceError};
-use nexus_voice::{Microphone, ModelStore, Reader, Recognizer, Synthesizer};
+use nexus_session::{
+    CancellationToken, Listening, Speaking, SpeechEnd, VoiceEngine, VoiceError, WakeCall, WakeEnd,
+    Waking,
+};
+use nexus_voice::{Call, Microphone, ModelStore, Reader, Recognizer, Sound, Synthesizer, Watcher};
 
 /// Dossier des modèles, sous les données locales : ils ne suivent pas un compte itinérant.
 const MODELS_FOLDER: &str = "voice-models";
@@ -16,6 +19,7 @@ pub type SharedVoice = Arc<LocalVoice>;
 pub struct LocalVoice {
     listening: ModelStore,
     speaking: ModelStore,
+    waking: ModelStore,
     recognizer: Slot<Recognizer>,
     synthesizer: Slot<Synthesizer>,
     /// Une seule écriture à la fois, même si des écoutes annulées s'enchaînent.
@@ -89,6 +93,7 @@ impl LocalVoice {
         Arc::new(Self {
             listening: ModelStore::listening(&root),
             speaking: ModelStore::speaking(&root),
+            waking: ModelStore::waking(&root),
             recognizer: Slot::empty(),
             synthesizer: Slot::empty(),
             writing: Mutex::default(),
@@ -108,6 +113,16 @@ impl LocalVoice {
     }
 }
 
+/// Charge le modèle d'écoute sans attendre : il est prêt quand la phrase est finie.
+fn load_early(voice: &SharedVoice, generation: u64) {
+    let voice = Arc::clone(voice);
+    std::thread::spawn(move || {
+        if let Err(error) = voice.recognizer(generation) {
+            tracing::warn!(%error, "modèle de voix non chargé d'avance");
+        }
+    });
+}
+
 /// Moteur confié à la session.
 pub struct Engine(pub SharedVoice);
 
@@ -120,12 +135,24 @@ impl VoiceEngine for Engine {
         self.0.speaking.is_installed()
     }
 
+    fn can_wake(&self) -> bool {
+        self.0.waking.is_installed()
+    }
+
     fn missing_bytes(&self) -> u64 {
-        self.0.listening.missing_bytes() + self.0.speaking.missing_bytes()
+        let Engine(voice) = self;
+        [&voice.listening, &voice.speaking, &voice.waking]
+            .map(ModelStore::missing_bytes)
+            .iter()
+            .sum()
     }
 
     fn total_bytes(&self) -> u64 {
-        self.0.listening.total_bytes() + self.0.speaking.total_bytes()
+        let Engine(voice) = self;
+        [&voice.listening, &voice.speaking, &voice.waking]
+            .map(ModelStore::total_bytes)
+            .iter()
+            .sum()
     }
 
     fn install(
@@ -134,11 +161,15 @@ impl VoiceEngine for Engine {
         cancel: &CancellationToken,
     ) -> Result<(), VoiceError> {
         // Appelé sur un fil dédié : attendre ici ne bloque ni la fenêtre ni les autres commandes.
-        let already = self.0.listening.total_bytes();
+        let Engine(voice) = self;
         tauri::async_runtime::block_on(async {
-            self.0.listening.install(progress, cancel).await?;
-            let progress = |received| progress(already + received);
-            self.0.speaking.install(&progress, cancel).await
+            let mut already = 0;
+            for store in [&voice.listening, &voice.speaking, &voice.waking] {
+                let progress = |received| progress(already + received);
+                store.install(&progress, cancel).await?;
+                already += store.total_bytes();
+            }
+            Ok(())
         })
         .map_err(translated)
     }
@@ -146,18 +177,31 @@ impl VoiceEngine for Engine {
     fn listen(&self) -> Result<Box<dyn Listening>, VoiceError> {
         let generation = self.0.recognizer.generation();
         let microphone = Microphone::open().map_err(translated)?;
-        // Le modèle se charge pendant que l'utilisateur parle.
-        let voice = Arc::clone(&self.0);
-        std::thread::spawn(move || {
-            if let Err(error) = voice.recognizer(generation) {
-                tracing::warn!(%error, "modèle de voix non chargé d'avance");
-            }
-        });
+        load_early(&self.0, generation);
         Ok(Box::new(OpenMicrophone {
             microphone,
             voice: Arc::clone(&self.0),
             generation,
         }))
+    }
+
+    fn wake(&self, attentive: bool, ended: WakeEnd) -> Result<Box<dyn Waking>, VoiceError> {
+        let generation = self.0.recognizer.generation();
+        let voice = Arc::clone(&self.0);
+        let write = move |sound: &Sound| {
+            let recognizer = voice
+                .recognizer
+                .get(generation, || Recognizer::load(&voice.listening))?;
+            let _writing = locked(&voice.writing);
+            recognizer.transcribe(sound)
+        };
+        let ended = move |result: Result<Option<Call>, _>| {
+            ended(result.map(answered).map_err(translated));
+        };
+        let watcher =
+            Watcher::start(&self.0.waking, attentive, write, ended).map_err(translated)?;
+        load_early(&self.0, generation);
+        Ok(Box::new(Watching(watcher)))
     }
 
     fn speak(&self, voice: u8, ended: SpeechEnd) -> Box<dyn Speaking> {
@@ -172,6 +216,19 @@ impl VoiceEngine for Engine {
         Box::new(Reading(Reader::start(load, voice, ended)))
     }
 }
+
+fn answered(call: Option<Call>) -> WakeCall {
+    match call {
+        Some(Call::Name) => WakeCall::Name,
+        Some(Call::Request(text)) => WakeCall::Request(text),
+        None => WakeCall::Silence,
+    }
+}
+
+/// Micro en attente, fermé à l'abandon.
+struct Watching(#[expect(dead_code, reason = "gardé pour son abandon")] Watcher);
+
+impl Waking for Watching {}
 
 struct Reading(Reader);
 

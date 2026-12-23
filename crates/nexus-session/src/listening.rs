@@ -109,6 +109,12 @@ impl ListeningDesk {
         Ok(desk.enabled && !desk.closed)
     }
 
+    /// Vrai si la voix est activée et qu'aucune écoute n'est en cours.
+    pub(crate) fn is_idle(&self) -> Result<bool, SessionError> {
+        let desk = lock(&self.desk)?;
+        Ok(desk.enabled && !desk.closed && desk.phase.id().is_none())
+    }
+
     /// Vrai si NEXUS peut parler : voix activée, et aucun micro qui l'entendrait.
     pub(crate) fn allows_speech(&self) -> Result<bool, SessionError> {
         let desk = lock(&self.desk)?;

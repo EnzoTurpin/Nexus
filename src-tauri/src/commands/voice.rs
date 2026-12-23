@@ -94,6 +94,22 @@ pub async fn stop_speaking(core: State<'_, AppCore>) -> Result<(), IpcError> {
     Ok(core.stop_speaking().await?)
 }
 
+/// Active ou coupe l'appel « Nexus », PIN redemandé : il laisse le micro ouvert.
+#[tauri::command]
+pub async fn set_wake_enabled(
+    core: State<'_, AppCore>,
+    pin: Option<SecretString>,
+    enabled: bool,
+) -> Result<(), IpcError> {
+    Ok(core.set_wake_enabled(pin, enabled).await?)
+}
+
+/// Ferme le micro de l'appel « Nexus » jusqu'à ce que l'utilisateur le rouvre, ou le rouvre.
+#[tauri::command]
+pub async fn pause_waking(core: State<'_, AppCore>, paused: bool) -> Result<(), IpcError> {
+    Ok(core.pause_waking(paused).await?)
+}
+
 #[tauri::command]
 pub async fn start_listening(app: AppHandle) -> Result<(), IpcError> {
     voice_shortcut::start(&app).await?;

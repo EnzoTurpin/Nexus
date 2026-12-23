@@ -455,6 +455,7 @@ async fn should_show_models_when_downloaded() {
         json!({
             "enabled": true, "installed": true, "shortcut": true, "totalBytes": 100,
             "missingBytes": 0, "speech": { "enabled": true, "voice": 9, "installed": true },
+            "wake": { "enabled": false, "installed": true },
             "receivedBytes": null, "failure": null
         })
     );
