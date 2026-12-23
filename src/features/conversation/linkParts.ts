@@ -5,7 +5,7 @@ export interface TextPart {
 }
 
 const ADDRESS = /https?:\/\/[^\s<>"«»]+/g;
-const TRAILING = /[.,;:!?'’`*_…]$/;
+const TRAILING = ".,;:!?'’`*_…";
 
 /** Découpe `text` autour de ses adresses http et https ; mis bout à bout, les morceaux le redonnent. */
 export function linkParts(text: string): readonly TextPart[] {
@@ -21,17 +21,24 @@ export function linkParts(text: string): readonly TextPart[] {
   return parts;
 }
 
-/** Adresse sans la ponctuation de la phrase, ni la mise en forme `[titre](adresse)`. */
+/**
+ * Adresse sans la ponctuation de la phrase, ni la mise en forme `[titre](adresse)`, ni une parenthèse
+ * ou un crochet final qu'elle n'a pas ouvert.
+ */
 function trimmed(found: string): string {
-  let address = found.split("](")[0] ?? found;
-  while (TRAILING.test(address) || closesNothing(address)) address = address.slice(0, -1);
-  return address;
-}
-
-/** Vrai si `address` finit par une parenthèse ou un crochet qu'elle n'a pas ouvert. */
-function closesNothing(address: string): boolean {
-  const last = address.at(-1);
-  if (last !== ")" && last !== "]") return false;
-  const opening = last === ")" ? "(" : "[";
-  return address.split(last).length > address.split(opening).length;
+  const address = found.split("](")[0] ?? found;
+  const count = (sign: string) => address.split(sign).length - 1;
+  /** Fermetures en trop, comptées une seule fois : une longue suite ne ralentit pas l'affichage. */
+  const extra: Record<string, number> = {
+    ")": count(")") - count("("),
+    "]": count("]") - count("["),
+  };
+  let end = address.length;
+  for (; end > 0; end -= 1) {
+    const last = address.charAt(end - 1);
+    const surplus = extra[last] ?? 0;
+    if (surplus > 0) extra[last] = surplus - 1;
+    else if (!TRAILING.includes(last)) break;
+  }
+  return address.slice(0, end);
 }
