@@ -12,6 +12,7 @@ use crate::error::StorageError;
 pub enum OutsideSource {
     File,
     Web,
+    Screen,
 }
 
 /// Contenus extérieurs qu'une conversation a reçus.
@@ -19,12 +20,13 @@ pub enum OutsideSource {
 pub struct OutsideContent {
     pub file: bool,
     pub web: bool,
+    pub screen: bool,
 }
 
 impl OutsideContent {
     #[must_use]
     pub const fn is_any(self) -> bool {
-        self.file || self.web
+        self.file || self.web || self.screen
     }
 
     /// Réunit les deux.
@@ -33,6 +35,7 @@ impl OutsideContent {
         Self {
             file: self.file || other.file,
             web: self.web || other.web,
+            screen: self.screen || other.screen,
         }
     }
 }
@@ -42,6 +45,7 @@ impl From<OutsideSource> for OutsideContent {
         Self {
             file: source == OutsideSource::File,
             web: source == OutsideSource::Web,
+            screen: source == OutsideSource::Screen,
         }
     }
 }
@@ -58,7 +62,12 @@ impl ProfileStore {
         content: OutsideContent,
         now: Timestamp,
     ) -> Result<(), StorageError> {
-        for (is_read, source) in [(content.file, "file"), (content.web, "web")] {
+        let sources = [
+            (content.file, "file"),
+            (content.web, "web"),
+            (content.screen, "screen"),
+        ];
+        for (is_read, source) in sources {
             if is_read {
                 self.connection.execute(
                     "INSERT INTO outside_content (conversation_id, source, since_ms) \
@@ -80,13 +89,15 @@ impl ProfileStore {
         conversation: ConversationId,
     ) -> Result<OutsideContent, StorageError> {
         let content = self.connection.query_row(
-            "SELECT coalesce(max(source = 'file'), 0), coalesce(max(source = 'web'), 0) \
+            "SELECT coalesce(max(source = 'file'), 0), coalesce(max(source = 'web'), 0), \
+             coalesce(max(source = 'screen'), 0) \
              FROM outside_content WHERE conversation_id = ?1",
             [conversation.0],
             |row| {
                 Ok(OutsideContent {
                     file: row.get(0)?,
                     web: row.get(1)?,
+                    screen: row.get(2)?,
                 })
             },
         )?;
@@ -103,6 +114,7 @@ mod tests {
     const WEB: OutsideContent = OutsideContent {
         file: false,
         web: true,
+        screen: false,
     };
 
     #[test]
@@ -121,6 +133,39 @@ mod tests {
         // Assert
         let after = store.outside_content(conversation).expect("marque lue");
         assert_eq!((before, after), (OutsideContent::default(), WEB));
+    }
+
+    #[test]
+    fn should_keep_mark_and_accept_screen_when_version_ten_base_migrated() {
+        // Arrange
+        let dir = tempfile::tempdir().expect("dossier temporaire");
+        let path = dir.path().join("profil.sqlite");
+        let old = crate::connection::open_file(&path, &MIGRATIONS[..10]).expect("base v10");
+        let mut store = ProfileStore {
+            connection: old,
+            owner: None,
+        };
+        let conversation = store
+            .open_conversation(&configuration("v1"), now())
+            .expect("conversation ouverte");
+        store
+            .mark_outside_content(conversation, WEB, now())
+            .expect("conversation marquée");
+        drop(store);
+
+        // Act
+        let connection = crate::connection::open_file(&path, MIGRATIONS).expect("base migrée");
+        let mut store = ProfileStore {
+            connection,
+            owner: None,
+        };
+        store
+            .mark_outside_content(conversation, OutsideSource::Screen.into(), now())
+            .expect("écran accepté");
+
+        // Assert
+        let content = store.outside_content(conversation).expect("marque lue");
+        assert_eq!(content, WEB.or(OutsideSource::Screen.into()));
     }
 
     #[test]

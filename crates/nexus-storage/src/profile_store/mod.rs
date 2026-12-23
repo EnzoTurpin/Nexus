@@ -61,6 +61,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v8.sql"),
     include_str!("../schema/profile_v9.sql"),
     include_str!("../schema/profile_v10.sql"),
+    include_str!("../schema/profile_v11.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -277,7 +278,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 10);
+        assert_eq!(version, 11);
     }
 
     #[test]
