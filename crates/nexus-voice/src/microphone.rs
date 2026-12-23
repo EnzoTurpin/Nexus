@@ -1,4 +1,4 @@
-//! Micro par défaut de Windows, ouvert seulement pendant que l'utilisateur parle.
+//! Micro par défaut de Windows.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -22,23 +22,15 @@ impl Microphone {
     /// [`VoiceError::Microphone`] sans micro utilisable, [`VoiceError::MicrophoneDenied`] si
     /// Windows le refuse à NEXUS.
     pub fn open() -> Result<Self, VoiceError> {
-        let device = cpal::default_host()
-            .default_input_device()
-            .ok_or(VoiceError::Microphone)?;
-        let config = device
-            .default_input_config()
-            .map_err(|error| refused(&error))?;
-        let sound = Arc::new(Mutex::new(Sound::new(config.sample_rate())));
-        let stream = match config.sample_format() {
-            SampleFormat::F32 => capture::<f32>(&device, &config, &sound),
-            SampleFormat::I16 => capture::<i16>(&device, &config, &sound),
-            SampleFormat::I32 => capture::<i32>(&device, &config, &sound),
-            format => {
-                tracing::warn!(?format, "format du micro non pris en charge");
-                Err(VoiceError::Microphone)
+        let sound = Arc::new(Mutex::new(Sound::new(0)));
+        let stream = open_input(|rate| {
+            *sound.lock().unwrap_or_else(PoisonError::into_inner) = Sound::new(rate);
+            let sound = Arc::clone(&sound);
+            move |frames: &mut dyn Iterator<Item = f32>, channels| {
+                let mut sound = sound.lock().unwrap_or_else(PoisonError::into_inner);
+                sound.push(frames, channels);
             }
-        }?;
-        stream.play().map_err(|error| refused(&error))?;
+        })?;
         Ok(Self { stream, sound })
     }
 
@@ -52,26 +44,51 @@ impl Microphone {
     }
 }
 
-fn capture<T>(
+/// Ouvre le micro par défaut. `sink` reçoit le nombre d'échantillons par seconde et rend ce qui
+/// traite le son, voies entrelacées, à mesure qu'il arrive.
+pub(crate) fn open_input<F>(sink: impl FnOnce(u32) -> F) -> Result<Stream, VoiceError>
+where
+    F: FnMut(&mut dyn Iterator<Item = f32>, u16) + Send + 'static,
+{
+    let device = cpal::default_host()
+        .default_input_device()
+        .ok_or(VoiceError::Microphone)?;
+    let config = device
+        .default_input_config()
+        .map_err(|error| refused(&error))?;
+    let sink = sink(config.sample_rate());
+    let stream = match config.sample_format() {
+        SampleFormat::F32 => capture::<f32, F>(&device, &config, sink),
+        SampleFormat::I16 => capture::<i16, F>(&device, &config, sink),
+        SampleFormat::I32 => capture::<i32, F>(&device, &config, sink),
+        format => {
+            tracing::warn!(?format, "format du micro non pris en charge");
+            Err(VoiceError::Microphone)
+        }
+    }?;
+    stream.play().map_err(|error| refused(&error))?;
+    Ok(stream)
+}
+
+fn capture<T, F>(
     device: &cpal::Device,
     config: &SupportedStreamConfig,
-    sound: &Arc<Mutex<Sound>>,
+    mut sink: F,
 ) -> Result<Stream, VoiceError>
 where
     T: SizedSample,
     f32: FromSample<T>,
+    F: FnMut(&mut dyn Iterator<Item = f32>, u16) + Send + 'static,
 {
     let channels = config.channels();
-    let sound = Arc::clone(sound);
     device
         .build_input_stream(
             (*config).into(),
             move |frames: &[T], _| {
-                let mut sound = sound.lock().unwrap_or_else(PoisonError::into_inner);
-                let frames = frames
+                let mut frames = frames
                     .iter()
                     .map(|sample| <f32 as FromSample<T>>::from_sample_(*sample));
-                sound.push(frames, channels);
+                sink(&mut frames, channels);
             },
             // Le son déjà capté reste utilisable : l'incident est seulement consigné.
             |error| tracing::warn!(kind = ?error.kind(), "incident du micro"),
