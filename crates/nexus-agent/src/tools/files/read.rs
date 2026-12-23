@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::ProfileStore;
+use nexus_storage::{OutsideSource, ProfileStore};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
@@ -78,8 +78,8 @@ impl Tool for ReadFile {
         Some(MAX_READS_PER_TURN)
     }
 
-    fn reads_outside_content(&self) -> bool {
-        true
+    fn outside_source(&self) -> Option<OutsideSource> {
+        Some(OutsideSource::File)
     }
 
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {

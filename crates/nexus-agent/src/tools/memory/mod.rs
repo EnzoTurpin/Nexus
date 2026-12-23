@@ -43,8 +43,8 @@ pub(crate) mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::store::SharedStore;
     use crate::test_support::now;
+    use crate::test_support::tool_context;
     use crate::tools::ToolContext;
 
     /// Contexte d'outil sur un stockage en mémoire, qu'il renvoie aussi.
@@ -52,10 +52,7 @@ pub(crate) mod tests {
         let store = Arc::new(Mutex::new(
             ProfileStore::open_in_memory().expect("stockage en mémoire"),
         ));
-        let context = ToolContext {
-            store: SharedStore::new(Arc::clone(&store)),
-            now: crate::test_support::now(),
-        };
+        let context = tool_context(&store);
         (context, store)
     }
 

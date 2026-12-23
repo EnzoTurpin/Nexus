@@ -8,6 +8,20 @@ use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
 use crate::store::SharedStore;
 
+/// Dit si le budget est atteint, sans prévenir l'utilisateur ni réserver l'alerte du mois.
+pub(crate) async fn is_exhausted(
+    store: &SharedStore,
+    now: Timestamp,
+    budget: Option<MicroUsd>,
+) -> Result<bool, AgentError> {
+    let month = BillingMonth::containing(now);
+    let spent = store.run(move |store| store.monthly_spend(month)).await?;
+    Ok(matches!(
+        budget_status(spent, budget),
+        BudgetStatus::Exhausted
+    ))
+}
+
 /// Refuse le tour si le budget est atteint ; prévient une fois par mois au seuil d'alerte.
 pub(crate) async fn check_budget(
     store: &SharedStore,

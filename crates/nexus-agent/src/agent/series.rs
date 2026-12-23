@@ -55,7 +55,7 @@ impl Agent {
         // Une seule lecture des réglages : tous les appels laissés de côté par un même arrêt
         // reçoivent la même décision.
         let settings = state.guarded(self.settings());
-        series.answers.outside_content = state.has_read_outside();
+        series.answers.outside_content = state.outside();
         if let Some(stop) = &series.stop {
             let rest = kept.get(series.answers.results.len()..).unwrap_or_default();
             let skipped = self.unexecuted(rest, stop.skip(), &settings);
@@ -183,7 +183,11 @@ mod tests {
         let (agent, store, conversation, calls) = agent_with_calls();
         let mut answers = Answers::default();
         answers.results.push(calls[0].result("[]"));
-        answers.extend(agent.unexecuted(&calls[1..], Skip::SystemError, &settings()));
+        answers.extend(agent.unexecuted(
+            &calls[1..],
+            Skip::SystemError,
+            &TurnState::default().guarded(settings()),
+        ));
         let series = Series {
             answers,
             stop: Some(Stop::System(AgentError::InvalidResponse)),
@@ -215,7 +219,7 @@ mod tests {
         let answers = Answers {
             results: vec![calls[0].error_result("Erreur interne")],
             entries: vec![refused],
-            outside_content: false,
+            ..Answers::default()
         };
         let series = Series {
             answers,

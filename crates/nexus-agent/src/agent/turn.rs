@@ -4,11 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anthropic::types::beta::messages::BetaMessage;
 use nexus_core::Autonomy;
-use nexus_storage::ConversationId;
+use nexus_storage::{ConversationId, OutsideContent, OutsideSource};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
 use super::Agent;
+use super::call_audit::Rules;
 use super::outcome::Step;
 use super::unexecuted::Skip;
 use crate::budget::check_budget;
@@ -29,17 +30,17 @@ pub(super) struct TurnState {
     iterations: usize,
     executed: BTreeMap<&'static str, usize>,
     closed: BTreeSet<&'static str>,
-    /// La conversation contient un texte écrit par n'importe qui, rendu par un outil dans ce tour ou
-    /// un tour précédent.
-    has_read_outside: bool,
+    /// Textes écrits par n'importe qui que la conversation contient, rendus par un outil dans ce
+    /// tour ou un tour précédent.
+    outside: OutsideContent,
     last_context_tokens: u64,
 }
 
 impl TurnState {
-    /// État d'un tour qui commence dans une conversation où un contenu extérieur a été lu, ou non.
-    pub(super) fn starting(has_read_outside: bool) -> Self {
+    /// État d'un tour qui commence dans une conversation qui a reçu `outside`.
+    pub(super) fn starting(outside: OutsideContent) -> Self {
         Self {
-            has_read_outside,
+            outside,
             ..Self::default()
         }
     }
@@ -69,24 +70,28 @@ impl TurnState {
     }
 
     /// Le tour a lu un contenu extérieur, qui peut contenir un texte piégé.
-    pub(super) const fn record_outside_content(&mut self) {
-        self.has_read_outside = true;
+    pub(super) fn record_outside_content(&mut self, source: OutsideSource) {
+        self.outside = self.outside.or(source.into());
     }
 
-    pub(super) const fn has_read_outside(&self) -> bool {
-        self.has_read_outside
+    pub(super) const fn outside(&self) -> OutsideContent {
+        self.outside
     }
 
-    /// Réglages à appliquer à la suite de la conversation : après un contenu extérieur, le mode Libre ne
+    /// Règles à appliquer à la suite de la conversation : après un contenu extérieur, le mode Libre ne
     /// dispense plus de demander (ADR-0018, D6).
-    pub(super) const fn guarded(&self, settings: TurnSettings) -> TurnSettings {
-        if self.has_read_outside {
+    pub(super) const fn guarded(&self, settings: TurnSettings) -> Rules {
+        let settings = if self.outside.is_any() {
             TurnSettings {
                 autonomy: Autonomy::Cautious,
                 ..settings
             }
         } else {
             settings
+        };
+        Rules {
+            settings,
+            confirms_sending: self.outside.file,
         }
     }
 

@@ -10,7 +10,7 @@ use std::pin::Pin;
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::ProfileStore;
+use nexus_storage::{OutsideSource, ProfileStore};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
@@ -18,6 +18,7 @@ use tokio_util::sync::CancellationToken;
 use crate::confirmation::ConfirmationText;
 use crate::error::AgentError;
 use crate::store::SharedStore;
+use crate::web::WebSearcher;
 
 mod apps;
 mod files;
@@ -27,6 +28,7 @@ pub(crate) mod registry;
 mod reminders;
 mod tasks;
 pub(crate) mod text;
+mod web;
 
 #[cfg(test)]
 pub(crate) use apps::tests as test_launcher;
@@ -41,6 +43,7 @@ pub(crate) struct ToolContext {
     pub(crate) store: SharedStore,
     /// Instant où la confirmation se prépare ; l'exécution relit l'horloge.
     pub(crate) now: jiff::Timestamp,
+    pub(crate) web: WebSearcher,
 }
 
 /// Échec d'un outil. Le texte renvoyé à Claude est une constante : jamais le détail d'une erreur.
@@ -110,13 +113,19 @@ pub(crate) trait Tool: Send + Sync {
     fn capability(&self) -> Capability;
     /// Valide l'entrée et prépare l'appel, sans rien exécuter.
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError>;
-    /// Nombre maximal d'exécutions réussies dans un tour, s'il y en a un.
+    /// Nombre maximal d'exécutions dans un tour, s'il y en a un ; échecs compris pour un outil qui agit
+    /// ou envoie un texte hors de la base.
     fn per_turn_limit(&self) -> Option<usize> {
         None
     }
-    /// Vrai si le résultat contient un texte écrit par n'importe qui : le reste de la
+    /// Origine du résultat s'il contient un texte écrit par n'importe qui : le reste de la
     /// conversation demande alors un accord avant toute action, même en mode Libre (ADR-0018, D6).
-    fn reads_outside_content(&self) -> bool {
+    fn outside_source(&self) -> Option<OutsideSource> {
+        None
+    }
+    /// Vrai si l'appel envoie à l'extérieur un texte choisi par Claude : après la lecture d'un
+    /// fichier, l'utilisateur voit ce texte et donne son accord à chaque fois (ADR-0019, D3).
+    fn sends_text_out(&self) -> bool {
         false
     }
     /// Vrai si une exécution réussie change les rappels en attente : la session recopie alors

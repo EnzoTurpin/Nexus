@@ -51,16 +51,42 @@ const SONNET_5_5: Tariff = Tariff {
     output: 10_000_000,
 };
 
+/// Claude Haiku 5.5, qui lit les résultats du web, pour une requête d'au plus
+/// [`HAIKU_SHORT_PROMPT`] jetons en entrée.
+const HAIKU_5_5: Tariff = Tariff {
+    input: 100_000,
+    cache_write_5m: 125_000,
+    cache_write_1h: 200_000,
+    cache_read: 10_000,
+    output: 500_000,
+};
+
+/// Claude Haiku 5.5 au-delà : tout le tarif est multiplié par cinq.
+const HAIKU_5_5_LONG: Tariff = Tariff {
+    input: 500_000,
+    cache_write_5m: 625_000,
+    cache_write_1h: 1_000_000,
+    cache_read: 50_000,
+    output: 2_500_000,
+};
+
+const HAIKU_SHORT_PROMPT: u64 = 100_000;
+
+/// Prix d'une recherche sur le web, en micro-dollars : 10 $ les mille.
+const WEB_SEARCH_MICROS: u64 = 10_000;
+
 /// Tarif connu le plus élevé, colonne par colonne.
 const CONSERVATIVE: Tariff = OPUS_5;
 
 const TOKENS_PER_MILLION: u128 = 1_000_000;
 
-fn tariff(model: &str) -> Tariff {
+fn tariff(model: &str, prompt: u64) -> Tariff {
     match model {
         "claude-opus-5-5" => OPUS_5_5,
         "claude-opus-5" | "claude-opus-4-8" => OPUS_5,
         "claude-sonnet-5-5" => SONNET_5_5,
+        "claude-haiku-5-5" if prompt <= HAIKU_SHORT_PROMPT => HAIKU_5_5,
+        "claude-haiku-5-5" => HAIKU_5_5_LONG,
         _ => {
             tracing::warn!(
                 model,
@@ -71,9 +97,21 @@ fn tariff(model: &str) -> Tariff {
     }
 }
 
+/// Prix de `count` recherches sur le web, en plus des jetons.
+pub(crate) const fn web_search_cost(count: u64) -> MicroUsd {
+    MicroUsd::from_micros(count.saturating_mul(WEB_SEARCH_MICROS))
+}
+
 /// Coût d'une itération de `model`, arrondi au micro-dollar supérieur.
 pub(crate) fn cost(model: &str, counts: TokenCounts) -> MicroUsd {
-    let tariff = tariff(model);
+    let prompt = [
+        counts.cache_write_5m,
+        counts.cache_write_1h,
+        counts.cache_read,
+    ]
+    .iter()
+    .fold(counts.input, |sum, tokens| sum.saturating_add(*tokens));
+    let tariff = tariff(model, prompt);
     let lines = [
         (counts.input, tariff.input),
         (counts.cache_write_5m, tariff.cache_write_5m),
@@ -128,6 +166,30 @@ mod tests {
 
         // Assert
         assert_eq!(total, dollars(20));
+    }
+
+    #[test]
+    fn should_use_long_prompt_tariff_when_haiku_prompt_exceeds_threshold() {
+        // Arrange
+        let prompts = [HAIKU_SHORT_PROMPT, MILLION].map(|input| TokenCounts {
+            input,
+            ..TokenCounts::default()
+        });
+
+        // Act
+        let totals = prompts.map(|counts| cost("claude-haiku-5-5", counts));
+
+        // Assert
+        assert_eq!(totals, [10_000, 500_000].map(MicroUsd::from_micros));
+    }
+
+    #[test]
+    fn should_cost_one_cent_when_one_web_search_made() {
+        // Act
+        let total = web_search_cost(1);
+
+        // Assert
+        assert_eq!(total, MicroUsd::from_micros(10_000));
     }
 
     #[test]
