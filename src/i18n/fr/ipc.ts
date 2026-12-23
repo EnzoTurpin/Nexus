@@ -51,6 +51,18 @@ export const ipc = {
   "ipc.error.UNKNOWN_LINK":
     "NEXUS n'ouvre que les adresses trouvées par une recherche ou lues dans cette conversation. Tu peux copier celle-ci dans ton navigateur si tu la connais.",
   "ipc.error.LINK_UNAVAILABLE": "Windows n'a pas pu ouvrir ton navigateur.",
+  "ipc.error.VOICE_DISABLED": "La voix n'est pas activée pour ce profil.",
+  "ipc.error.VOICE_NOT_INSTALLED":
+    "Les fichiers de la voix manquent ou ont été modifiés : télécharge-les dans tes réglages.",
+  "ipc.error.MICROPHONE_UNAVAILABLE":
+    "Aucun micro ne répond : vérifie qu'il est branché et choisi dans les paramètres de son de Windows.",
+  "ipc.error.MICROPHONE_DENIED":
+    "Windows refuse le micro à NEXUS : autorise les applications de bureau dans Paramètres > Confidentialité et sécurité > Microphone.",
+  "ipc.error.SPEECH_UNAVAILABLE": "NEXUS n'a pas réussi à comprendre l'enregistrement.",
+  "ipc.error.VOICE_DOWNLOAD_FAILED":
+    "Le téléchargement de la voix a échoué : vérifie la connexion, puis recommence.",
+  "ipc.error.VOICE_DISK_FAILED":
+    "Les fichiers de la voix n'ont pas pu être enregistrés : vérifie la place libre sur le disque.",
   "ipc.error.AUTOSTART_UNAVAILABLE":
     "Windows ne permet pas de lire ou de changer le démarrage automatique de NEXUS.",
   "ipc.error.STORAGE": "Erreur d'enregistrement des données.",

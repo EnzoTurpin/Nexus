@@ -9,6 +9,7 @@ import type {
   RestartReason,
   RiskLevel,
   TurnOutcome,
+  VoiceStopReason,
 } from "../types/Ipc.types";
 
 // Valeurs énumérées du contrat IPC, pour valider à l'exécution ce qui arrive du cœur Rust.
@@ -60,6 +61,12 @@ export const RESTART_REASONS = [
   "compactionFailed",
   "historyUnreadable",
 ] as const satisfies readonly RestartReason[];
+
+export const VOICE_STOP_REASONS = [
+  "tooShort",
+  "nothingHeard",
+  "cancelled",
+] as const satisfies readonly VoiceStopReason[];
 
 export const CONFIRMATION_ACTIONS = [
   "tools.memory.remember",
@@ -139,6 +146,13 @@ export const IPC_ERROR_CODES = [
   "FOLDER_UNAVAILABLE",
   "UNKNOWN_LINK",
   "LINK_UNAVAILABLE",
+  "VOICE_DISABLED",
+  "VOICE_NOT_INSTALLED",
+  "MICROPHONE_UNAVAILABLE",
+  "MICROPHONE_DENIED",
+  "SPEECH_UNAVAILABLE",
+  "VOICE_DOWNLOAD_FAILED",
+  "VOICE_DISK_FAILED",
   "STORAGE",
   "INTERNAL",
 ] as const satisfies readonly IpcErrorCode[];

@@ -1,0 +1,46 @@
+import { Channel } from "@tauri-apps/api/core";
+
+import { IPC_COMMANDS } from "../constants/IPC_COMMANDS";
+import type { VoiceEvent, VoiceStatus } from "../types/Ipc.types";
+import { call } from "./ipc/call";
+import { isNull } from "./ipc/guards";
+import { isVoiceEvent, isVoiceStatus } from "./ipc/voice";
+
+export function fetchVoiceStatus(): Promise<VoiceStatus> {
+  return call(IPC_COMMANDS.voiceStatus, isVoiceStatus);
+}
+
+/** Active ou coupe la voix du profil ouvert. */
+export async function setVoiceEnabled(enabled: boolean, pin: string | null): Promise<void> {
+  await call(IPC_COMMANDS.setVoiceEnabled, isNull, { pin, enabled });
+}
+
+/** Télécharge les fichiers de la voix ; se termine avec le téléchargement. */
+export async function installVoice(): Promise<void> {
+  await call(IPC_COMMANDS.installVoice, isNull);
+}
+
+export async function cancelVoiceInstallation(): Promise<void> {
+  await call(IPC_COMMANDS.cancelVoiceInstallation, isNull);
+}
+
+/** Suit chaque écoute, commencée par le bouton ou par le raccourci. */
+export async function watchVoice(onEvent: (event: VoiceEvent) => void): Promise<void> {
+  const channel = new Channel<unknown>((message) => {
+    // Une étape illisible vaut un échec : le témoin du micro ne doit pas rester sur un état faux.
+    onEvent(isVoiceEvent(message) ? message : { kind: "failed", code: "INTERNAL" });
+  });
+  await call(IPC_COMMANDS.watchVoice, isNull, { onEvent: channel });
+}
+
+export async function startListening(): Promise<void> {
+  await call(IPC_COMMANDS.startListening, isNull);
+}
+
+export async function finishListening(): Promise<void> {
+  await call(IPC_COMMANDS.finishListening, isNull);
+}
+
+export async function cancelListening(): Promise<void> {
+  await call(IPC_COMMANDS.cancelListening, isNull);
+}

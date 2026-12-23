@@ -1,5 +1,5 @@
 import { IPC_COMMANDS } from "../../../src/constants/IPC_COMMANDS";
-import { MAMAN, MELVYN } from "./fixtures";
+import { MAMAN, MELVYN, VOICE_OFF } from "./fixtures";
 import { answer, type Handler } from "./mockBackend";
 
 /**
@@ -15,6 +15,8 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
     [IPC_COMMANDS.listProfiles]: answer([MELVYN, MAMAN]),
     [IPC_COMMANDS.conversationHistory]: answer([]),
     [IPC_COMMANDS.missedReminders]: answer({ total: 0, reminders: [] }),
+    [IPC_COMMANDS.voiceStatus]: answer(VOICE_OFF),
+    [IPC_COMMANDS.watchVoice]: answer(null),
     [IPC_COMMANDS.emergencyShortcutStatus]: answer({
       registered: true,
       shortcut: "control+alt+Escape",

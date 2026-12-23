@@ -114,8 +114,42 @@
   resize: vertical;
 }
 
-.composer .button {
-  align-self: flex-end;
+.composer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.voice {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.voice__button {
+  /* Maintenir le doigt ne doit ni faire défiler ni sélectionner le texte. */
+  touch-action: none;
+  user-select: none;
+}
+
+.voice__state {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.voice__state--open {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.voice__state--open::before {
+  content: "● ";
 }
 
 .confirmation {

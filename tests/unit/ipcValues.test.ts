@@ -11,6 +11,7 @@ import {
   RESTART_REASONS,
   RISK_LEVELS,
   TURN_OUTCOMES,
+  VOICE_STOP_REASONS,
 } from "../../src/constants/IPC_VALUES";
 import { fr } from "../../src/i18n/fr";
 import { app } from "../../src/i18n/fr/app";
@@ -24,6 +25,7 @@ import { profileSettings } from "../../src/i18n/fr/profileSettings";
 import { profiles } from "../../src/i18n/fr/profiles";
 import { settings } from "../../src/i18n/fr/settings";
 import { tools } from "../../src/i18n/fr/tools";
+import { voice } from "../../src/i18n/fr/voice";
 import type {
   HistoryRole,
   Autonomy,
@@ -35,6 +37,7 @@ import type {
   RestartReason,
   RiskLevel,
   TurnOutcome,
+  VoiceStopReason,
 } from "../../src/types/Ipc.types";
 
 describe("IPC_VALUES", () => {
@@ -49,6 +52,7 @@ describe("IPC_VALUES", () => {
     expectTypeOf<(typeof CLOSED_REASONS)[number]>().toEqualTypeOf<ConfirmationClosedReason>();
     expectTypeOf<(typeof RESTART_REASONS)[number]>().toEqualTypeOf<RestartReason>();
     expectTypeOf<(typeof CONFIRMATION_ACTIONS)[number]>().toEqualTypeOf<ConfirmationAction>();
+    expectTypeOf<(typeof VOICE_STOP_REASONS)[number]>().toEqualTypeOf<VoiceStopReason>();
     expectTypeOf<(typeof IPC_ERROR_CODES)[number]>().toEqualTypeOf<IpcErrorCode>();
   });
 
@@ -81,6 +85,7 @@ describe("IPC_VALUES", () => {
       conversation,
       confirmation,
       tools,
+      voice,
       ipc,
     ];
 
