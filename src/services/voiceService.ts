@@ -48,6 +48,16 @@ export async function watchVoice(onEvent: (event: VoiceEvent) => void): Promise<
   await call(IPC_COMMANDS.watchVoice, isNull, { onEvent: channel });
 }
 
+/** Active ou coupe l'appel « Nexus », qui laisse le micro ouvert. */
+export async function setWakeEnabled(enabled: boolean, pin: string | null): Promise<void> {
+  await call(IPC_COMMANDS.setWakeEnabled, isNull, { pin, enabled });
+}
+
+/** Ferme le micro de l'appel « Nexus » jusqu'à ce qu'on le rouvre, ou le rouvre. */
+export async function pauseWaking(paused: boolean): Promise<void> {
+  await call(IPC_COMMANDS.pauseWaking, isNull, { paused });
+}
+
 export async function startListening(): Promise<void> {
   await call(IPC_COMMANDS.startListening, isNull);
 }

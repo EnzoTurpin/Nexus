@@ -34,6 +34,8 @@ export const IPC_COMMANDS = {
   setSpeech: "set_speech",
   previewVoice: "preview_voice",
   stopSpeaking: "stop_speaking",
+  setWakeEnabled: "set_wake_enabled",
+  pauseWaking: "pause_waking",
   startListening: "start_listening",
   finishListening: "finish_listening",
   cancelListening: "cancel_listening",

@@ -4,6 +4,7 @@ import { formatMegabytes } from "../../i18n/formatMegabytes";
 import { t } from "../../i18n/translate";
 import type { VoiceStatus } from "../../types/Ipc.types";
 import { SpeechForm } from "./SpeechForm";
+import { WakeForm } from "./WakeForm";
 import { useVoiceForm } from "./useVoiceForm";
 
 interface VoiceFormProps {
@@ -68,7 +69,10 @@ function Download({ status, onStart, onStop }: DownloadProps) {
 
 /** Voix du profil ouvert ; son PIN est redemandé pour l'activer ou la couper. */
 export function VoiceForm({ initial, hasPin, labelledBy }: VoiceFormProps) {
-  const { status, pin, action, submit, download, stopDownload } = useVoiceForm(initial, hasPin);
+  const { status, pin, action, submit, download, stopDownload, refresh } = useVoiceForm(
+    initial,
+    hasPin,
+  );
   const { enabled, speech } = status;
   return (
     <>
@@ -102,6 +106,9 @@ export function VoiceForm({ initial, hasPin, labelledBy }: VoiceFormProps) {
         </div>
       </form>
       {enabled && speech.installed ? <SpeechForm initial={speech} /> : null}
+      {enabled && status.installed ? (
+        <WakeForm status={status} hasPin={hasPin} onChanged={refresh} onDownload={download} />
+      ) : null}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAppContext } from "../../app/AppContext";
 import type { TranslationKey } from "../../i18n/fr";
@@ -6,11 +6,12 @@ import {
   cancelListening,
   fetchVoiceStatus,
   finishListening,
+  pauseWaking,
   startListening,
   stopSpeaking,
   watchVoice,
 } from "../../services/voiceService";
-import type { VoiceEvent } from "../../types/Ipc.types";
+import type { VoiceEvent, WakeState } from "../../types/Ipc.types";
 
 const DOWNLOAD_POLL_MS = 2000;
 
@@ -24,6 +25,8 @@ export interface Voice {
   readonly phase: VoicePhase;
   /** NEXUS lit sa réponse à voix haute. */
   readonly speaking: boolean;
+  /** Micro de l'appel « Nexus ». */
+  readonly wake: WakeState;
   /** Pourquoi la dernière écoute n'a rien donné. */
   readonly notice: TranslationKey | null;
   readonly error: unknown;
@@ -32,6 +35,8 @@ export interface Voice {
   readonly cancel: () => void;
   /** Fait taire NEXUS. */
   readonly silence: () => void;
+  /** Ferme le micro de l'appel « Nexus », ou le rouvre. */
+  readonly pauseWake: (paused: boolean) => void;
 }
 
 /** Voix de la conversation ; `onHeard` reçoit chaque texte entendu, du bouton ou du raccourci. */
@@ -40,12 +45,15 @@ export function useVoice(onHeard: (text: string, cutShort: boolean) => void): Vo
   const [notice, setNotice] = useState<TranslationKey | null>(null);
   const [error, setError] = useState<unknown>(null);
   const { speaking, failure, silence, onReading } = useReading(setError);
+  const { wake, setWake, pauseWake } = useWake(setError);
   const availability = useAvailability(phase !== "idle", setError);
-  const starting = useRef<Promise<void>>(Promise.resolve());
-
   const onEvent = (event: VoiceEvent) => {
     if (isReading(event)) {
       onReading(event);
+      return;
+    }
+    if (event.kind === "waking") {
+      setWake(event.state);
       return;
     }
     onReading(null);
@@ -56,20 +64,10 @@ export function useVoice(onHeard: (text: string, cutShort: boolean) => void): Vo
   };
   useVoiceEvents(onEvent, setError);
 
-  const run = useCallback((action: () => Promise<void>) => {
-    action().catch((failure: unknown) => {
-      setPhase("idle");
-      setError(failure);
-    });
-  }, []);
-
-  // Une fin demandée avant que l'écoute ne commence doit la suivre, sinon le micro resterait ouvert.
-  const afterStart = (action: () => Promise<void>) => {
-    run(async () => {
-      if (phase === "idle") await Promise.allSettled([starting.current]);
-      await action();
-    });
-  };
+  const controls = useControls(phase, (failure) => {
+    setPhase("idle");
+    setError(failure);
+  });
 
   return {
     ...availability,
@@ -77,18 +75,44 @@ export function useVoice(onHeard: (text: string, cutShort: boolean) => void): Vo
     speaking,
     notice,
     error: error ?? failure,
+    ...controls,
+    silence,
+    wake,
+    pauseWake,
+  };
+}
+
+/** Ouvre, termine ou annule une écoute. */
+function useControls(phase: VoicePhase, onFailure: (error: unknown) => void) {
+  const starting = useRef<Promise<void>>(Promise.resolve());
+
+  // Une fin demandée avant que l'écoute ne commence doit la suivre, sinon le micro resterait ouvert.
+  const afterStart = async (action: () => Promise<void>) => {
+    if (phase === "idle") await Promise.allSettled([starting.current]);
+    await action();
+  };
+
+  return {
     start: () => {
       starting.current = startListening();
-      run(() => starting.current);
+      starting.current.catch(onFailure);
     },
     finish: () => {
-      afterStart(finishListening);
+      afterStart(finishListening).catch(onFailure);
     },
     cancel: () => {
-      afterStart(cancelListening);
+      afterStart(cancelListening).catch(onFailure);
     },
-    silence,
   };
+}
+
+/** Micro de l'appel « Nexus » : son état, et de quoi le fermer ou le rouvrir. */
+function useWake(onFailure: (error: unknown) => void) {
+  const [wake, setWake] = useState<WakeState>("off");
+  const pauseWake = (paused: boolean) => {
+    pauseWaking(paused).catch(onFailure);
+  };
+  return { wake, setWake, pauseWake };
 }
 
 type ReadingEvent = Extract<VoiceEvent, { readonly kind: "speaking" | "speechFailed" }>;
@@ -153,7 +177,7 @@ function useVoiceEvents(handler: (event: VoiceEvent) => void, onFailure: (error:
     let current = true;
     watchVoice((event) => {
       if (!current) return;
-      if (!isReading(event)) setOpen(phaseAfter(event) !== "idle");
+      if (!isReading(event) && event.kind !== "waking") setOpen(phaseAfter(event) !== "idle");
       latest.current(event);
     }).catch((error: unknown) => {
       if (current) onFailure(error);

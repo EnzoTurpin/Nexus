@@ -58,6 +58,7 @@ export function useVoiceForm(initial: VoiceStatus, hasPin: boolean) {
     submit,
     download: startDownload,
     stopDownload: stop.run,
+    refresh,
   };
 }
 

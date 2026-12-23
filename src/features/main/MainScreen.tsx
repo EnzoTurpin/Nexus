@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import { useAppContext } from "../../app/AppContext";
+import { MicrophoneNotice } from "../../app/MicrophoneNotice";
 import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
@@ -55,6 +56,8 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
         </div>
       </header>
       <div className="main-screen__notices">
+        {/* Le témoin de la conversation est masqué avec elle. */}
+        {view === "chat" ? null : <MicrophoneNotice />}
         <FormError error={action.error} />
         <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
         <MissedRemindersNotice profileId={profile.id} />

@@ -36,6 +36,7 @@ export const VOICE_OFF: VoiceStatus = {
   installed: false,
   shortcut: false,
   speech: { enabled: true, voice: 9, installed: false },
+  wake: { enabled: false, installed: false },
   totalBytes: 816_903_159,
   missingBytes: 816_903_159,
   receivedBytes: null,
@@ -49,6 +50,7 @@ export const VOICE_READY: VoiceStatus = {
   installed: true,
   shortcut: true,
   speech: { enabled: true, voice: 9, installed: true },
+  wake: { enabled: false, installed: true },
   missingBytes: 0,
 };
 
