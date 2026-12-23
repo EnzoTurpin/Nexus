@@ -162,7 +162,8 @@ export type ConfirmationAction =
   | "tools.files.edit"
   | "tools.files.trashFile"
   | "tools.files.trashFolder"
-  | "tools.web.search";
+  | "tools.web.search"
+  | "tools.web.readPage";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }

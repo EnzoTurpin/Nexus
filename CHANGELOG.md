@@ -54,6 +54,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   message. Si un fichier a été lu dans la conversation, chaque recherche montre ses mots et demande un
   accord. Après une recherche, toute action qui change quelque chose demande un accord jusqu'à une nouvelle conversation. La
   capacité est décochée au départ. La base du profil passe en version 10.
+- Lire une page web : NEXUS ouvre une adresse que tu as écrite, ou qu'une recherche a trouvée, page ou PDF,
+  et répond d'après son contenu. Après la lecture d'un fichier, il montre l'adresse et demande un accord.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
 
 ### Changed

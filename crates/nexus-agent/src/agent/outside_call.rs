@@ -48,6 +48,14 @@ impl Agent {
         cancel: &CancellationToken,
     ) -> Result<ControlFlow<CallAnswer>, AgentError> {
         let context = self.tool_context(cancel);
+        if audit.sends_out
+            && let Err(error) = prepared.check(&context).await
+        {
+            tracing::warn!(tool = audit.tool, %error, "envoi refusé");
+            let message = error.message_for_model();
+            let answer = self.not_run(audit, user_response, call, &message);
+            return Ok(ControlFlow::Break(answer.await?));
+        }
         let gathered = if audit.sends_out {
             self.record_action(audit.entry(&call.id, user_response, ActionOutcome::Started))
                 .await?;

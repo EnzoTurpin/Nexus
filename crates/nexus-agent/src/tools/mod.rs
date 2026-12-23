@@ -143,6 +143,11 @@ pub(crate) trait PreparedCall: Send + Sync {
         &'a mut self,
         context: &'a ToolContext,
     ) -> BoxFuture<'a, Result<ConfirmationText, ToolError>>;
+    /// Vérifie ce qui peut l'être avant qu'un texte parte à l'extérieur : un refus ici laisse l'appel « non
+    /// exécuté », car rien n'est parti.
+    fn check<'a>(&'a self, _context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async { Ok(()) })
+    }
     /// Lit ce qui vient d'ailleurs que de la base, sans effet, avant `outside` et `execute` : la
     /// base n'est pas verrouillée pendant ce temps. Un échec laisse l'appel « non exécuté ».
     fn gather<'a>(&'a mut self, _context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
