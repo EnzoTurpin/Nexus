@@ -67,6 +67,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   fabriquée sur le PC ; 145 Mo de plus à télécharger une fois.
 
 ### Changed
+- Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour
+  ce qui demande ton attention, rouge pour une action critique. Une seule police, Saira Semi
+  Condensed, embarquée, remplace Space Grotesk et Inter.
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
 - La base d'un profil passe en version 7 et le registre des profils en version 6 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.
