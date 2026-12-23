@@ -20,7 +20,8 @@
   gap: 12px;
   width: 100%;
   padding: 24px;
-  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 
@@ -28,6 +29,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.125rem;
+  font-weight: 500;
 }
 
 .settings__toggle {
@@ -50,7 +52,7 @@
 
 .settings__confirm {
   padding: 12px 16px;
-  border-left: 4px solid var(--color-warning);
+  border: 1px solid var(--color-warning);
 }
 
 .settings__question {

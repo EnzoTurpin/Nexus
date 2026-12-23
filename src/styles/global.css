@@ -1,16 +1,20 @@
 :root {
   color-scheme: dark;
-  --color-ground: #06222e;
-  --color-surface: #082835;
-  --color-ink: #dff1f7;
-  --color-muted: #9fc3cf;
-  --color-accent: #ff5c9a;
-  --color-warning: #ffd27a;
-  --radius: 12px;
+  accent-color: var(--color-accent);
+  --color-ground: #02090f;
+  --color-surface: #061722;
+  --color-ink: #dcf6ff;
+  --color-muted: #8dbccc;
+  --color-accent: #4fd8ff;
+  --color-warning: #ffb547;
+  --color-danger: #ff6a5c;
+  --color-line: rgb(79 216 255 / 25%);
+  --color-tint: rgb(79 216 255 / 8%);
+  --radius: 2px;
   --font-display: "Saira Semi Condensed", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 
-  font-family: "Saira Semi Condensed", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 17px;
   line-height: 1.5;
   background: var(--color-ground);
   color: var(--color-ink);
@@ -20,6 +24,10 @@ body {
   margin: 0;
 }
 
+strong {
+  font-weight: 600;
+}
+
 button,
 input,
 textarea {
@@ -27,7 +35,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -36,6 +44,9 @@ textarea {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  /* Trame de points, à peine visible : la lumière vient du contenu. */
+  background-image: radial-gradient(rgb(79 216 255 / 12%) 1px, transparent 1.2px);
+  background-size: 26px 26px;
 }
 
 .shell__banners {
@@ -72,46 +83,57 @@ textarea {
   margin: 0;
   font-family: var(--font-display);
   padding-bottom: 8px;
-  border-bottom: 3px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-accent);
   font-size: 3rem;
-  font-weight: 600;
+  font-weight: 300;
   letter-spacing: 0.04em;
 }
 
 .shell__footer {
   padding: 8px 16px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-ground);
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   text-align: right;
 }
 
 .screen__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 400;
 }
 
 .banner {
   margin: 0;
   padding: 10px 14px;
+  border: 1px solid var(--color-line);
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 
 .banner--warning {
-  border-left: 4px solid var(--color-warning);
+  border-color: var(--color-warning);
 }
 
 .banner--info {
-  border-left: 4px solid var(--color-muted);
+  border-color: var(--color-muted);
 }
 
 .button {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--color-accent);
+  --cut: 9px;
+
+  min-height: 44px;
+  padding: 8px 20px;
+  /* Transparente à l'écran, visible en contraste élevé, où les fonds disparaissent. */
+  border: 1px solid transparent;
+  /* Deux coins biseautés, en dégradé : `clip-path` couperait aussi le contour de focus. */
+  background:
+    linear-gradient(135deg, transparent var(--cut), var(--color-accent) calc(var(--cut) + 0.5px))
+      left / 51% 100% no-repeat border-box,
+    linear-gradient(-45deg, transparent var(--cut), var(--color-accent) calc(var(--cut) + 0.5px))
+      right / 51% 100% no-repeat border-box;
   color: var(--color-ground);
   font-weight: 600;
   cursor: pointer;

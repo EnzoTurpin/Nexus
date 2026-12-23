@@ -13,7 +13,7 @@
 }
 
 .profiles__note {
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
 .profiles__settings {
@@ -38,7 +38,8 @@
   gap: 8px;
   width: 300px;
   padding: 24px;
-  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 
@@ -48,23 +49,25 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-ground);
+  border: 1px solid var(--color-accent);
+  background: var(--color-tint);
+  color: var(--color-ink);
   font-family: var(--font-display);
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 300;
 }
 
 .profile-card__name {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.25rem;
+  font-weight: 500;
 }
 
 .profile-card__meta {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
 .profile-card__form {
