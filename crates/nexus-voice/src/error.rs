@@ -15,6 +15,12 @@ pub enum VoiceError {
     /// Le modèle ne se charge pas ou ne rend rien.
     #[error("reconnaissance de la parole en échec")]
     Recognition,
+    /// Aucune sortie de son, ou sortie débranchée ou occupée.
+    #[error("haut-parleur indisponible")]
+    Loudspeaker,
+    /// Le modèle de la parole ne se charge pas ou ne rend aucun son.
+    #[error("synthèse de la parole en échec")]
+    Synthesis,
     /// Téléchargement coupé, ou fichier reçu différent de celui attendu.
     #[error("téléchargement des modèles en échec")]
     Download,

@@ -187,3 +187,30 @@ fn should_pin_https_revision_when_listening_models_described() {
     assert!(store.https_only && store.source.starts_with("https://"));
     assert_eq!(store.total_bytes(), 671_607_391);
 }
+
+#[test]
+fn should_pin_https_revision_when_speaking_models_described() {
+    // Act
+    let store = ModelStore::speaking(Path::new("modeles"));
+
+    // Assert
+    assert!(store.https_only && store.source.starts_with("https://"));
+    assert_eq!(store.total_bytes(), 145_295_768);
+}
+
+#[tokio::test]
+async fn should_miss_nothing_when_model_installed() {
+    // Arrange
+    let dir = folder();
+    let store = store(&dir, serve("200 OK", "bonjour").await);
+    let before = store.missing_bytes();
+
+    // Act
+    store
+        .install(&|_| {}, &CancellationToken::new())
+        .await
+        .expect("modèle installé");
+
+    // Assert
+    assert_eq!((before, store.missing_bytes()), (7, 0));
+}
