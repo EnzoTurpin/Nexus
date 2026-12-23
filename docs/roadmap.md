@@ -7,8 +7,8 @@ besoin (voir [ADR-0001](adr/0001-workspace-tauri-react.md)).
 |---|---|---|
 | 0 | Fondations | terminée |
 | 1 | Cerveau, chat, profils, mémoire | terminée (v0.1.0) |
-| 2 | Notes, tâches et rappels ; fichiers ; lancement d'applications | en cours |
-| 3 | Voix locale | à venir |
+| 2 | Notes, tâches et rappels ; applications ; fichiers ; recherche web | terminée |
+| 3 | Voix locale | en cours |
 | 4 | Vision de l'écran et contrôle du PC | à venir |
 | 5 | Tâches complexes, routines, installateur | à venir |
 
@@ -309,7 +309,7 @@ Points reportés par l'étape 3c :
 | Phase | Livrables | Risques |
 |---|---|---|
 | 2 | Notes, tâches et rappels (ordonnanceur persistant, rattrapage au démarrage, lancement avec Windows) ; fichiers (dossiers autorisés, chemins canonicalisés, jonctions refusées, corbeille) ; index des applications ; recherche web | notifications Windows invisibles tant que l'application n'est pas installée ; contournement de chemins ; coût des recherches ; le dossier de données de NEXUS est interdit à l'outil fichiers, et écrire en mémoire après avoir lu un contenu extérieur demande confirmation |
-| 3 | Chaîne vocale locale : micro, rééchantillonnage, détection de voix, Whisper, agent, synthèse phrase par phrase ; appui pour parler avant le mot d'éveil | build GPU (RTX 5070 Ti) ; écho de la synthèse dans le micro ; qualité du français ; une confirmation vocale peut être usurpée |
+| 3 | Voix locale ([ADR-0020](adr/0020-voix.md), proposé) : 10a parler en maintenant un bouton ou Ctrl+Alt+N ; 10b lecture de la réponse ; 10c mot d'éveil « Nexus » | écho de la synthèse dans le micro ; fausses détections du mot d'éveil ; mémoire du modèle |
 | 4 | Contrôle du PC : captures redimensionnées, clavier et souris via `SendInput`, UI Automation, surcouche exclue des captures | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
 | 5 | Plans multi-étapes, routines, consolidation des préférences, identification vocale, installateur signé, sauvegarde | la voix n'authentifie pas ; signature de code (SmartScreen) |
 

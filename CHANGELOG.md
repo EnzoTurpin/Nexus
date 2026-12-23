@@ -57,10 +57,14 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Lire une page web : NEXUS ouvre une adresse que tu as écrite, ou qu'une recherche a trouvée, page ou PDF,
   et répond d'après son contenu. Après la lecture d'un fichier, il montre l'adresse et demande un accord.
 - NEXUS dit qu'une application est bloquée par le profil, au lieu de la dire introuvable.
+- Parler à NEXUS : maintiens le bouton « Parler » ou Ctrl+Alt+N, parle, et le texte reconnu part comme un
+  message écrit. La reconnaissance se fait sur le PC ; le son n'est ni enregistré ni envoyé. Un témoin
+  montre quand le micro est ouvert. La voix est coupée au départ : chaque profil l'active dans ses
+  réglages, PIN redemandé, et télécharge une fois 672 Mo. Nouvelles dépendances : `sherpa-onnx`, `cpal` et `reqwest`.
 
 ### Changed
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
-- La base d'un profil passe en version 7 et le registre des profils en version 4 : ils ne
+- La base d'un profil passe en version 7 et le registre des profils en version 5 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.
 
 ## [0.1.0] - 2026-12-21

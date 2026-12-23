@@ -50,6 +50,18 @@ Mémoire à long terme et outils (étape 3b) :
 - Le journal d'audit consigne chaque appel d'un outil connu, avec le nom tiré du registre, jamais
   un texte fourni par le modèle. Un appel d'outil inconnu n'est pas consigné.
 
+## Amendement proposé le 2026-12-23
+
+Voix (étape 10a, [ADR-0020](0020-voix.md)), en attente de validation :
+
+- **Micro ouvert à l'insu de l'utilisateur** : il ne s'ouvre que si le profil a activé la voix et si la
+  fenêtre peut le montrer ; verrouillage et arrêt d'urgence le ferment.
+- **Phrase dite par quelqu'un d'autre** : elle ne donne aucun droit de plus qu'un message écrit. Aucune
+  confirmation ne se donne à la voix, même pour une action réversible : cela remplace la règle
+  prévue plus haut pour la phase 3.
+- **Modèle ou bibliothèque modifiés** : empreintes vérifiées. NEXUS se connecte pour cela à un nouveau
+  serveur, Hugging Face, seulement quand l'utilisateur demande le téléchargement.
+
 ## Conséquences
 
 - Chaque nouvelle fonctionnalité se situe dans ce tableau ; une menace nouvelle met cet ADR à jour.
