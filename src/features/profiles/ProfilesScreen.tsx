@@ -38,27 +38,41 @@ export function ProfilesScreen() {
           <ProfileCard key={profile.id} profile={profile} unlock={trackedUnlock} />
         ))}
       </ul>
+      <ProfilesActions
+        settingsDisabled={unlocking}
+        onCreate={() => {
+          setCreating(true);
+        }}
+        onSettings={() => {
+          dispatch({ type: "generalSettingsOpened" });
+        }}
+      />
+      <p className="profiles__note">{t("profiles.screen.sharedFiles")}</p>
+    </section>
+  );
+}
+
+interface ProfilesActionsProps {
+  readonly settingsDisabled: boolean;
+  readonly onCreate: () => void;
+  readonly onSettings: () => void;
+}
+
+function ProfilesActions({ settingsDisabled, onCreate, onSettings }: ProfilesActionsProps) {
+  return (
+    <div className="profiles__actions">
+      <button type="button" className="button button--quiet" onClick={onCreate}>
+        {t("profiles.create.open")}
+      </button>
       <button
         type="button"
         className="button button--quiet"
-        onClick={() => {
-          setCreating(true);
-        }}
-      >
-        {t("profiles.create.open")}
-      </button>
-      <p className="profiles__note">{t("profiles.screen.sharedFiles")}</p>
-      <button
-        type="button"
-        className="button button--quiet profiles__settings"
-        disabled={unlocking}
-        onClick={() => {
-          dispatch({ type: "generalSettingsOpened" });
-        }}
+        disabled={settingsDisabled}
+        onClick={onSettings}
       >
         {t("profiles.screen.settings")}
       </button>
-    </section>
+    </div>
   );
 }
 

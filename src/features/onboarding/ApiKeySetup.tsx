@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import { useAppContext } from "../../app/AppContext";
+import { NexusCore } from "../../components/core/NexusCore";
 import { FormError } from "../../components/FormError";
 import { TextField } from "../../components/TextField";
 import { t } from "../../i18n/translate";
@@ -20,6 +21,7 @@ export function ApiKeySetup() {
 
   return (
     <form className="onboarding" onSubmit={entry.submit} noValidate>
+      <NexusCore state="idle" className="core--backdrop" />
       <h2 className="screen__title">{t("onboarding.apiKey.title")}</h2>
       <p className="onboarding__intro">{t("onboarding.apiKey.intro")}</p>
       <TextField

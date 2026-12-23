@@ -7,6 +7,7 @@ import { useCountdown } from "../../hooks/useCountdown";
 import { t } from "../../i18n/translate";
 import { toIpcFailure } from "../../services/ipc/IpcFailure";
 import type { ProfileSummary } from "../../types/Ipc.types";
+import { ProfileFace } from "./ProfileFace";
 import { profileInitials } from "./profileId";
 import type { Unlock } from "./useUnlock";
 
@@ -39,9 +40,10 @@ export function ProfileCard({
 
   return (
     <li className="profile-card">
-      <span className="profile-card__avatar" aria-hidden="true">
-        {profileInitials(profile.displayName)}
-      </span>
+      <ProfileFace
+        initials={profileInitials(profile.displayName)}
+        digits={profile.hasPin ? pin.length : null}
+      />
       <h3 className="profile-card__name">{profile.displayName}</h3>
       <p className="profile-card__meta">
         {t(profile.hasPin ? "profiles.card.withPin" : "profiles.card.withoutPin")}

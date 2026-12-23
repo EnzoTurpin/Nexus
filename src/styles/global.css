@@ -67,8 +67,19 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 32px;
+  padding: 20px 32px;
   text-align: center;
+}
+
+/* Un formulaire de premier lancement se lit à gauche, le noyau en décor à droite. */
+.shell__screen:has(.core--backdrop) {
+  align-items: flex-start;
+  padding-left: max(32px, 7vw);
+  text-align: left;
+}
+
+.shell__screen:has(.core--backdrop) .shell__content {
+  align-items: flex-start;
 }
 
 /* Écran principal : la fenêtre entière, et seule la liste des messages défile. Une fenêtre trop
@@ -102,7 +113,7 @@ textarea {
   font-family: var(--font-display);
   padding-bottom: 8px;
   border-bottom: 1px solid var(--color-accent);
-  font-size: 3rem;
+  font-size: 2.4rem;
   font-weight: 300;
   letter-spacing: 0.04em;
 }
