@@ -37,6 +37,11 @@ impl AppCore {
     /// Ferme `session`, puis recopie ses rappels même si la fermeture a échoué : la session est
     /// déjà retirée, et l'index ne doit pas rester périmé.
     pub(crate) async fn close_and_sync(&self, session: &Session) -> Result<(), SessionError> {
+        // Le micro se ferme avant tout le reste, que Windows peut ralentir ; `close` y revient et rend
+        // un éventuel échec.
+        if let Err(error) = session.listening.close() {
+            tracing::error!(%error, "micro non fermé au verrouillage");
+        }
         // Effacées avant d'attendre la fin du tour : une fermeture coupée par un délai les efface.
         self.clear_notices(&session.profile).await;
         let closed = session.close().await;

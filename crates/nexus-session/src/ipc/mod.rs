@@ -12,6 +12,7 @@ mod history;
 mod profile;
 mod reminders;
 mod usage;
+mod voice;
 
 pub use apps::ApplicationDto;
 #[cfg(test)]
@@ -27,6 +28,7 @@ pub use profile::{
 };
 pub use reminders::{MissedReminderDto, MissedRemindersDto};
 pub use usage::{BudgetStatusDto, MonthlyUsageDto};
+pub use voice::{VoiceEventDto, VoiceStatusDto, VoiceStopReason};
 
 use nexus_core::Capability;
 
