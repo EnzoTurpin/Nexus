@@ -4,6 +4,7 @@ export const SETTINGS_SECTIONS = {
   profile: "form-settings-title",
   autonomy: "autonomy-settings-title",
   capabilities: "capabilities-settings-title",
+  voice: "voice-settings-title",
   folders: "folders-settings-title",
   apps: "apps-settings-title",
   pin: "pin-settings-title",

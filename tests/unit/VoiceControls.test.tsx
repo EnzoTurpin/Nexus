@@ -331,6 +331,20 @@ describe("VoiceControls", () => {
     expect(screen.queryByRole("button", { name: "Silence" })).toBeNull();
   });
 
+  it("should move the core when NEXUS speaks", async () => {
+    // Arrange
+    const { handlers, emit } = voiceBackend();
+    openProfile(handlers);
+    const { container } = render(<App />);
+    await talkButton();
+
+    // Act
+    emit({ kind: "speaking", active: true });
+
+    // Assert
+    expect(container.querySelector(".core--speaking")).not.toBeNull();
+  });
+
   it("should move the focus to the talk button when reading ends by itself", async () => {
     // Arrange
     const { handlers, emit } = voiceBackend();

@@ -1,5 +1,7 @@
-/** Mots affichés au centre du noyau (ADR-0020), redits en entier ailleurs dans l'écran. */
+/** Mots affichés au centre du noyau (ADR-0021), redits en entier ailleurs dans l'écran. */
 export const core = {
+  "core.state.listening": "t'écoute",
+  "core.state.speaking": "te parle",
   "core.state.thinking": "réfléchit",
   "core.state.replying": "répond",
   "core.state.confirming": "accord",

@@ -1,7 +1,8 @@
-import { type KeyboardEvent, type Ref, type SubmitEvent, useId, useState } from "react";
+import { type KeyboardEvent, type Ref, type SubmitEvent, useEffect, useId, useState } from "react";
 
 import { MAX_MESSAGE_CHARS } from "../../constants/MESSAGE";
 import { t } from "../../i18n/translate";
+import { type VoiceActivity, voiceActivityOf } from "./coreState";
 import { useVoice } from "./useVoice";
 import { VoiceControls } from "./VoiceControls";
 
@@ -13,6 +14,8 @@ interface ComposerProps {
   /** Envoie le message ; faux si le tour a échoué, et le texte revient alors dans le champ. */
   readonly onSend: (text: string, dictated: boolean) => Promise<boolean>;
   readonly onStop: () => void;
+  /** Ce que fait la voix, pour le noyau ; doit rester la même fonction d'un rendu à l'autre. */
+  readonly onVoice: (activity: VoiceActivity) => void;
   readonly inputRef?: Ref<HTMLTextAreaElement>;
 }
 
@@ -23,7 +26,7 @@ function isTooLong(text: string): boolean {
 }
 
 /** Brouillon, envoi et voix : un texte entendu part comme un message écrit. */
-function useComposer({ busy, disabled, onSend }: ComposerProps) {
+function useComposer({ busy, disabled, onSend, onVoice }: ComposerProps) {
   const [text, setText] = useState("");
   const tooLong = isTooLong(text);
   const canSend = !busy && !disabled && !tooLong && text.trim() !== "";
@@ -49,6 +52,11 @@ function useComposer({ busy, disabled, onSend }: ComposerProps) {
       if (!sent) keep();
     });
   });
+
+  const activity = voiceActivityOf(voice);
+  useEffect(() => {
+    onVoice(activity);
+  }, [activity, onVoice]);
 
   return { text, setText, tooLong, canSend, send, voice };
 }

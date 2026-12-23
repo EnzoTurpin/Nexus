@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { useAppContext } from "../../app/AppContext";
 import { FormError } from "../../components/FormError";
@@ -12,7 +12,7 @@ import { ConversationLog } from "./ConversationLog";
 import type { ConversationState } from "./conversationReducer";
 import { activityText } from "./conversationText";
 import { TurnNotices } from "./TurnNotices";
-import { coreStateOf } from "./coreState";
+import { coreStateOf, type VoiceActivity } from "./coreState";
 import { useConversation } from "./useConversation";
 import "./conversation.css";
 
@@ -38,6 +38,7 @@ export function ConversationView() {
   const input = useRef<HTMLTextAreaElement>(null);
   const { stop, fresh } = useTurnControls(clear, input);
   const clearStopError = stop.clearError;
+  const [voice, setVoice] = useState<VoiceActivity>(null);
   const busy = state.live !== null;
   const ready = state.load.status === "ready";
 
@@ -49,7 +50,7 @@ export function ConversationView() {
 
   return (
     <div className="conversation-layout">
-      <ConversationCore state={coreStateOf(state)} shown={shown} />
+      <ConversationCore state={coreStateOf(state, voice)} shown={shown} />
       <div ref={area} className="conversation-area" tabIndex={-1}>
         <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
         <HistoryContent state={state} onRetry={retry} />
@@ -69,6 +70,7 @@ export function ConversationView() {
             return send(text, dictated);
           }}
           onStop={stop.run}
+          onVoice={setVoice}
         />
       </div>
     </div>
