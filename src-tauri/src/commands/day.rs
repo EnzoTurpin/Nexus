@@ -1,4 +1,4 @@
-//! Commande des repères du jour (ADR-0020, D8).
+//! Commande des repères du jour (ADR-0021, D8).
 
 use nexus_session::AppCore;
 use nexus_session::ipc::{DaySummaryDto, IpcError};

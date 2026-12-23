@@ -1,4 +1,4 @@
-//! Repères du jour du profil ouvert (ADR-0020, D8).
+//! Repères du jour du profil ouvert (ADR-0021, D8).
 
 use nexus_storage::TaskFilter;
 

@@ -1,4 +1,4 @@
-//! Repères du jour, montrés autour du noyau (ADR-0020, D8).
+//! Repères du jour, montrés autour du noyau (ADR-0021, D8).
 
 use nexus_storage::Reminder;
 use serde::Serialize;

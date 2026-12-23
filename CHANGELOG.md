@@ -70,7 +70,7 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour
   ce qui demande ton attention, rouge pour une action critique. Une seule police, Saira Semi
   Condensed, embarquée, remplace Space Grotesk et Inter.
-- Conversation : un noyau animé montre si NEXUS réfléchit, répond ou attend ton accord. L'écran occupe
+- Conversation : un noyau animé montre si NEXUS t'écoute, réfléchit, répond, te parle ou attend ton accord. L'écran occupe
   toute la fenêtre, et seule la liste des messages défile. Les anneaux restent immobiles si Windows
   demande de réduire les animations.
 - Repères du jour autour du noyau : le prochain rappel, les tâches à faire et la dépense du mois. Le

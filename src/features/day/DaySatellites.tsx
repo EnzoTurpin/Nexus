@@ -47,7 +47,7 @@ interface DaySatellitesProps {
   readonly paused: boolean;
 }
 
-/** Prochain rappel, tâches à faire et dépense du mois, autour du noyau (ADR-0020, D8). */
+/** Prochain rappel, tâches à faire et dépense du mois, autour du noyau (ADR-0021, D8). */
 export function DaySatellites({ paused }: DaySatellitesProps) {
   const { summary, usage } = useDaySummary(paused);
   const satellites = [

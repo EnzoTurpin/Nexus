@@ -6,7 +6,7 @@ import { t } from "../i18n/translate";
 import "./emergencyStop.css";
 
 /**
- * Confirme un arrêt d'urgence, sur n'importe quel écran (ADR-0020, D5). Elle ne dit que ce que
+ * Confirme un arrêt d'urgence, sur n'importe quel écran (ADR-0021, D5). Elle ne dit que ce que
  * l'interface sait : l'arrêt a eu lieu. Échap ou « Fermer » la ferme.
  */
 export function EmergencyStopDialog({ onDismiss }: { readonly onDismiss: () => void }) {
