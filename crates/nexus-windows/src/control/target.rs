@@ -1,0 +1,143 @@
+//! Fenêtre d'une tâche, la seule où NEXUS agit.
+
+use windows::Win32::Foundation::{HWND, POINT};
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowExW, GA_ROOT, GA_ROOTOWNER, GetAncestor, GetForegroundWindow,
+    GetWindowThreadProcessId, SetForegroundWindow, WindowFromPoint,
+};
+use windows::core::w;
+
+use super::program::{Process, Program};
+use super::watch::UserWatch;
+use super::{ControlError, ScreenPoint};
+use crate::screen::{chosen, class_name, list_windows};
+use crate::session::is_away;
+
+/// Fenêtre d'une tâche, choisie une fois. Ses boîtes de dialogue en font partie.
+pub struct ControlledWindow {
+    /// Adresse de la fenêtre : `HWND` ne passe pas d'un fil à l'autre.
+    window: usize,
+    /// Programme affiché dans la fenêtre.
+    process: Process,
+    /// Processus qui possède la fenêtre : pour une application du Store, un cadre de Windows.
+    owner_id: u32,
+}
+
+impl ControlledWindow {
+    /// Fenêtre où l'utilisateur travaille : celle du premier plan ou, si c'est NEXUS, la première derrière.
+    ///
+    /// # Errors
+    ///
+    /// Aucune fenêtre, ou une fenêtre que NEXUS ne peut pas piloter.
+    pub fn in_use() -> Result<Self, ControlError> {
+        let window = chosen(&list_windows()?).ok_or(ControlError::NoWindow)?;
+        Self::new(root_owner(window))
+    }
+
+    pub(super) fn new(window: HWND) -> Result<Self, ControlError> {
+        let process_id = process_of(window).ok_or(ControlError::NoWindow)?;
+        if process_id == std::process::id() {
+            return Err(ControlError::OwnWindow);
+        }
+        let process = Process::open(shown_process(window, process_id)?)?;
+        if process.is_elevated()? {
+            return Err(ControlError::Elevated);
+        }
+        Ok(Self {
+            window: window.0.expose_provenance(),
+            process,
+            owner_id: process_id,
+        })
+    }
+
+    /// Programme de la fenêtre.
+    ///
+    /// # Errors
+    ///
+    /// Refus de Windows.
+    pub fn program(&self) -> Result<Program, ControlError> {
+        self.process.program()
+    }
+
+    /// Met la fenêtre devant. Windows ne l'accepte que si NEXUS y est, par exemple juste après un clic
+    /// dans sa fenêtre.
+    ///
+    /// # Errors
+    ///
+    /// [`ControlError::NotInFront`] si Windows refuse.
+    pub fn bring_to_front(&self) -> Result<(), ControlError> {
+        // SAFETY: aucun pointeur vers notre mémoire ; une fenêtre disparue est refusée par Windows.
+        if unsafe { SetForegroundWindow(self.handle()) }.as_bool() {
+            Ok(())
+        } else {
+            Err(ControlError::NotInFront)
+        }
+    }
+
+    pub(super) fn handle(&self) -> HWND {
+        HWND(std::ptr::with_exposed_provenance_mut(self.window))
+    }
+
+    /// Vérifie, juste avant une action, que rien n'a changé : session ouverte, utilisateur au repos,
+    /// fenêtre devant.
+    pub(super) fn ready(&self, watch: &UserWatch) -> Result<(), ControlError> {
+        if is_away() {
+            return Err(ControlError::Away);
+        }
+        if watch.has_moved() {
+            return Err(ControlError::UserActive);
+        }
+        // SAFETY: aucun argument ; la fenêtre peut être nulle, et n'est alors pas à la tâche.
+        if self.owns(unsafe { GetForegroundWindow() }) {
+            Ok(())
+        } else {
+            Err(ControlError::NotInFront)
+        }
+    }
+
+    /// Vérifie que la fenêtre de la tâche, et pas une autre posée dessus, recevrait un clic à `point`.
+    pub(super) fn holds(&self, point: ScreenPoint) -> Result<(), ControlError> {
+        let point = POINT {
+            x: point.x,
+            y: point.y,
+        };
+        // SAFETY: le point est passé par valeur.
+        if self.owns(unsafe { WindowFromPoint(point) }) {
+            Ok(())
+        } else {
+            Err(ControlError::Elsewhere)
+        }
+    }
+
+    fn owns(&self, window: HWND) -> bool {
+        // La page d'une application web est une fenêtre d'un autre processus, posée dans la sienne : seule
+        // compte la fenêtre qui la contient.
+        // SAFETY: aucun pointeur ; une fenêtre disparue rend une fenêtre nulle, qui n'a pas de processus.
+        let top = unsafe { GetAncestor(window, GA_ROOT) };
+        process_of(top) == Some(self.owner_id) && root_owner(window) == self.handle()
+    }
+}
+
+/// Processus du programme affiché : le cadre d'une application du Store appartient à Windows.
+fn shown_process(window: HWND, owner_id: u32) -> Result<u32, ControlError> {
+    if class_name(window) != "ApplicationFrameWindow" {
+        return Ok(owner_id);
+    }
+    // SAFETY: textes constants terminés par un zéro.
+    let content =
+        unsafe { FindWindowExW(Some(window), None, w!("Windows.UI.Core.CoreWindow"), None) }?;
+    process_of(content).ok_or(ControlError::NoWindow)
+}
+
+/// Fenêtre principale à laquelle `window` appartient : une boîte de dialogue rend celle qui l'a ouverte.
+fn root_owner(window: HWND) -> HWND {
+    // SAFETY: aucun pointeur ; une fenêtre disparue rend une fenêtre nulle.
+    unsafe { GetAncestor(window, GA_ROOTOWNER) }
+}
+
+fn process_of(window: HWND) -> Option<u32> {
+    let mut process = 0_u32;
+    // SAFETY: `process` est une variable locale, vivante pendant l'appel.
+    let thread = unsafe { GetWindowThreadProcessId(window, Some(&raw mut process)) };
+    (thread != 0 && process != 0).then_some(process)
+}

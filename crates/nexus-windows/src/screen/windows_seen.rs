@@ -24,7 +24,7 @@ const SHELL_CLASSES: [&str; 4] = [
 
 /// Fenêtre visible, telle que le choix de l'écran la voit.
 #[derive(Clone, Copy)]
-pub(super) struct Seen {
+pub(crate) struct Seen {
     window: HWND,
     /// Fenêtre de ce programme.
     is_own: bool,
@@ -47,7 +47,7 @@ enum Role {
 
 /// Fenêtre où l'utilisateur travaille : celle du premier plan ou, si c'est NEXUS ou le bureau, la
 /// première derrière, de l'avant vers l'arrière. Une fenêtre toujours devant ne vaut qu'à défaut d'autre.
-pub(super) fn chosen(windows: &[Seen]) -> Option<HWND> {
+pub(crate) fn chosen(windows: &[Seen]) -> Option<HWND> {
     let of_user = || windows.iter().filter(|seen| !seen.is_own);
     let applications = || of_user().filter(|seen| seen.role == Role::Application);
     of_user()
@@ -58,7 +58,7 @@ pub(super) fn chosen(windows: &[Seen]) -> Option<HWND> {
 }
 
 /// Fenêtres visibles, de l'avant vers l'arrière.
-pub(super) fn list_windows() -> Result<Vec<Seen>, ScreenError> {
+pub(crate) fn list_windows() -> Result<Vec<Seen>, ScreenError> {
     let mut found: Vec<HWND> = Vec::new();
     let target = LPARAM((&raw mut found).expose_provenance().cast_signed());
     // SAFETY: l'appel est synchrone : `found` vit pendant toute l'énumération, et `collect` est seule à
@@ -138,7 +138,7 @@ fn is_cloaked(window: HWND) -> bool {
     asked.is_err() || cloaked != 0
 }
 
-fn class_name(window: HWND) -> String {
+pub(crate) fn class_name(window: HWND) -> String {
     let mut name = [0_u16; 64];
     // SAFETY: le tampon annonce sa taille et vit pendant l'appel ; un nom trop long est coupé.
     let length = unsafe { GetClassNameW(window, &mut name) };

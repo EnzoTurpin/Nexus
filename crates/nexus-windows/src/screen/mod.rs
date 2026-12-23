@@ -7,7 +7,8 @@ use windows::Win32::Graphics::Gdi::{
 };
 
 use pixels::copy_area;
-use windows_seen::{HiddenWindows, chosen, list_windows};
+use windows_seen::HiddenWindows;
+pub(crate) use windows_seen::{chosen, class_name, list_windows};
 
 mod pixels;
 mod windows_seen;
