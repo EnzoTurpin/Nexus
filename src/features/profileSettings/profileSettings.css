@@ -140,6 +140,11 @@
   gap: 12px;
 }
 
+.speech-voice .field__input {
+  flex: 1;
+  width: auto;
+}
+
 /* Atteint par la navigation : le titre ne se colle pas au bord. */
 :is(.profile-settings__heading, .choices > legend) {
   scroll-margin-top: 28px;
