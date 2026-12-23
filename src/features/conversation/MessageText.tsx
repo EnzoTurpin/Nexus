@@ -45,31 +45,39 @@ function MessageBlock({ block, open }: { readonly block: Block; readonly open: O
         </pre>
       );
     case "list":
-      return (
-        <ul className="message__list">
-          {block.items.map((item, index) => (
-            <MessageItem key={index} item={item} open={open} />
-          ))}
-        </ul>
-      );
+      return <MessageList items={block.items} open={open} />;
     case "heading":
-    case "paragraph":
       return (
-        <p className={block.kind === "heading" ? "message__heading" : "message__text"}>
+        <p role="heading" aria-level={3} className="message__heading">
           {inline(markdownInline(block.text), open)}
         </p>
       );
+    case "paragraph":
+      return <p className="message__text">{inline(markdownInline(block.text), open)}</p>;
   }
 }
 
-function MessageItem({ item, open }: { readonly item: ListItem; readonly open: OpenLink }) {
+interface MessageListProps {
+  readonly items: readonly ListItem[];
+  readonly open: OpenLink;
+}
+
+/** Les puces et les numéros sont du texte : une même liste peut mêler les deux. */
+function MessageList({ items, open }: MessageListProps) {
   return (
-    <li className={`message__item message__item--depth-${String(item.depth)}`}>
-      <span className="message__marker">
-        {item.number === null ? "•" : `${String(item.number)}.`}
-      </span>
-      <span className="message__text">{inline(markdownInline(item.text), open)}</span>
-    </li>
+    <ul className="message__list">
+      {items.map((item, index) => (
+        <li key={index} className="message__item">
+          <span className="message__marker">
+            {item.number === null ? "•" : `${String(item.number)}.`}
+          </span>
+          <div>
+            <span className="message__text">{inline(markdownInline(item.text), open)}</span>
+            {item.children.length === 0 ? null : <MessageList items={item.children} open={open} />}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -95,10 +103,12 @@ interface AddressProps {
   readonly open: (address: string) => void;
 }
 
+/** `dir` isole l'adresse : un caractère de sens d'écriture dans le titre ne peut pas la renverser. */
 function Address({ address, open }: AddressProps) {
   return (
     <span
       role="link"
+      dir="ltr"
       tabIndex={0}
       className="message__link"
       onClick={() => {
