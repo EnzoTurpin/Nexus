@@ -17,6 +17,8 @@ auto-launch = "=0.6.1"
 # Managed Agents.
 anthropic = { version = "=0.2.0", default-features = false, features = ["rustls"] }
 argon2 = "=0.6.0"
+# Capture du micro (ADR-0020), par l'API audio de Windows (WASAPI).
+cpal = "=0.18.2"
 futures-util = { version = "0.3.34", default-features = false }
 # Lecture des PDF (ADR-0018, D10), entièrement en Rust.
 hayro-interpret = "=0.10.0"
@@ -29,9 +31,12 @@ nexus-core = { path = "crates/nexus-core" }
 nexus-documents = { path = "crates/nexus-documents" }
 nexus-session = { path = "crates/nexus-session" }
 nexus-storage = { path = "crates/nexus-storage" }
+nexus-voice = { path = "crates/nexus-voice" }
 nexus-windows = { path = "crates/nexus-windows" }
 # Contenu XML des documents Word.
 quick-xml = "=0.42.0"
+# Téléchargement des modèles de voix (ADR-0020) ; même version que celle du SDK anthropic.
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "stream"] }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
 secrecy = "0.10.3"
 serde = { version = "1.0.230", features = ["derive"] }
@@ -42,6 +47,8 @@ unicode-normalization = "=0.1.26"
 sha2 = "=0.11.3"
 # Arrêt d'urgence sur un raccourci global (ADR-0009), enregistré côté Rust seulement.
 tauri-plugin-global-shortcut = "2.4.1"
+# Reconnaissance de la parole sur le PC (ADR-0020), liée en statique à onnxruntime.
+sherpa-onnx = "=2.0.4"
 # Fenêtre de choix d'un dossier (ADR-0018), ouverte depuis Rust seulement.
 tauri-plugin-dialog = "2.9.0"
 tauri-plugin-single-instance = "2.5.5"
