@@ -2,8 +2,8 @@
 
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowExW, GA_ROOT, GA_ROOTOWNER, GetAncestor, GetForegroundWindow,
-    GetWindowThreadProcessId, SetForegroundWindow, WindowFromPoint,
+    FindWindowExW, GA_ROOT, GA_ROOTOWNER, GUITHREADINFO, GetAncestor, GetForegroundWindow,
+    GetGUIThreadInfo, GetWindowThreadProcessId, SetForegroundWindow, WindowFromPoint,
 };
 use windows::core::w;
 
@@ -12,6 +12,12 @@ use super::watch::UserWatch;
 use super::{ControlError, ScreenPoint};
 use crate::screen::{chosen, class_name, list_windows};
 use crate::session::is_away;
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "quelques dizaines d'octets"
+)]
+const GUI_THREAD_INFO_SIZE: u32 = size_of::<GUITHREADINFO>() as u32;
 
 /// Fenêtre d'une tâche, choisie une fois. Ses boîtes de dialogue en font partie.
 pub struct ControlledWindow {
@@ -114,8 +120,41 @@ impl ControlledWindow {
         // compte la fenêtre qui la contient.
         // SAFETY: aucun pointeur ; une fenêtre disparue rend une fenêtre nulle, qui n'a pas de processus.
         let top = unsafe { GetAncestor(window, GA_ROOT) };
-        process_of(top) == Some(self.owner_id) && root_owner(window) == self.handle()
+        process_of(top) == Some(self.owner_id)
+            && (root_owner(window) == self.handle()
+                || opener(top).is_some_and(|opener| root_owner(opener) == self.handle()))
     }
+}
+
+/// Fenêtre qui a ouvert `popup`, si c'est un menu ou une liste déroulante : Windows ne les rattache pas à
+/// elle, et seul leur fil d'exécution le dit.
+fn opener(popup: HWND) -> Option<HWND> {
+    let class = class_name(popup);
+    let is_menu = class == "#32768";
+    if !is_menu && class != "ComboLBox" {
+        return None;
+    }
+    // SAFETY: aucun pointeur ; une fenêtre disparue rend le fil 0.
+    let thread = unsafe { GetWindowThreadProcessId(popup, None) };
+    // Le fil 0 désignerait celui du premier plan, quel qu'il soit.
+    if thread == 0 {
+        return None;
+    }
+    let mut state = GUITHREADINFO {
+        cbSize: GUI_THREAD_INFO_SIZE,
+        ..Default::default()
+    };
+    // SAFETY: `state` annonce sa taille et vit pendant l'appel.
+    if let Err(error) = unsafe { GetGUIThreadInfo(thread, &raw mut state) } {
+        tracing::debug!(code = %error.code(), "menu sans fenêtre connue");
+        return None;
+    }
+    let opener = if is_menu {
+        state.hwndMenuOwner
+    } else {
+        state.hwndActive
+    };
+    (!opener.is_invalid()).then_some(opener)
 }
 
 /// Processus du programme affiché : le cadre d'une application du Store appartient à Windows.
