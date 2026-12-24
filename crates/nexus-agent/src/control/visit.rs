@@ -24,7 +24,8 @@ const BETWEEN_READS: Duration = Duration::from_millis(400);
 const AUDITED: &str = "use_application.visit";
 
 const NO_ADDRESS: &str = "NEXUS n'a pas pu lire l'adresse de la page, ou ce n'est pas celle d'un site \
-     d'Internet : il n'agit pas dans une page qu'il ne reconnaît pas.";
+     d'Internet : il n'agit pas dans une page qu'il ne reconnaît pas. Un volet du navigateur ouvert à côté de la page \
+     peut en être la cause.";
 const REFUSED_SITE: &str = "Cette page est celle d'une banque, d'un site de paiement ou d'un site que \
      l'utilisateur refuse : NEXUS n'y agit jamais. Ne cherche pas à contourner ce choix.";
 const REJECTED: &str = "La tâche a mené à un autre site, et l'utilisateur ne l'a pas accepté.";

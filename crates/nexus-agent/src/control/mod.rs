@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod agree_tests;
 mod browser;
+#[cfg(test)]
+mod browser_tests;
 mod calls;
 mod exchange;
 mod gesture;

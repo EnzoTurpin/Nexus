@@ -46,6 +46,14 @@ dit pas d'avance ce qu'il déclenche.
     Recharger : ni onglet, ni menu, ni extension, ni fichier téléchargé. Une adresse `javascript:`, un fichier ou
     une autre application ne s'écrivent pas.
   - Un bouton qui paie ou commande est refusé, sans question.
+  - Un lien vers un site déjà accepté se suit sans accord, si son nom est anodin ; vers un autre site, la boîte
+    montre où il mène.
+  - L'accord vaut pour la page et ce qu'elle affiche, cadres d'autres sites compris. Agir dans un tel cadre
+    demande un accord qui nomme son site. Dans le cadre d'un site refusé, tout geste est refusé, mais ce cadre
+    reste visible dans l'image de la page.
+  - Dans un champ, les flèches haut et bas sont refusées : elles choisissent une suggestion du navigateur, qui
+    remplirait le formulaire avec les données de l'utilisateur. Ctrl avec une touche de page change d'onglet, et
+    est refusé.
 - **D8. Dépense.** Une tâche dispose de 0,50 $ et de 30 actions. Arrivée à l'une des deux limites, elle se met en
   pause : une notification Windows et une boîte proposent une nouvelle tranche. Sans réponse en 2 minutes, elle
   s'arrête. Le budget du mois ([ADR-0012](0012-budget-par-profil.md)) reste infranchissable.
@@ -72,6 +80,11 @@ dit pas d'avance ce qu'il déclenche.
 - Dans le navigateur, NEXUS agit avec les comptes où l'utilisateur est connecté. Une page piégée peut tenter de
   le détourner : les accords par site et par geste sensible limitent les dégâts, sans les exclure.
 - Un site accepté peut en envoyer les données ailleurs sans changer d'adresse : NEXUS ne le voit pas.
+- Une page peut passer un instant à un autre site puis revenir entre deux lectures de l'adresse. La fenêtre est
+  étroite, mais une image de cet autre site pourrait partir.
+- L'image montre toute la fenêtre : titres des autres onglets, favoris, et noms de fichiers d'une boîte
+  « Ouvrir ».
+- Le navigateur envoie ce qui s'écrit dans la barre d'adresse à son moteur de recherche, avant Entrée.
 - Aller sur un site demande souvent deux accords : la touche Entrée, puis le site.
 - Les applications qui n'exposent pas leurs boutons à Windows demanderont un accord à presque chaque clic.
 - L'utilisateur ne peut pas se servir de son PC pendant une tâche : y toucher l'arrête.

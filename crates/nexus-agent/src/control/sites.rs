@@ -9,17 +9,17 @@ const REFUSED: &str = "
     adyen.com airwallex.com alipay.com allianzbanque.fr americanexpress.com arkea.com aumax.com
     axabanque.fr banque-france.fr banquepopulaire.fr bankofamerica.com barclays.co.uk bbva.es bforbank.com
     binance.com bitpanda.com bitstamp.net blockchain.com bnpparibas bnpparibas.com bnpparibas.net bourse-direct.fr
-    boursobank.com boursorama-banque.com boursorama.com bred.fr bunq.com bybit.com caisse-epargne.fr
-    capitalone.com carrefour-banque.fr cashapp.com cetelem.fr chase.com cic.fr citi.com
+    boursobank.com boursorama-banque.com boursorama.com braintreegateway.com bred.fr bunq.com bybit.com caisse-epargne.fr
+    capitalone.com carrefour-banque.fr ccf.fr cashapp.com cetelem.fr chase.com checkout.com cic.fr citi.com
     cofidis.fr cofinoga.fr coinbase.com commerzbank.de credit-agricole.fr credit-cooperatif.coop
     credit-du-nord.fr creditmutuel.com creditmutuel.fr crypto.com degiro.fr deutsche-bank.de
     floa.fr fortuneo.fr getalma.eu gemini.com gocardless.com hellobank.fr helloasso.com
     hsbc.com hsbc.fr hsbc.co.uk ing.com ing.fr kraken.com klarna.com labanquepostale.fr lcl.fr ledger.com
-    linxea.com lloydsbank.com lydia-app.com lyra.com ma-french-bank.fr mollie.com monabanq.com moneygram.com
+    linxea.com lloydsbank.com lydia-app.com lyra.com ma-french-bank.fr mollie.com monabanq.com monetico-services.com moneygram.com
     monzo.com n26.com natixis.com nalo.fr natwest.com neteller.com nickel.eu okx.com oney.fr orangebank.fr
-    pay.amazon.com pay.google.com payments.google.com wallet.google.com paylib.fr payoneer.com paypal.com paypal.me
+    pay.amazon.com pay.google.com paybox.com payzen.eu payments.google.com wallet.google.com paylib.fr payoneer.com paypal.com paypal.me
     paysafecard.com payplug.com qonto.com revolut.com revolut.me robinhood.com santander.com saxobank.com
-    scalapay.com shine.fr skrill.com societegenerale.com societegenerale.fr sofinco.fr sogenactif.com
+    scalapay.com sg.fr shine.fr skrill.com societegenerale.com societegenerale.fr sofinco.fr sogenactif.com
     square.link squareup.com starlingbank.com stripe.com sumeria.eu sumup.com swile.co systempay.fr
     traderepublic.com ubs.com venmo.com wellsfargo.com westernunion.com wero-wallet.eu wise.com
     worldline-solutions.com worldpay.com yomoni.fr younited-credit.com zellepay.com";
@@ -34,11 +34,13 @@ pub fn site_name(address: &str) -> Option<String> {
     let address = address.trim();
     let (scheme, rest) = address.split_once("://").unwrap_or(("https", address));
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let url = web_address(&format!(
-        "{}://{}",
-        scheme.to_ascii_lowercase(),
-        &rest[..end]
-    ))?;
+    let place = &rest[..end];
+    // « application:action » se lirait comme un site et son port.
+    let port = place.rsplit_once(':').map_or("", |(_, port)| port);
+    if !port.chars().all(|digit| digit.is_ascii_digit()) {
+        return None;
+    }
+    let url = web_address(&format!("{}://{place}", scheme.to_ascii_lowercase()))?;
     let name = host(&url).trim_end_matches('.');
     let name = name.strip_prefix("www.").unwrap_or(name);
     name.contains('.').then(|| name.to_owned())
@@ -61,18 +63,17 @@ pub(super) fn shown(pages: &[String]) -> Option<Vec<String>> {
     (has_new_tab || !sites.is_empty()).then_some(sites)
 }
 
-fn is_new_tab(page: &str) -> bool {
+pub(super) fn is_new_tab(page: &str) -> bool {
     NEW_TABS.iter().any(|tab| {
         page.strip_prefix(tab)
             .is_some_and(|rest| rest.is_empty() || rest == "/")
     })
 }
 
-/// Volet ou boîte du navigateur, à côté de la page. Les règles y refusent tout geste.
+/// Boîte du navigateur posée sur la page, sans rien de personnel. Les règles y refusent tout geste ; une autre
+/// page interne, comme l'historique ou les réglages, arrête la tâche.
 fn is_internal(page: &str) -> bool {
-    ["chrome://", "edge://", "chrome-untrusted://"]
-        .iter()
-        .any(|scheme| page.starts_with(scheme))
+    page.starts_with("edge://sync-confirmation-dialog")
 }
 
 /// Vrai si NEXUS n'agit jamais sur `site` : banque, paiement, ou choix du profil dans `added`.
@@ -187,13 +188,14 @@ mod tests {
             pages(&["chrome://settings/passwords"]),
             pages(&["chrome-error://chromewebdata/"]),
             pages(&["about:blank"]),
+            pages(&["https://a.fr/", "chrome://history/"]),
         ];
 
         // Act
         let sites = windows.map(|window| shown(&window));
 
         // Assert
-        assert_eq!(sites, [const { None }; 6]);
+        assert_eq!(sites, [const { None }; 7]);
     }
 
     #[test]

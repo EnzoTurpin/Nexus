@@ -31,9 +31,19 @@ const MAX_BUTTON_WORDS: usize = 6;
 /// Mots d'un bouton qui touche au presse-papiers : il est à l'utilisateur.
 const CLIPBOARD: &str = "coller collez collage paste copier copiez copy couper coupez cut";
 
-/// Mots d'un bouton qui paie ou commande.
+/// Mots d'un bouton qui paie.
 const PAYMENT: &str = "
-    acheter achetez buy checkout commander commandez pay payer payez paiement payment paypal purchase virement";
+    achat acheter achetez buy checkout commander commandez enchere encherir pay payer payez paiement payment
+    paypal purchase souscrire virement";
+
+/// Mots qui, à côté de « commande » ou « order », la passent : « Mes commandes » et « Order by date » n'achètent
+/// rien.
+const ORDERING: &str = "
+    complete confirm confirmer confirmez finaliser finalisez finish now passer passez place submit terminer
+    terminez valider validez";
+
+/// Premiers mots qui comptent dans un nom trop long pour un bouton.
+const FIRST_WORDS: usize = 2;
 
 /// Marques d'une adresse ou d'un chemin, qui mènent un texte hors du champ où il est écrit.
 const PLACES: [&str; 6] = ["\\", "//", ":/", "../", "shell:", "www."];
@@ -86,16 +96,15 @@ pub(super) fn names_clipboard(names: &[String]) -> bool {
     })
 }
 
-/// Vrai si l'un des `names`, assez court pour un bouton, paie ou commande.
+/// Vrai si l'un des `names` est celui d'un bouton qui paie ou commande.
 pub(super) fn names_payment(names: &[String]) -> bool {
     names.iter().any(|name| {
-        let words: Vec<String> = words(name).take(MAX_BUTTON_WORDS + 1).collect();
-        // « Order by date » trie ; « Place your order » achète.
-        let is_order = ["place", "order"]
-            .iter()
-            .all(|wanted| words.iter().any(|word| word == wanted));
-        words.len() <= MAX_BUTTON_WORDS
-            && (is_order || words.iter().any(|word| holds(PAYMENT, word)))
+        let mut words: Vec<String> = words(name).collect();
+        if words.len() > MAX_BUTTON_WORDS {
+            words.truncate(FIRST_WORDS);
+        }
+        let has = |list: &str| words.iter().any(|word| holds(list, word));
+        has(PAYMENT) || (has("commande order") && has(ORDERING))
     })
 }
 
@@ -326,6 +335,33 @@ mod tests {
 
         // Assert
         assert_eq!(found, [true, false]);
+    }
+
+    #[test]
+    fn should_recognise_payment_when_button_buys() {
+        // Arrange
+        let names = [
+            "Passer la commande",
+            "Valider ma commande",
+            "Finaliser l'achat",
+            "Achat immédiat",
+            "Order now",
+            "Submit order",
+            "Payer maintenant 12,00 € avec ma carte enregistrée",
+            "Mes commandes",
+            "Order by date",
+            "Pays de livraison",
+            "Le guide complet pour payer moins cher en vacances",
+        ];
+
+        // Act
+        let found: Vec<_> = names
+            .into_iter()
+            .filter(|name| names_payment(&[(*name).to_owned()]))
+            .collect();
+
+        // Assert
+        assert_eq!(found, names[..7]);
     }
 
     #[test]
