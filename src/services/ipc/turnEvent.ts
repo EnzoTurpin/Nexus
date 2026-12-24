@@ -4,13 +4,27 @@ import {
   CONFIRMATION_ACTIONS,
   RESTART_REASONS,
   RISK_LEVELS,
+  STEP_STATUSES,
   WINDOW_GESTURES,
 } from "../../constants/IPC_VALUES";
-import type { TurnEvent } from "../../types/Ipc.types";
-import { type Guard, hasFields, isCount, isOneOf, isOptional, isRecord, isString } from "./guards";
+import type { PlanStep, TurnEvent } from "../../types/Ipc.types";
+import {
+  type Guard,
+  hasFields,
+  isArrayOf,
+  isCount,
+  isOneOf,
+  isOptional,
+  isRecord,
+  isString,
+} from "./guards";
 
 // Garde des événements d'un tour (`crates/nexus-session/src/ipc/events.rs`) : un champ par
 // variante, choisie d'après `kind`.
+
+function isPlanStep(value: unknown): value is PlanStep {
+  return hasFields(value, { text: isString, status: isOneOf(STEP_STATUSES) });
+}
 
 const EVENT_FIELDS: Readonly<Record<TurnEvent["kind"], Readonly<Record<string, Guard<unknown>>>>> =
   {
@@ -31,6 +45,7 @@ const EVENT_FIELDS: Readonly<Record<TurnEvent["kind"], Readonly<Record<string, G
     },
     confirmationClosed: { id: isCount, reason: isOneOf(CLOSED_REASONS) },
     acting: { application: isString, gesture: isOneOf(WINDOW_GESTURES) },
+    plan: { steps: isArrayOf(isPlanStep) },
     compacting: {},
     conversationRestarted: { reason: isOneOf(RESTART_REASONS) },
   };

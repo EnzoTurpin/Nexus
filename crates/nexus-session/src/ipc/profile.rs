@@ -162,6 +162,7 @@ pub enum TurnOutcomeDto {
     Refused,
     Cancelled,
     ToolLimitReached,
+    TaskCapReached,
     RoutineCapReached,
     RoutineRefused,
 }
@@ -174,6 +175,7 @@ impl From<TurnOutcome> for TurnOutcomeDto {
             TurnOutcome::Refused => Self::Refused,
             TurnOutcome::Cancelled => Self::Cancelled,
             TurnOutcome::ToolLimitReached => Self::ToolLimitReached,
+            TurnOutcome::TaskCapReached => Self::TaskCapReached,
             TurnOutcome::RoutineCapReached => Self::RoutineCapReached,
             TurnOutcome::RoutineRefused => Self::RoutineRefused,
         }

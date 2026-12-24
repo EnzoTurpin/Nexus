@@ -40,10 +40,13 @@ mod compact;
 mod compact_tests;
 #[cfg(test)]
 mod files_tests;
+mod limits;
 #[cfg(test)]
 mod organize_tests;
 mod outcome;
 mod outside_call;
+#[cfg(test)]
+mod plan_tests;
 mod reconfigure;
 #[cfg(test)]
 mod reconfigure_tests;

@@ -1,0 +1,36 @@
+/* Un long plan ne repousse pas la conversation hors de l'écran. */
+.plan {
+  max-height: 30vh;
+  overflow-y: auto;
+  padding: 8px 12px;
+  border-left: 2px solid var(--color-accent);
+}
+
+.plan__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan__step {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.plan__status {
+  color: var(--color-muted);
+}
+
+.plan__step--doing {
+  font-weight: 600;
+}
+
+.plan__step--dropped .plan__text {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}

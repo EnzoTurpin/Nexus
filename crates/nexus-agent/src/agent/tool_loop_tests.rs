@@ -9,11 +9,11 @@ use serde_json::json;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
 
+use super::limits::MAX_TOOL_ITERATIONS;
 use super::test_helpers::{
     approving, calling, memory_count, remember_call, send_with, sent_json, sent_results,
     stored_roles, tool_agent,
 };
-use super::turn::MAX_TOOL_ITERATIONS;
 use crate::confirmation::ConfirmationAnswer;
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
@@ -314,7 +314,7 @@ async fn should_send_standard_tools_when_conversation_opened() {
         .as_array()
         .expect("outils")
         .len();
-    assert_eq!(tools, 30);
+    assert_eq!(tools, 31);
 }
 
 /// Réponse qui appelle `remember` `count` fois, avec des identifiants distincts.

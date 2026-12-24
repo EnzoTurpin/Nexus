@@ -325,9 +325,9 @@ d'abord ce qui protège les données, puis ce qui sert chaque jour.
     - 13b : l'exécuter quand le profil est ouvert, sinon la signaler comme un rappel manqué.
     - Une routine n'agit jamais seule : ce qui demande un accord le demande toujours, et l'écran, le clavier
       et la souris lui sont fermés.
-14. **Tâches en plusieurs étapes.** NEXUS écrit son plan, le montre, puis coche chaque étape. Un modèle moins
-    cher peut mener une étape délimitée ; ADR à rédiger, qui complète
-    l'[ADR-0005](adr/0005-modele-et-effort.md).
+14. **Tâches en plusieurs étapes**, fait. NEXUS écrit son plan, le montre, puis coche chaque étape. Règles
+    dans l'[ADR-0026](adr/0026-taches-en-plusieurs-etapes.md). Confier une étape à un modèle moins cher est
+    reporté : à mesurer d'abord sur des tâches réelles.
 15. **Écran des souvenirs.** Voir, corriger et oublier ce que NEXUS retient, avec sa provenance, puis lui faire
     regrouper les souvenirs en double (reporté par l'[ADR-0015](adr/0015-interface.md), D8).
 16. **Installateur signé.** Sans signature, Windows affiche un avertissement à l'installation. Le certificat est

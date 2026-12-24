@@ -13,7 +13,6 @@ use super::call_audit::Rules;
 use super::outcome::Step;
 use super::outside_call::TurnLink;
 use super::routine::CLOSED;
-use super::unexecuted::Skip;
 use crate::budget::{SpendCap, check_budget, is_spent};
 use crate::client::StreamOutcome;
 use crate::compaction::context_tokens;
@@ -21,9 +20,6 @@ use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
 use crate::request::build_request;
 use crate::settings::TurnSettings;
-
-/// Nombre maximal de séries d'appels d'outil dans un tour : borne le coût d'un tour qui boucle.
-pub(super) const MAX_TOOL_ITERATIONS: usize = 10;
 
 /// Ce que le tour a déjà fait : séries d'appels, exécutions par outil, outils fermés et
 /// taille du contexte de la dernière réponse.
@@ -38,6 +34,8 @@ pub(super) struct TurnState {
     last_context_tokens: u64,
     /// Plafond de la routine, si c'en est une.
     routine: Option<SpendCap>,
+    /// Plafond de la tâche, dès que Claude en montre le plan.
+    task: Option<SpendCap>,
 }
 
 impl TurnState {
@@ -52,6 +50,20 @@ impl TurnState {
     /// Plafond de la routine, si c'en est une.
     pub(super) const fn routine_cap(&self) -> Option<SpendCap> {
         self.routine
+    }
+
+    /// Plafond de la tâche, si Claude en a montré le plan.
+    pub(super) const fn task_cap(&self) -> Option<SpendCap> {
+        self.task
+    }
+
+    /// Un plan suit maintenant le tour.
+    pub(super) const fn follow_task(&mut self, cap: SpendCap) {
+        self.task = Some(cap);
+    }
+
+    pub(super) const fn iterations(&self) -> usize {
+        self.iterations
     }
 
     /// Ce qui relie un appel de ce tour à l'extérieur.
@@ -163,17 +175,11 @@ impl Agent {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
             };
-            if is_spent(&self.store, state.routine_cap()).await? {
-                tracing::info!("plafond de la routine atteint");
-                self.answer_unexecuted(conversation, &calls, Skip::RoutineCap, state)
+            if let Some((skip, outcome)) = self.reached_limit(state).await? {
+                tracing::warn!(?outcome, "limite du tour atteinte");
+                self.answer_unexecuted(conversation, &calls, skip, state)
                     .await?;
-                return Ok(TurnOutcome::RoutineCapReached);
-            }
-            if state.iterations == MAX_TOOL_ITERATIONS {
-                tracing::warn!("limite d'appels d'outil atteinte");
-                self.answer_unexecuted(conversation, &calls, Skip::ToolLimit, state)
-                    .await?;
-                return Ok(TurnOutcome::ToolLimitReached);
+                return Ok(outcome);
             }
             state.iterations += 1;
             let series = self.answer_calls(&calls, state, events, cancel).await;

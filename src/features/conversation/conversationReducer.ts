@@ -2,6 +2,7 @@ import type {
   ConfirmationClosedReason,
   HistoryEntry,
   HistoryRole,
+  PlanStep,
   TurnEvent,
   TurnOutcome,
 } from "../../types/Ipc.types";
@@ -57,6 +58,8 @@ export interface ConversationState {
   readonly entries: readonly ChatEntry[];
   readonly live: LiveReply | null;
   readonly confirmation: ConfirmationRequest | null;
+  /** Plan de la dernière demande, vide si elle n'en a pas. */
+  readonly plan: readonly PlanStep[];
   readonly notices: readonly Notice[];
   readonly turnError: unknown;
   /** Le dernier tour a mené sa réponse à son terme : la région annoncée le dit. */
@@ -85,6 +88,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   entries: [],
   live: null,
   confirmation: null,
+  plan: [],
   notices: [],
   turnError: null,
   replied: false,
@@ -120,6 +124,7 @@ export function conversationReducer(
       return {
         ...state,
         entries: [],
+        plan: [],
         notices: [],
         turnError: null,
         replied: false,
@@ -157,6 +162,7 @@ function startTurn(state: ConversationState, text: string, at: string): Conversa
     entries: [...state.entries, entry],
     added: state.added + 1,
     live: { text: "", activity: null },
+    plan: [],
     notices: [],
     turnError: null,
     // Remis à faux pour que la réponse suivante soit annoncée à nouveau.
@@ -208,6 +214,8 @@ function applyEvent(state: ConversationState, event: TurnEvent): ConversationSta
       return { ...state, live: { ...live, activity: { kind: "tool", tool: event.tool } } };
     case "acting":
       return { ...state, live: { ...live, activity: event } };
+    case "plan":
+      return { ...state, plan: event.steps };
     case "compacting":
       return { ...state, live: { ...live, activity: { kind: "compacting" } } };
     case "budgetAlert":

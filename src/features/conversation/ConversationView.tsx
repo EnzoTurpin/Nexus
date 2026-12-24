@@ -12,6 +12,7 @@ import { ConversationCore } from "./ConversationCore";
 import { ConversationLog } from "./ConversationLog";
 import type { ConversationState } from "./conversationReducer";
 import { activityText } from "./conversationText";
+import { PlanSteps } from "./PlanSteps";
 import { TurnNotices } from "./TurnNotices";
 import { coreStateOf, type VoiceActivity } from "./coreState";
 import { useConversation } from "./useConversation";
@@ -59,6 +60,7 @@ export function ConversationView() {
         <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
         <MissedRoutines routines={routines} busy={!idle} />
         <HistoryContent state={state} onRetry={retry} />
+        {state.plan.length === 0 ? null : <PlanSteps steps={state.plan} />}
         {state.confirmation === null || !shown ? null : (
           <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
         )}
