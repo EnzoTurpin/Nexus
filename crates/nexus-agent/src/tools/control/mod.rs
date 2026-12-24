@@ -194,6 +194,8 @@ impl PreparedCall for Use {
             if !capabilities.contains(Capability::Screen) {
                 return Err(ToolError::Refused(NO_SCREEN));
             }
+            // Avant la question : inutile de demander un accord pour une tâche impossible.
+            context.side.check_budget().await.map_err(sending_error)?;
             let ListedApp { app, label } = self.chosen(context).await?;
             let (pilot, id) = (Arc::clone(&self.pilot), app.id.clone());
             let window = tokio::task::spawn_blocking(move || pilot.find(&app))

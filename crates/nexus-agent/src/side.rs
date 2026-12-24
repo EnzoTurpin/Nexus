@@ -22,6 +22,7 @@ const TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Envoi de requêtes à part au nom d'un profil : son budget est vérifié avant, leur coût enregistré
 /// après.
+#[derive(Clone)]
 pub(crate) struct SideRequests {
     pub(crate) client: ModelClient,
     pub(crate) store: SharedStore,

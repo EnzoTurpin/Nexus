@@ -29,6 +29,8 @@ const NO_MODIFIER: &str = "NEXUS ne tient pas de touche pendant un clic ou un d�
 const UNKNOWN_KEY: &str = "NEXUS n'appuie pas sur cette touche. Il connaît les flèches, Return, Tab, \
      Escape, BackSpace, Delete, Home, End, Page_Up, Page_Down, space, et ctrl avec a, f, z, y, b, i, u ou s.";
 const TOO_MANY: &str = "20 répétitions au plus.";
+const CONTROL_CHARACTER: &str =
+    "Tabulation ou caractère invisible : écris sans, ou appuie sur Tab.";
 const TOO_LONG: &str =
     "1 000 caractères au plus en une fois : écris la suite dans une autre action.";
 
@@ -123,6 +125,12 @@ pub(super) fn read(call: &BetaToolUseBlock) -> Result<Gesture, &'static str> {
             if text.chars().count() > MAX_TEXT_CHARS {
                 return Err(TOO_LONG);
             }
+            if text
+                .chars()
+                .any(|letter| letter.is_control() && !matches!(letter, '\n' | '\r'))
+            {
+                return Err(CONTROL_CHARACTER);
+            }
             Ok(once(WindowAct::Write(text)))
         }
         "key" => press(call),
@@ -213,7 +221,8 @@ fn combination(text: &str) -> Option<KeyPress> {
 fn named_key(name: &str) -> Option<ControlKey> {
     let mut letters = name.chars();
     if let (Some(letter), None) = (letters.next(), letters.next()) {
-        return Some(ControlKey::Character(letter));
+        // « ctrl+A » : la majuscule demanderait Maj en plus.
+        return Some(ControlKey::Character(letter.to_ascii_lowercase()));
     }
     Some(match name.to_ascii_lowercase().as_str() {
         "return" | "enter" | "kp_enter" => ControlKey::Enter,
@@ -355,6 +364,14 @@ mod tests {
 
         // Assert
         assert_eq!(refused, Some(TOO_LONG));
+    }
+
+    #[test]
+    fn should_refuse_text_when_it_holds_a_tab() {
+        assert_eq!(
+            refusal("type", &json!({ "text": "a\tb" })),
+            Some(CONTROL_CHARACTER)
+        );
     }
 
     #[test]

@@ -5,8 +5,9 @@ use std::ffi::c_void;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmFlush, DwmGetWindowAttribute};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, SM_CXVIRTUALSCREEN,
-    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WS_EX_TRANSPARENT,
+    GWL_EXSTYLE, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, SM_CXSCREEN,
+    SM_CXVIRTUALSCREEN, SM_CYSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 
 use super::pixels::copy_area;
@@ -53,13 +54,13 @@ pub(crate) fn capture_owned(
     Err(ScreenError::NewWindow)
 }
 
-/// Fenêtres qui se voient, sauf celles de NEXUS, absentes de l'image, et celles que la souris traverse.
+/// Fenêtres qui se voient, sauf celles de NEXUS, absentes de l'image, et les surcouches de tout l'écran.
 fn layers(windows: &[Seen], owns: impl Fn(HWND) -> bool) -> Vec<Layer> {
     windows
         .iter()
         .filter(|seen| !seen.is_own())
         .map(Seen::window)
-        .filter(|window| !is_cloaked(*window) && !is_click_through(*window))
+        .filter(|window| !is_cloaked(*window) && !is_screen_overlay(*window))
         .filter_map(|window| {
             Some(Layer {
                 area: frame(window)?,
@@ -69,10 +70,35 @@ fn layers(windows: &[Seen], owns: impl Fn(HWND) -> bool) -> Vec<Layer> {
         .collect()
 }
 
-fn is_click_through(window: HWND) -> bool {
+/// Vrai pour un voile transparent posé sur tout un écran, comme ceux des pilotes graphiques et des jeux : le
+/// noircir cacherait la tâche entière. Une surcouche plus petite est noircie comme une fenêtre.
+fn is_screen_overlay(window: HWND) -> bool {
     // SAFETY: aucun pointeur ; une fenêtre disparue rend zéro.
     let style = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) }.cast_unsigned();
-    usize::try_from(WS_EX_TRANSPARENT.0).is_ok_and(|bits| style & bits != 0)
+    let is_veil = [WS_EX_TRANSPARENT, WS_EX_LAYERED]
+        .into_iter()
+        .all(|wanted| usize::try_from(wanted.0).is_ok_and(|bits| style & bits != 0));
+    is_veil && frame(window).is_some_and(|area| covers(area, main_screen()))
+}
+
+const fn covers(area: RECT, screen: RECT) -> bool {
+    area.left <= screen.left
+        && area.top <= screen.top
+        && area.right >= screen.right
+        && area.bottom >= screen.bottom
+}
+
+/// Écran principal : c'est là que se posent ces voiles.
+fn main_screen() -> RECT {
+    // SAFETY: constantes de Windows, sans pointeur.
+    let [right, bottom] =
+        [SM_CXSCREEN, SM_CYSCREEN].map(|metric| unsafe { GetSystemMetrics(metric) });
+    RECT {
+        left: 0,
+        top: 0,
+        right,
+        bottom,
+    }
 }
 
 /// Rectangle visible de `window`, sans son ombre quand Windows sait le dire.
@@ -270,6 +296,18 @@ mod tests {
 
         // Assert
         assert_eq!(covered, [2..2, 1..3]);
+    }
+
+    #[test]
+    fn should_keep_only_full_screen_veils_when_judging_overlays() {
+        // Arrange
+        let screen = area(0, 0, 100, 50);
+
+        // Act
+        let covering = [area(0, 0, 100, 50), area(10, 0, 100, 50)].map(|veil| covers(veil, screen));
+
+        // Assert
+        assert_eq!(covering, [true, false]);
     }
 
     #[test]

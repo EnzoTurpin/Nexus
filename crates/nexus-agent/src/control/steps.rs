@@ -4,17 +4,23 @@ use nexus_core::{Capability, Decision, RiskLevel};
 use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
 
 use super::pilot::{CallReason, PilotError, WindowAct};
-use super::rules::{ControlKey, KeyPress, Permission, Target, for_click, for_key, for_text};
+use super::rules::{
+    ControlKey, KeyPress, Permission, Target, for_click, for_key, for_scroll, for_text,
+};
 use super::task::{Stop, Task, Told};
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest, ConfirmationText};
 use crate::events::{TurnEvent, emit};
 
-/// Longueur maximale du nom d'un élément montré à l'utilisateur.
-const MAX_NAME_CHARS: usize = 300;
+/// Longueur maximale d'un nom d'élément montré à l'utilisateur.
+const MAX_NAME_CHARS: usize = 200;
+/// Texte que NEXUS écrit au plus sans que l'utilisateur ne l'ait revu : il doit tenir dans la boîte.
+const MAX_UNSEEN_CHARS: usize = 6_000;
 
 const NEVER: &str = "NEXUS ne fait jamais cela : mot de passe, programme à lancer, copier-coller ou \
      raccourci inconnu. Fais autrement, ou termine la tâche en l'expliquant.";
 const REJECTED: &str = "L'utilisateur a refusé une action de la tâche, ou n'a pas répondu.";
+const PARTLY_WRITTEN: &str = "L'écriture s'est arrêtée en route, et le début du texte est peut-être déjà là. \
+     Vérifie avec une capture avant de réécrire.";
 const UNNAMED: &str = "(élément que l'application ne nomme pas)";
 
 impl WindowAct {
@@ -31,7 +37,8 @@ impl WindowAct {
     /// Clé i18n de la question posée à l'utilisateur.
     const fn question(&self) -> &'static str {
         match self {
-            Self::Click { .. } | Self::Scroll { .. } => "tools.control.click",
+            Self::Click { .. } => "tools.control.click",
+            Self::Scroll { .. } => "tools.control.scroll",
             Self::Press(_) => "tools.control.press",
             Self::Write(_) => "tools.control.write",
         }
@@ -49,36 +56,38 @@ impl WindowAct {
 }
 
 /// Accord que demande `act` sur `target`.
-fn permission(act: &WindowAct, target: Option<&Target>) -> Permission {
-    match (act, target) {
-        (WindowAct::Scroll { .. }, _) => Permission::Granted,
-        (WindowAct::Click { times, .. }, Some(target)) => for_click(target, *times),
-        (WindowAct::Press(press), Some(target)) => for_key(target, *press),
-        (WindowAct::Write(text), Some(target)) => for_text(target, text),
-        (_, None) => Permission::Refused,
+fn permission(act: &WindowAct, target: &Target) -> Permission {
+    match act {
+        WindowAct::Scroll { .. } => for_scroll(target),
+        WindowAct::Click { times, .. } => for_click(target, *times),
+        WindowAct::Press(press) => for_key(target, *press),
+        WindowAct::Write(text) => for_text(target, text),
     }
 }
 
-/// Nom de l'élément visé, puis celui du bouton qui le contient.
-fn described(target: Option<&Target>) -> String {
-    let mut names: Vec<&str> = target
-        .map(|target| target.names.as_slice())
-        .unwrap_or_default()
+/// Nom du bouton visé, puis celui de ce qu'il contient, sur une ligne : ils viennent de l'application, et ne
+/// doivent ni se cacher l'un l'autre, ni imiter le reste de la boîte.
+fn described(target: &Target) -> String {
+    let mut names: Vec<String> = target
+        .names
         .iter()
-        .map(|name| name.trim())
+        .rev()
+        .map(|name| shortened(&name.split_whitespace().collect::<Vec<_>>().join(" ")))
         .filter(|name| !name.is_empty())
         .collect();
     names.dedup();
     if names.is_empty() {
         return UNNAMED.to_owned();
     }
-    let text = names.join(" — ");
-    if text.chars().count() <= MAX_NAME_CHARS {
-        return text;
+    names.join(" — ")
+}
+
+fn shortened(name: &str) -> String {
+    if name.chars().count() <= MAX_NAME_CHARS {
+        return name.to_owned();
     }
-    let mut cut: String = text.chars().take(MAX_NAME_CHARS).collect();
-    cut.push('…');
-    cut
+    let start: String = name.chars().take(MAX_NAME_CHARS).collect();
+    format!("{start}… (nom coupé)")
 }
 
 fn key_name(press: KeyPress) -> String {
@@ -112,10 +121,10 @@ impl Task<'_> {
             Ok(target) => target,
             Err(message) => return Ok(Err(message)),
         };
-        let response = match permission(act, target.as_ref()) {
+        let response = match self.permission(act, &target) {
             Permission::Granted => None,
             Permission::Ask => {
-                self.agree(act, target.as_ref()).await?;
+                self.agree(act, &target).await?;
                 Some(UserResponse::Approved)
             }
             Permission::Refused => {
@@ -124,11 +133,33 @@ impl Task<'_> {
                 return Ok(Err(NEVER));
             }
         };
+        self.act(act, response).await
+    }
+
+    /// Accord que demandent les règles, ou le texte déjà écrit s'il devient trop long pour être montré.
+    fn permission(&self, act: &WindowAct, target: &Target) -> Permission {
+        let judged = permission(act, target);
+        let WindowAct::Write(text) = act else {
+            return judged;
+        };
+        let unseen = self.written.chars().count() + text.chars().count();
+        if judged == Permission::Granted && unseen > MAX_UNSEEN_CHARS {
+            return Permission::Ask;
+        }
+        judged
+    }
+
+    async fn act(&mut self, act: &WindowAct, response: Option<UserResponse>) -> Result<Told, Stop> {
         let decision = response.map_or(Decision::Allow, |_| Decision::Confirm);
         // Sans trace de l'intention, rien ne se fait.
         self.record(act, decision, response, ActionOutcome::Started)
             .await?;
         self.steps += 1;
+        self.is_settling = true;
+        if let WindowAct::Write(text) = act {
+            self.written.push_str(text);
+            self.written.push('\n');
+        }
         emit(
             &self.context.events,
             TurnEvent::Acting {
@@ -143,11 +174,17 @@ impl Task<'_> {
             Err(_) => ActionOutcome::Failed,
         };
         self.record(act, decision, response, outcome).await?;
-        acted.map_or_else(PilotError::told, |()| Ok(Ok(())))
+        match (acted, act) {
+            (Ok(()), _) => Ok(Ok(())),
+            (Err(PilotError::Changed | PilotError::Unavailable), WindowAct::Write(_)) => {
+                Ok(Err(PARTLY_WRITTEN))
+            }
+            (Err(error), _) => error.told(),
+        }
     }
 
     /// Demande un accord pour `act`, puis reprend la main dans la fenêtre. Un refus termine la tâche.
-    async fn agree(&self, act: &WindowAct, target: Option<&Target>) -> Result<(), Stop> {
+    async fn agree(&mut self, act: &WindowAct, target: &Target) -> Result<(), Stop> {
         let element = described(target);
         let (detail, place) = match act {
             WindowAct::Click { .. } | WindowAct::Scroll { .. } => (element, self.app.name.clone()),
@@ -158,9 +195,11 @@ impl Task<'_> {
             action: act.question(),
             detail,
             place: Some(place),
-            replaced: None,
+            // Un clic sur « Enregistrer » ou « Envoyer » vaut pour ce texte : l'utilisateur doit le voir.
+            replaced: (!self.written.is_empty()).then(|| self.written.trim_end().to_owned()),
         };
         if self.ask_user(text, CallReason::Sensitive).await? {
+            self.written.clear();
             self.still_allowed().await?;
             return self.take_over().await;
         }
@@ -182,6 +221,10 @@ impl Task<'_> {
             risk: RiskLevel::Sensitive,
             text,
         };
+        // Un geste fait pour arrêter la tâche ne doit pas se perdre dans une question.
+        self.in_window(|window| window.check())
+            .await?
+            .map_err(PilotError::ending)?;
         self.on_pilot(move |pilot| pilot.call_user(reason)).await?;
         let answer = tokio::select! {
             biased;
@@ -239,9 +282,9 @@ mod tests {
     fn should_name_button_when_icon_repeats_or_lacks_a_name() {
         // Act
         let texts = [
-            described(Some(&target(&["", "Envoyer"]))),
-            described(Some(&target(&["Envoyer", "Envoyer"]))),
-            described(Some(&target(&[" "]))),
+            described(&target(&["", "Envoyer"])),
+            described(&target(&["Envoyer", "Envoyer"])),
+            described(&target(&[" "])),
         ];
 
         // Assert
@@ -249,12 +292,13 @@ mod tests {
     }
 
     #[test]
-    fn should_cut_name_when_application_gives_a_whole_page() {
+    fn should_show_button_first_when_its_content_is_long() {
         // Act
-        let text = described(Some(&target(&[&"a".repeat(5_000)])));
+        let text = described(&target(&[&"a".repeat(5_000), "Supprimer\ntout"]));
 
         // Assert
-        assert_eq!(text.chars().count(), MAX_NAME_CHARS + 1);
+        assert!(text.starts_with("Supprimer tout — aaa"));
+        assert!(text.ends_with("(nom coupé)"));
     }
 
     #[test]
@@ -268,14 +312,5 @@ mod tests {
 
         // Assert
         assert_eq!(name, "Ctrl + S");
-    }
-
-    #[test]
-    fn should_refuse_when_element_is_missing() {
-        // Act
-        let judged = permission(&WindowAct::Write("a".to_owned()), None);
-
-        // Assert
-        assert_eq!(judged, Permission::Refused);
     }
 }

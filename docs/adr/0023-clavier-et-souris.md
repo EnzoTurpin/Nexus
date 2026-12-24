@@ -28,11 +28,13 @@ dit pas d'avance ce qu'il déclenche.
   conversation. Les touches et boutons enfoncés sont relâchés.
 - **D5. Ce qui n'est jamais fait.** Écrire dans un champ signalé comme mot de passe ; la touche Windows, Alt+Tab
   et les raccourcis qui changent de fenêtre ; ouvrir un fichier téléchargé ; copier et coller, car le
-  presse-papiers de l'utilisateur peut contenir un mot de passe. Un retour à la ligne ne s'écrit que dans une
+  presse-papiers de l'utilisateur peut contenir un mot de passe, ni au clavier, ni par un bouton ou un menu ; écrire un nom de programme dans un champ d'une ligne. Un retour à la ligne ne s'écrit que dans une
   zone à plusieurs lignes : ailleurs, il peut mener à un champ de mot de passe.
 - **D6. Second accord.** Avant un clic, le code lit le nom de l'élément visé. S'il évoque un envoi, une
   suppression, un achat ou une publication, s'il affiche un prix ou s'il est illisible, NEXUS redemande un
-  accord. Un double-clic hors d'un texte aussi, car il peut ouvrir un fichier. La touche Entrée aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
+  accord. Un lien aussi, car il peut ouvrir le navigateur ; une molette ou une flèche qui change une valeur ; un
+  chemin, une adresse ou une formule écrits dans un champ d'une ligne. La boîte montre le texte que NEXUS a écrit
+  depuis l'accord précédent. Un double-clic hors d'un texte aussi, car il peut ouvrir un fichier. La touche Entrée aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
 - **D7. Navigateur.** Chrome et Edge, à partir de la livraison 11d ; aucun avant. L'adresse est lue avant chaque action : un autre site que celui accepté
   demande un accord ; une adresse illisible arrête la tâche. Une liste de banques et de sites de paiement est
   toujours refusée ; le profil peut l'allonger, pas la raccourcir.
@@ -55,6 +57,9 @@ dit pas d'avance ce qu'il déclenche.
   ce qu'une erreur peut toucher.
 - La liste des terminaux, jeux et gestionnaires de mots de passe écartés n'est pas complète : la vraie limite est
   ce que le profil coche. Une application qui n'est plus proposée perd son autorisation.
+- Un voile transparent posé sur tout l'écran par un autre programme (pilote graphique, messagerie de jeu) n'est pas
+  noirci dans l'image, sinon la tâche ne verrait plus rien : ce qu'il affiche au-dessus de la fenêtre part avec elle.
+  Une notification de Windows, que l'énumération des fenêtres peut ignorer, aussi.
 - Une banque absente de la liste n'est arrêtée que par l'accord sur le site.
 - Les applications qui n'exposent pas leurs boutons à Windows demanderont un accord à presque chaque clic.
 - L'utilisateur ne peut pas se servir de son PC pendant une tâche : y toucher l'arrête.

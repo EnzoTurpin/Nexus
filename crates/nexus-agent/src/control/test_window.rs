@@ -16,6 +16,12 @@ pub(crate) struct FakeWindow {
     pub(crate) target: Target,
     /// Erreur rendue par chaque geste.
     pub(crate) failure: Option<PilotError>,
+    /// Erreur rendue à la prise en main.
+    pub(crate) refusal: Option<PilotError>,
+    /// Erreur rendue par la vérification qui précède une demande.
+    pub(crate) moved: Option<PilotError>,
+    /// Erreur rendue à chaque image.
+    pub(crate) blind: Option<PilotError>,
     /// Annulé au premier geste.
     pub(crate) stop: Option<CancellationToken>,
     log: Mutex<Vec<String>>,
@@ -31,6 +37,9 @@ impl FakeWindow {
                 in_browser: false,
             },
             failure: None,
+            refusal: None,
+            moved: None,
+            blind: None,
             stop: None,
             log: Mutex::new(Vec::new()),
         }
@@ -57,11 +66,18 @@ const fn image() -> Screenshot {
 impl PilotedWindow for FakeWindow {
     fn take_over(&self, _cancel: &CancellationToken) -> Result<(), PilotError> {
         self.note("main prise");
-        Ok(())
+        self.refusal.map_or(Ok(()), Err)
+    }
+
+    fn check(&self) -> Result<(), PilotError> {
+        self.moved.map_or(Ok(()), Err)
     }
 
     fn picture(&self, _fit: fn(u32, u32) -> (u32, u32)) -> Result<Screenshot, PilotError> {
         self.note("image");
+        if let Some(error) = self.blind {
+            return Err(error);
+        }
         Ok(Screenshot {
             rgb: vec![255, 0, 0],
             ..image()
@@ -80,8 +96,8 @@ impl PilotedWindow for FakeWindow {
         })
     }
 
-    fn target(&self, act: &WindowAct) -> Result<Option<Target>, PilotError> {
-        Ok((!matches!(act, WindowAct::Scroll { .. })).then(|| self.target.clone()))
+    fn target(&self, _act: &WindowAct) -> Result<Target, PilotError> {
+        Ok(self.target.clone())
     }
 
     fn perform(&self, act: &WindowAct) -> Result<(), PilotError> {

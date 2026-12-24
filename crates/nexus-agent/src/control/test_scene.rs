@@ -6,14 +6,14 @@ use anthropic::transport::mock::MockHttpClient;
 use anthropic::types::beta::messages::BetaMessage;
 use nexus_core::Capability;
 use nexus_storage::{ActionOutcome, AppList, ProfileStore};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::TargetKind;
 use super::task::{Report, Task, TaskApp};
 use super::test_window::{FakePilot, FakeWindow};
 use crate::confirmation::ConfirmationAnswer;
 use crate::settings::TurnSettings;
-use crate::test_support::{FakeConfirmer, settings, tool_context_with};
+use crate::test_support::{FakeConfirmer, reply, settings, tool_context_with};
 use crate::tools::ToolContext;
 
 pub(super) const PAGE: TargetKind = TargetKind::Text { multiline: true };
@@ -116,4 +116,50 @@ pub(super) fn use_settings(context: &mut ToolContext, settings: TurnSettings) {
     let (sender, receiver) = tokio::sync::watch::channel(settings);
     std::mem::forget(sender);
     context.settings = receiver;
+}
+
+/// Réponse de Claude qui demande `gestures`, dans l'ordre, pour `input_tokens` jetons lus.
+pub(super) fn asking_for(gestures: &[(&str, Value)], input_tokens: u64) -> BetaMessage {
+    let calls: Vec<Value> = gestures
+        .iter()
+        .enumerate()
+        .map(|(index, (name, input))| {
+            json!({ "type": "tool_use", "id": format!("toolu_{index}"), "name": name,
+                    "toolset_name": "computer", "input": input })
+        })
+        .collect();
+    serde_json::from_value(json!({
+        "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+        "content": calls, "stop_reason": "tool_use", "stop_sequence": null,
+        "usage": { "input_tokens": input_tokens, "output_tokens": 100 }
+    }))
+    .expect("message valide")
+}
+
+pub(super) fn asking(gestures: &[(&str, Value)]) -> BetaMessage {
+    asking_for(gestures, 1_000)
+}
+
+pub(super) fn done() -> BetaMessage {
+    reply("C'est écrit.", "end_turn")
+}
+
+pub(super) fn typing(text: &str) -> (&'static str, Value) {
+    ("type", json!({ "text": text }))
+}
+
+pub(super) fn looking() -> (&'static str, Value) {
+    ("screenshot", json!({}))
+}
+
+pub(super) fn editor() -> FakeWindow {
+    FakeWindow::showing(PAGE, "Éditeur")
+}
+
+pub(super) fn send_button() -> FakeWindow {
+    FakeWindow::showing(TargetKind::Control, "Envoyer")
+}
+
+pub(super) fn click() -> (&'static str, Value) {
+    ("left_click", json!({ "coordinate": [0, 0] }))
 }

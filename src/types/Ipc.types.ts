@@ -241,6 +241,7 @@ export type ConfirmationAction =
   | "tools.screen.look"
   | "tools.control.use"
   | "tools.control.click"
+  | "tools.control.scroll"
   | "tools.control.press"
   | "tools.control.write"
   | "tools.control.extend";
