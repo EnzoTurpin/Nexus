@@ -68,7 +68,10 @@ describe("RefusedSites", () => {
     await user.click(screen.getByRole("button", SAVE));
 
     // Assert
-    expect(await screen.findByText(/n'est pas le nom d'un site/u)).toBeTruthy();
-    expect(screen.getByLabelText<HTMLTextAreaElement>(LIST).value).toBe("ma banque");
+    const message = await screen.findByText(/n'est pas le nom d'un site/u);
+    const list = screen.getByLabelText<HTMLTextAreaElement>(LIST);
+    expect(list.value).toBe("ma banque");
+    expect(list.getAttribute("aria-invalid")).toBe("true");
+    expect(list.getAttribute("aria-describedby")).toBe(message.id);
   });
 });

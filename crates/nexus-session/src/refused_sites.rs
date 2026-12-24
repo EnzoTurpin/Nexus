@@ -98,6 +98,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn should_refuse_when_list_is_too_long() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        let sites = (0..=MAX_SITES)
+            .map(|rank| format!("site{rank}.fr"))
+            .collect();
+
+        // Act
+        let refused = harness.core.set_refused_sites(pin(), sites).await;
+
+        // Assert
+        assert!(matches!(refused, Err(SessionError::InvalidSite)));
+    }
+
+    #[tokio::test]
     async fn should_change_nothing_when_pin_is_missing() {
         // Arrange
         let harness = unlocked_harness().await;
