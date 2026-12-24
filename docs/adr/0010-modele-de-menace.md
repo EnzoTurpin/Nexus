@@ -84,7 +84,7 @@ Regarder l'écran (phase 4, [ADR-0022](0022-regarder-l-ecran.md)) :
 - **Appel par un tiers ou la télévision** : il peut provoquer une capture et entendre ce qu'elle montre,
   si le profil est ouvert et la capacité cochée. La fenêtre de NEXUS s'ouvre alors pour le montrer.
 
-Clavier et souris (phase 4, [ADR-0023](0023-clavier-et-souris.md), proposé) :
+Clavier et souris (phase 4, [ADR-0023](0023-clavier-et-souris.md)) :
 
 - **Texte piégé dans l'application ou la page** : il peut détourner une tâche acceptée. Une seule fenêtre, un
   seul site, des boutons sensibles à confirmer et une tranche de dépense limitent les dégâts, sans les exclure.

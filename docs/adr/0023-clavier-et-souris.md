@@ -1,7 +1,7 @@
 # ADR-0023 : Clavier et souris
 
 **Date** : 2026-12-24  
-**Statut** : Proposé
+**Statut** : Accepté
 
 ## Contexte
 
