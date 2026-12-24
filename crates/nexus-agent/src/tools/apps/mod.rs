@@ -8,6 +8,7 @@ use super::text::{checked_text, folded};
 use super::{Tool, ToolContext, ToolError, agent_error, parse};
 use crate::applications::{AppLauncher, LaunchError, OpenableApp};
 use crate::error::AgentError;
+use nexus_storage::AppList;
 
 mod open;
 mod search;
@@ -52,7 +53,10 @@ async fn listing(
     launcher: &Arc<dyn AppLauncher>,
     context: &ToolContext,
 ) -> Result<Listing, ToolError> {
-    let blocked = context.store.run(|store| store.blocked_apps()).await;
+    let blocked = context
+        .store
+        .run(|store| store.chosen_apps(AppList::Blocked))
+        .await;
     let blocked_ids: BTreeSet<String> = blocked
         .map_err(agent_error)?
         .into_iter()
