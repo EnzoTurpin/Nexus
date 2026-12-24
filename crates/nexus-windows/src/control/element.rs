@@ -26,6 +26,9 @@ const TIMEOUT_MILLIS: u32 = 2_000;
 /// Parents consultés pour trouver le bouton d'une image ou d'un texte.
 const MAX_PARENTS: usize = 5;
 
+/// Au-delà, un champ d'une ligne ne se montre plus en entier à l'utilisateur.
+const MAX_VALUE_CHARS: usize = 1_000;
+
 /// Éléments qui se cliquent.
 const CONTROLS: [UIA_CONTROLTYPE_ID; 17] = [
     UIA_ButtonControlTypeId,
@@ -54,6 +57,10 @@ pub struct Element {
     pub names: Vec<String>,
     pub kind: ElementKind,
     pub is_password: bool,
+    /// La molette et les flèches en changent la valeur : liste déroulante, curseur ou nombre.
+    pub is_adjustable: bool,
+    /// Contenu d'un champ d'une ligne, sauf mot de passe ou contenu trop long.
+    pub value: Option<String>,
     /// Numéro donné par Windows, le même tant que l'élément existe.
     id: Vec<i32>,
 }
@@ -81,8 +88,6 @@ pub enum ElementKind {
     /// Bouton ou case.
     Control,
     Link,
-    /// Liste déroulante, curseur ou nombre.
-    Adjustable,
     /// Élément d'une liste, d'un arbre ou d'un tableau : un double-clic peut ouvrir un fichier.
     Item,
     /// Rien de précis : l'application ne décrit pas ce qu'il y a là.
@@ -142,8 +147,20 @@ fn describe(
         names: vec![name],
         kind: kind(element, control),
         is_password,
+        is_adjustable: is_adjustable(control),
+        value: None,
         id: runtime_id(element)?,
     };
+    if described.kind == (ElementKind::Text { multiline: false }) {
+        // SAFETY: objets COM vivants, lus sur le fil qui les a créés. Sans parent, Windows rend une erreur.
+        let parent = unsafe {
+            walker
+                .GetParentElement(element)
+                .and_then(|parent| parent.CurrentControlType())
+        };
+        described.is_adjustable |= parent.is_ok_and(is_adjustable);
+        described.value = (!is_password).then(|| value(element)).flatten();
+    }
     if CONTROLS.contains(&control) || matches!(described.kind, ElementKind::Text { .. }) {
         return Ok(described);
     }
@@ -163,6 +180,7 @@ fn describe(
         if CONTROLS.contains(&control) {
             described.names.push(name);
             described.kind = clickable(control);
+            described.is_adjustable = is_adjustable(control);
             break;
         }
         child = parent;
@@ -186,21 +204,24 @@ fn kind(element: &IUIAutomationElement, control: UIA_CONTROLTYPE_ID) -> ElementK
     }
 }
 
+/// Contrôles dont la molette et les flèches changent la valeur.
+fn is_adjustable(control: UIA_CONTROLTYPE_ID) -> bool {
+    [
+        UIA_ComboBoxControlTypeId,
+        UIA_SliderControlTypeId,
+        UIA_SpinnerControlTypeId,
+    ]
+    .contains(&control)
+}
+
 fn clickable(control: UIA_CONTROLTYPE_ID) -> ElementKind {
     let items = [
         UIA_DataItemControlTypeId,
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
     ];
-    let adjustable = [
-        UIA_ComboBoxControlTypeId,
-        UIA_SliderControlTypeId,
-        UIA_SpinnerControlTypeId,
-    ];
     if items.contains(&control) {
         ElementKind::Item
-    } else if adjustable.contains(&control) {
-        ElementKind::Adjustable
     } else if control == UIA_HyperlinkControlTypeId {
         ElementKind::Link
     } else {
@@ -224,6 +245,25 @@ fn runtime_id(element: &IUIAutomationElement) -> windows::core::Result<Vec<i32>>
         })();
         SafeArrayDestroy(array)?;
         read
+    }
+}
+
+/// Contenu de `element`, s'il se lit et reste d'une longueur raisonnable.
+fn value(element: &IUIAutomationElement) -> Option<String> {
+    // SAFETY: comme `is_editable`.
+    let read = unsafe {
+        element
+            .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+            .and_then(|value| value.CurrentValue())
+    };
+    match read {
+        Ok(value) => {
+            Some(value.to_string()).filter(|value| value.chars().count() <= MAX_VALUE_CHARS)
+        }
+        Err(error) => {
+            tracing::debug!(code = %error.code(), "contenu du champ illisible");
+            None
+        }
     }
 }
 

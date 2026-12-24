@@ -108,6 +108,17 @@ impl TaskWindow {
     fn hold(&self) -> Result<MutexGuard<'_, Hold>, PilotError> {
         self.hold.lock().map_err(|_| PilotError::Unavailable)
     }
+
+    fn described(&self, element: &Element) -> Target {
+        Target {
+            names: element.names.clone(),
+            kind: kind(element.kind),
+            is_password: element.is_password,
+            is_adjustable: element.is_adjustable,
+            value: element.value.clone(),
+            in_browser: self.window.shows_web(),
+        }
+    }
 }
 
 impl PilotedWindow for TaskWindow {
@@ -158,14 +169,15 @@ impl PilotedWindow for TaskWindow {
             WindowAct::Press(_) | WindowAct::Write(_) => self.window.focused(hold.watch()?),
         }
         .map_err(refused)?;
-        let target = Target {
-            names: element.names.clone(),
-            kind: kind(element.kind),
-            is_password: element.is_password,
-            in_browser: self.window.shows_web(),
-        };
+        let target = self.described(&element);
         hold.aimed = Some((act.clone(), element));
         Ok(target)
+    }
+
+    fn focused(&self) -> Result<Target, PilotError> {
+        let hold = self.hold()?;
+        let element = self.window.focused(hold.watch()?).map_err(refused)?;
+        Ok(self.described(&element))
     }
 
     fn perform(&self, act: &WindowAct) -> Result<(), PilotError> {
@@ -185,7 +197,8 @@ impl PilotedWindow for TaskWindow {
             WindowAct::Press(press) => self.window.press(stroke(*press), element, watch),
             WindowAct::Write(text) => self.window.write(text, element, watch),
             WindowAct::Scroll { at, right, down } => {
-                self.window.scroll(hold.at(*at)?, *right, *down, watch)
+                self.window
+                    .scroll(hold.at(*at)?, *right, *down, element, watch)
             }
         }
         .map_err(refused)
@@ -205,7 +218,6 @@ const fn kind(kind: ElementKind) -> TargetKind {
         ElementKind::Text { multiline } => TargetKind::Text { multiline },
         ElementKind::Control => TargetKind::Control,
         ElementKind::Link => TargetKind::Link,
-        ElementKind::Adjustable => TargetKind::Adjustable,
         ElementKind::Item => TargetKind::Item,
         ElementKind::Unknown => TargetKind::Unknown,
     }

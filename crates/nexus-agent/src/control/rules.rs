@@ -20,6 +20,10 @@ pub struct Target {
     pub names: Vec<String>,
     pub kind: TargetKind,
     pub is_password: bool,
+    /// Liste déroulante, curseur ou nombre : la molette et les flèches en changent la valeur.
+    pub is_adjustable: bool,
+    /// Contenu d'un champ d'une ligne, s'il se lit.
+    pub value: Option<String>,
     /// La fenêtre est celle d'un navigateur : Entrée peut y envoyer un message.
     pub in_browser: bool,
 }
@@ -32,8 +36,6 @@ pub enum TargetKind {
     Control,
     /// Lien : il peut ouvrir une page dans le navigateur.
     Link,
-    /// Liste déroulante, curseur ou nombre : la molette et les flèches en changent la valeur.
-    Adjustable,
     /// Élément d'une liste, d'un arbre ou d'un tableau : un double-clic peut ouvrir un fichier.
     Item,
     /// L'application ne décrit pas ce qu'il y a là.
@@ -73,8 +75,10 @@ pub fn for_click(target: &Target, times: usize) -> Permission {
     match target.kind {
         // Cliquer dans un champ n'y place que le curseur.
         TargetKind::Text { .. } => Permission::Granted,
-        _ if names_program(&target.names) || names_clipboard(&target.names) => Permission::Refused,
-        TargetKind::Control | TargetKind::Item | TargetKind::Adjustable
+        _ if names_program(&target.names) => Permission::Refused,
+        // Un fichier peut s'appeler « Copie du rapport ».
+        TargetKind::Control if names_clipboard(&target.names) => Permission::Refused,
+        TargetKind::Control | TargetKind::Item
             if times == 1
                 && names_harmless_action(&target.names)
                 && !target.names.iter().any(|name| holds_place(name)) =>
@@ -88,7 +92,7 @@ pub fn for_click(target: &Target, times: usize) -> Permission {
 /// Accord pour tourner la molette au-dessus de `target`.
 #[must_use]
 pub fn for_scroll(target: &Target) -> Permission {
-    if target.kind == TargetKind::Adjustable {
+    if target.is_adjustable {
         Permission::Ask
     } else {
         Permission::Granted
@@ -119,7 +123,7 @@ pub fn for_text(target: &Target, text: &str) -> Permission {
 
 /// Un champ d'une ligne peut nommer un fichier à enregistrer, ou contenir une formule de tableur, qui sait
 /// envoyer des données.
-fn for_line(text: &str) -> Permission {
+pub(super) fn for_line(text: &str) -> Permission {
     if names_program(&[text.to_owned()]) {
         return Permission::Refused;
     }
@@ -172,6 +176,22 @@ fn for_new_line(target: &Target) -> Permission {
     }
 }
 
+/// Vrai si `press` peut changer le contenu d'un champ.
+pub(super) const fn edits(press: KeyPress) -> bool {
+    matches!(
+        press.key,
+        ControlKey::Backspace
+            | ControlKey::Delete
+            | ControlKey::Space
+            | ControlKey::Character('z' | 'y')
+    )
+}
+
+/// Vrai si `press` laisse le contenu d'un champ en cours de rédaction : rien n'est encore validé.
+pub(super) const fn keeps_editing(press: KeyPress) -> bool {
+    edits(press) || matches!(press.key, ControlKey::Escape | ControlKey::Character('a'))
+}
+
 /// Raccourcis connus seulement. Le presse-papiers est à l'utilisateur : il peut contenir un mot de passe,
 /// et NEXUS n'y touche pas.
 const fn for_shortcut(character: char, press: KeyPress) -> Permission {
@@ -196,6 +216,8 @@ mod tests {
             names: vec![name.to_owned()],
             kind,
             is_password: false,
+            is_adjustable: false,
+            value: None,
             in_browser: false,
         }
     }
@@ -442,7 +464,8 @@ mod tests {
     #[test]
     fn should_ask_when_wheel_or_arrow_changes_a_value() {
         // Arrange
-        let quantity = target(TargetKind::Adjustable, "Quantité");
+        let mut quantity = target(TargetKind::Control, "Quantité");
+        quantity.is_adjustable = true;
 
         // Act
         let judged = [

@@ -25,11 +25,14 @@ const SENSITIVE_WORDS: &str = "
     bid bin cut don donner format formater formatter go log login logoff logon logout ok oui run vide vider
     vire yes";
 
-/// Premiers mots d'un bouton qui touche au presse-papiers : il est à l'utilisateur.
-const CLIPBOARD: &str = "coller collez paste copier copiez copy couper coupez cut";
+/// Mots d'un bouton au plus ; au-delà, c'est un texte.
+const MAX_BUTTON_WORDS: usize = 6;
+
+/// Mots d'un bouton qui touche au presse-papiers : il est à l'utilisateur.
+const CLIPBOARD: &str = "coller collez collage paste copier copiez copy couper coupez cut";
 
 /// Marques d'une adresse ou d'un chemin, qui mènent un texte hors du champ où il est écrit.
-const PLACES: [&str; 5] = ["\\", ":/", "../", "shell:", "www."];
+const PLACES: [&str; 6] = ["\\", "//", ":/", "../", "shell:", "www."];
 
 /// Codes et noms de monnaies : un bouton qui affiche un prix achète souvent.
 const CURRENCIES: &str = "cad chf dollar dollars eur euro euros gbp usd";
@@ -65,12 +68,11 @@ pub(super) fn names_program(names: &[String]) -> bool {
     })
 }
 
-/// Vrai si l'un des `names` commence par coller, copier ou couper.
+/// Vrai si l'un des `names`, assez court pour un bouton, parle de coller, copier ou couper.
 pub(super) fn names_clipboard(names: &[String]) -> bool {
     names.iter().any(|name| {
-        words(name)
-            .next()
-            .is_some_and(|word| holds(CLIPBOARD, &word))
+        let words: Vec<String> = words(name).take(MAX_BUTTON_WORDS + 1).collect();
+        words.len() <= MAX_BUTTON_WORDS && words.iter().any(|word| holds(CLIPBOARD, word))
     })
 }
 
@@ -276,7 +278,7 @@ mod tests {
         let names = [
             "Coller\tCtrl+V",
             "Cut",
-            "Copier l'image",
+            "Tout copier",
             "Collection",
             "Coupe du monde",
         ];
@@ -293,6 +295,7 @@ mod tests {
         // Arrange
         let texts = [
             r"C:\Users",
+            "//serveur/partage",
             "c:/temp",
             "%appdata%",
             "shell:startup",
@@ -305,7 +308,7 @@ mod tests {
         let found = texts.map(holds_place);
 
         // Assert
-        assert_eq!(found, [true, true, true, true, true, false, false]);
+        assert_eq!(found, [true, true, true, true, true, true, false, false]);
     }
 
     #[test]
