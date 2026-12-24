@@ -16,6 +16,11 @@ const GREETINGS: [&str; 13] = [
     "dis", "dit", "di", "du", "hé", "he", "hey", "et", "eh", "ok", "oh", "salut", "bonjour",
 ];
 
+/// Hésitations : dites seules après « Nexus », elles ne sont pas la demande.
+const HESITATIONS: [&str; 12] = [
+    "euh", "heu", "eu", "hum", "hmm", "hm", "mmh", "mm", "um", "uh", "ben", "alors",
+];
+
 /// Ce que l'écoute a retenu.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Call {
@@ -47,6 +52,9 @@ pub(crate) fn call_in(text: &str, attentive: bool) -> Option<Call> {
     } else {
         request?
     };
+    if is_hesitation(request) {
+        return after_name(text).map(|_| Call::Name);
+    }
     let request = request.trim_start_matches(|letter: char| !letter.is_alphanumeric());
     match (request.is_empty(), attentive && after_name(text).is_none()) {
         (false, _) => Some(Call::Request(request.trim_end().to_owned())),
@@ -54,6 +62,15 @@ pub(crate) fn call_in(text: &str, attentive: bool) -> Option<Call> {
         // Un bruit sans mot n'est ni une demande ni un appel.
         (true, true) => None,
     }
+}
+
+/// Vrai si `text` ne contient que des hésitations.
+fn is_hesitation(text: &str) -> bool {
+    let mut words = text
+        .split(|letter: char| !letter.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .peekable();
+    words.peek().is_some() && words.all(|word| HESITATIONS.contains(&word.to_lowercase().as_str()))
 }
 
 /// Suite de `text` après le nom, au besoin précédé d'une salutation.
@@ -197,6 +214,24 @@ mod tests {
 
         // Assert
         assert_eq!(call, None);
+    }
+
+    #[test]
+    fn should_keep_waiting_when_only_hesitation_is_heard() {
+        // Act
+        let calls = ["Euh...", "Nexus, euh."].map(|text| call_in(text, true));
+
+        // Assert
+        assert_eq!(calls, [None, Some(Call::Name)]);
+    }
+
+    #[test]
+    fn should_keep_request_when_it_starts_with_hesitation() {
+        // Act
+        let call = call_in("Euh, quelle heure est-il?", true);
+
+        // Assert
+        assert_eq!(call, request("Euh, quelle heure est-il?"));
     }
 
     #[test]

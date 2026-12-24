@@ -19,6 +19,11 @@ use crate::sound::Sound;
 /// Après « Nexus », temps laissé pour commencer sa demande.
 const ATTENTION_SECONDS: usize = 8;
 
+/// Après « Nexus », son écouté encore avant de le tenir pour dit seul : une demande qui suit une courte
+/// hésitation se perdrait pendant que le micro se ferme et se rouvre. S'ajoute à la pause qui termine
+/// une phrase. Le détecteur ne signale la parole qu'environ 0,3 seconde après son début.
+const FOLLOW: usize = RATE as usize * 4 / 5;
+
 /// Un micro branché livre du son en continu, même en silence : au-delà, il a disparu.
 const LOST: Duration = Duration::from_secs(5);
 
@@ -65,7 +70,7 @@ impl Watcher {
         let mut ear = Ear {
             segments,
             resampler,
-            attentive,
+            attention: Attention::new(attentive),
             write,
             stopped: Arc::clone(&stopped),
         };
@@ -107,10 +112,53 @@ fn mono(frames: &mut dyn Iterator<Item = f32>, channels: u16) -> Vec<f32> {
     samples
 }
 
+/// Ce que l'oreille attend : le nom, ou la demande qui le suit.
+struct Attention {
+    /// Le nom a été dit avant l'ouverture du micro.
+    called: bool,
+    /// Échantillons reçus quand le nom a été entendu.
+    named_at: Option<usize>,
+}
+
+impl Attention {
+    const fn new(called: bool) -> Self {
+        Self {
+            called,
+            named_at: None,
+        }
+    }
+
+    /// Appel que `text` conclut. `start` : premier échantillon de la phrase ; `total` : échantillons
+    /// reçus. Un premier « Nexus » seul ne conclut rien : la demande peut suivre.
+    fn hear(&mut self, text: &str, start: usize, total: usize) -> Option<Call> {
+        let named = self.named_at.is_some();
+        match call_in(text, named || (self.called && in_time(start))) {
+            Some(Call::Name) if !named => {
+                self.named_at = Some(total);
+                None
+            }
+            // Un bruit après le nom n'efface pas l'appel.
+            None => self.name(),
+            call => call,
+        }
+    }
+
+    /// Vrai si le temps laissé pour parler est passé, une fois `total` échantillons reçus.
+    fn is_over(&self, total: usize) -> bool {
+        self.named_at
+            .map_or(self.called && !in_time(total), |at| total >= at + FOLLOW)
+    }
+
+    /// Le nom, s'il a été entendu depuis l'ouverture du micro.
+    fn name(&self) -> Option<Call> {
+        self.named_at.map(|_| Call::Name)
+    }
+}
+
 struct Ear<W> {
     segments: Segments,
     resampler: LinearResampler,
-    attentive: bool,
+    attention: Attention,
     write: W,
     stopped: Arc<AtomicBool>,
 }
@@ -128,14 +176,14 @@ impl<W: Fn(&Sound) -> Result<String, VoiceError>> Ear<W> {
                 if self.stopped.load(Ordering::Acquire) {
                     return Ok(None);
                 }
-                let attentive = self.attentive && in_time(sentence.start);
                 let text = (self.write)(&sentence.sound)?;
-                if let Some(call) = call_in(&text, attentive) {
+                let total = self.segments.total();
+                if let Some(call) = self.attention.hear(&text, sentence.start, total) {
                     return Ok(Some(call));
                 }
             }
-            if self.attentive && !in_time(self.segments.total()) && !self.segments.is_speech() {
-                return Ok(None);
+            if !self.segments.is_speech() && self.attention.is_over(self.segments.total()) {
+                return Ok(self.attention.name());
             }
         }
     }
@@ -172,5 +220,76 @@ mod tests {
 
         // Assert
         assert_eq!(accepted, [true, false]);
+    }
+
+    /// Oreille qui vient d'entendre « Nexus », une seconde après l'ouverture du micro.
+    fn named() -> Attention {
+        let mut attention = Attention::new(false);
+        assert_eq!(attention.hear("Nexus.", 0, 16_000), None);
+        attention
+    }
+
+    #[test]
+    fn should_take_next_sentence_as_request_when_it_follows_name() {
+        // Arrange
+        let mut attention = named();
+
+        // Act
+        let call = attention.hear("Quelle heure est-il ?", 20_000, 50_000);
+
+        // Assert
+        let request = Call::Request("Quelle heure est-il ?".to_owned());
+        assert_eq!(call, Some(request));
+    }
+
+    #[test]
+    fn should_keep_call_when_only_noise_follows_name() {
+        // Arrange
+        let mut attention = named();
+
+        // Act
+        let call = attention.hear("...", 20_000, 30_000);
+
+        // Assert
+        assert_eq!(call, Some(Call::Name));
+    }
+
+    #[test]
+    fn should_answer_shortly_after_when_nothing_follows_name() {
+        // Arrange
+        let attention = named();
+
+        // Act
+        let over = [28_799, 28_800].map(|total| attention.is_over(total));
+
+        // Assert
+        assert_eq!(over, [false, true]);
+        assert_eq!(attention.name(), Some(Call::Name));
+    }
+
+    #[test]
+    fn should_never_give_up_when_name_is_awaited() {
+        // Arrange
+        let mut attention = Attention::new(false);
+
+        // Act
+        let call = attention.hear("Il fait beau.", 0, 16_000);
+
+        // Assert
+        assert_eq!(call, None);
+        assert!(!attention.is_over(usize::MAX));
+    }
+
+    #[test]
+    fn should_hear_nothing_when_nobody_speaks_after_answer() {
+        // Arrange
+        let attention = Attention::new(true);
+
+        // Act
+        let over = attention.is_over(8 * 16_000);
+
+        // Assert
+        assert!(over);
+        assert_eq!(attention.name(), None);
     }
 }
