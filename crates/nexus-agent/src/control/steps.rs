@@ -3,12 +3,14 @@
 use nexus_core::{Capability, Decision, RiskLevel};
 use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
 
+use super::browser::{for_address, for_browser};
 use super::pilot::{CallReason, PilotError, WindowAct};
 use super::rules::{
-    ControlKey, KeyPress, Permission, Target, TargetKind, edits, for_click, for_key, for_line,
-    for_scroll, for_text, keeps_editing,
+    BrowserPart, ControlKey, KeyPress, Permission, Target, TargetKind, edits, for_click, for_key,
+    for_line, for_scroll, for_text, keeps_editing,
 };
-use super::task::{Stop, Task, Told};
+use super::task::{CHANGED, Stop, Task, Told};
+use super::visit::added_sites;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest, ConfirmationText};
 use crate::events::{TurnEvent, emit};
 
@@ -17,10 +19,11 @@ const MAX_NAME_CHARS: usize = 200;
 /// Texte que NEXUS écrit au plus sans que l'utilisateur ne l'ait revu : il doit tenir dans la boîte.
 const MAX_UNSEEN_CHARS: usize = 6_000;
 
-const NEVER: &str = "NEXUS ne fait jamais cela : mot de passe, programme à lancer, copier-coller ou \
-     raccourci inconnu. Fais autrement, ou termine la tâche en l'expliquant.";
+const NEVER: &str = "NEXUS ne fait jamais cela : mot de passe, paiement, programme à lancer, copier-coller, \
+     raccourci inconnu, onglet, menu ou téléchargement du navigateur. Fais autrement, ou termine la tâche en l'expliquant.";
 const REJECTED: &str = "L'utilisateur a refusé une action de la tâche, ou n'a pas répondu.";
-const BAD_LINE: &str = "Le champ contient le nom d'un programme : NEXUS ne le valide pas. Efface-le ou \
+const BAD_LINE: &str = "Le champ contient le nom d'un programme, ou une adresse qui n'est pas celle d'un site : NEXUS ne le \
+     valide pas. Efface-le ou \
      remplace-le, sans quitter le champ.";
 const PARTLY_WRITTEN: &str = "L'écriture s'est arrêtée en route, et le début du texte est peut-être déjà là. \
      Vérifie avec une capture avant de réécrire.";
@@ -138,21 +141,26 @@ fn key_name(press: KeyPress) -> String {
 impl Task<'_> {
     /// Fait `act` si les règles et l'utilisateur le permettent.
     pub(super) async fn step(&mut self, act: &WindowAct) -> Result<Told, Stop> {
+        if self.visit().await? {
+            return Ok(Err(CHANGED));
+        }
         let read = act.clone();
         let target = match self.on_window(move |window| window.target(&read)).await? {
             Ok(target) => target,
             Err(message) => return Ok(Err(message)),
         };
+        // La page a pu changer depuis que son adresse a été lue.
+        if !self.knows(target.part.as_ref()) {
+            return Ok(Err(CHANGED));
+        }
         let line = match self.open_line(act).await? {
             Ok(line) => line,
             Err(message) => return Ok(Err(message)),
         };
         if line == Permission::Refused {
-            self.record(act, Decision::Deny, None, ActionOutcome::NotRun)
-                .await?;
-            return Ok(Err(BAD_LINE));
+            return self.never(act, BAD_LINE).await;
         }
-        let judged = match self.permission(act, &target) {
+        let judged = match self.permission(act, &target).await? {
             Permission::Granted => line,
             judged => judged,
         };
@@ -163,9 +171,7 @@ impl Task<'_> {
                 Some(UserResponse::Approved)
             }
             Permission::Refused => {
-                self.record(act, Decision::Deny, None, ActionOutcome::NotRun)
-                    .await?;
-                return Ok(Err(NEVER));
+                return self.never(act, NEVER).await;
             }
         };
         self.has_open_line = edits_line(act, &target) || (self.has_open_line && keeps_line(act));
@@ -194,27 +200,48 @@ impl Task<'_> {
             self.written.push_str(&value);
             self.written.push('\n');
         }
-        Ok(Ok(for_line(&value)))
+        Ok(Ok(if field.part == Some(BrowserPart::AddressBar) {
+            for_address(&value)
+        } else {
+            for_line(&value)
+        }))
+    }
+
+    /// Consigne un geste que NEXUS ne fait jamais, et dit pourquoi à Claude.
+    async fn never(&self, act: &WindowAct, reason: &'static str) -> Result<Told, Stop> {
+        let tool = act.audited_name();
+        self.record(tool, Decision::Deny, None, ActionOutcome::NotRun)
+            .await?;
+        Ok(Err(reason))
     }
 
     /// Accord que demandent les règles, ou le texte déjà écrit s'il devient trop long pour être montré.
-    fn permission(&self, act: &WindowAct, target: &Target) -> Permission {
-        let judged = permission(act, target);
+    async fn permission(&self, act: &WindowAct, target: &Target) -> Result<Permission, Stop> {
+        let mut special = None;
+        if target.part.is_some() {
+            special = for_browser(act, target, &added_sites(self.context).await?);
+        }
+        let judged = special.unwrap_or_else(|| permission(act, target));
         let WindowAct::Write(text) = act else {
-            return judged;
+            return Ok(judged);
         };
         let unseen = self.written.chars().count() + text.chars().count();
         if judged == Permission::Granted && unseen > MAX_UNSEEN_CHARS {
-            return Permission::Ask;
+            return Ok(Permission::Ask);
         }
-        judged
+        Ok(judged)
     }
 
     async fn act(&mut self, act: &WindowAct, response: Option<UserResponse>) -> Result<Told, Stop> {
         let decision = response.map_or(Decision::Allow, |_| Decision::Confirm);
         // Sans trace de l'intention, rien ne se fait.
-        self.record(act, decision, response, ActionOutcome::Started)
-            .await?;
+        self.record(
+            act.audited_name(),
+            decision,
+            response,
+            ActionOutcome::Started,
+        )
+        .await?;
         self.steps += 1;
         self.is_settling = true;
         if let WindowAct::Write(text) = act {
@@ -234,7 +261,8 @@ impl Task<'_> {
             Ok(()) => ActionOutcome::Succeeded,
             Err(_) => ActionOutcome::Failed,
         };
-        self.record(act, decision, response, outcome).await?;
+        self.record(act.audited_name(), decision, response, outcome)
+            .await?;
         match (acted, act) {
             (Ok(()), _) => Ok(Ok(())),
             (Err(PilotError::Changed | PilotError::Unavailable), WindowAct::Write(_)) => {
@@ -265,8 +293,13 @@ impl Task<'_> {
             return self.take_over().await;
         }
         let rejected = Some(UserResponse::Rejected);
-        self.record(act, Decision::Confirm, rejected, ActionOutcome::NotRun)
-            .await?;
+        self.record(
+            act.audited_name(),
+            Decision::Confirm,
+            rejected,
+            ActionOutcome::NotRun,
+        )
+        .await?;
         Err(Stop::Ended(REJECTED))
     }
 
@@ -300,15 +333,15 @@ impl Task<'_> {
     }
 
     /// Consigne le type de l'action, jamais ce qu'elle vise ni ce qu'elle écrit.
-    async fn record(
+    pub(super) async fn record(
         &self,
-        act: &WindowAct,
+        tool: &'static str,
         decision: Decision,
         user_response: Option<UserResponse>,
         outcome: ActionOutcome,
     ) -> Result<(), Stop> {
         let entry = AuditEntry {
-            tool: act.audited_name(),
+            tool,
             capability: Capability::Input,
             risk: RiskLevel::Sensitive,
             decision,
@@ -338,6 +371,7 @@ mod tests {
             is_adjustable: false,
             value: None,
             in_browser: false,
+            part: None,
         }
     }
 

@@ -67,6 +67,7 @@ pub fn run() -> tauri::Result<()> {
 }
 
 /// Commandes que la fenêtre peut appeler (`commands::NAMES`).
+#[allow(clippy::too_many_lines, reason = "une ligne par commande")]
 fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::app_version,
@@ -96,6 +97,8 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::apps::set_blocked_applications,
         commands::apps::controllable_applications,
         commands::apps::set_controlled_applications,
+        commands::apps::refused_sites,
+        commands::apps::set_refused_sites,
         commands::folders::allowed_folders,
         commands::folders::add_folder,
         commands::folders::remove_folder,

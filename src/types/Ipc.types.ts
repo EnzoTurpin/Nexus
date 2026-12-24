@@ -244,7 +244,8 @@ export type ConfirmationAction =
   | "tools.control.scroll"
   | "tools.control.press"
   | "tools.control.write"
-  | "tools.control.extend";
+  | "tools.control.extend"
+  | "tools.control.visit";
 
 /** Geste fait dans une application. */
 export type WindowGesture = "click" | "scroll" | "press" | "write";
@@ -315,6 +316,7 @@ export type IpcErrorCode =
   | "KEYRING_UNAVAILABLE"
   | "AUTOSTART_UNAVAILABLE"
   | "UNKNOWN_APPLICATION"
+  | "INVALID_SITE"
   | "APPLICATIONS_UNAVAILABLE"
   | "FOLDER_REFUSED"
   | "FOLDER_ALREADY_ALLOWED"

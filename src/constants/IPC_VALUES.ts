@@ -124,6 +124,7 @@ export const CONFIRMATION_ACTIONS = [
   "tools.control.press",
   "tools.control.write",
   "tools.control.extend",
+  "tools.control.visit",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [
@@ -161,6 +162,7 @@ export const IPC_ERROR_CODES = [
   "KEYRING_UNAVAILABLE",
   "AUTOSTART_UNAVAILABLE",
   "UNKNOWN_APPLICATION",
+  "INVALID_SITE",
   "APPLICATIONS_UNAVAILABLE",
   "FOLDER_REFUSED",
   "FOLDER_ALREADY_ALLOWED",

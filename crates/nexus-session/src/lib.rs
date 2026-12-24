@@ -25,6 +25,7 @@ mod missed;
 mod notice;
 mod pilot;
 mod profiles;
+mod refused_sites;
 mod reminder_audit;
 mod scheduler;
 mod speech;
@@ -81,9 +82,9 @@ pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
 pub use links::{LinkError, LinkOpener};
 pub use missed::MISSED_LIMIT;
 pub use nexus_agent::{
-    CallReason, CancellationToken, CaptureError, Computer, ControlKey, FileError, KeyPress,
-    LaunchError, MouseButton, PictureArea, PicturePoint, PilotError, PilotedWindow, ScreenCapturer,
-    Screenshot, Target, TargetKind, WindowAct, fitted_size,
+    BrowserPart, CallReason, CancellationToken, CaptureError, Computer, ControlKey, FileError,
+    KeyPress, LaunchError, MouseButton, PictureArea, PicturePoint, PilotError, PilotedWindow,
+    ScreenCapturer, Screenshot, Target, TargetKind, WindowAct, fitted_size,
 };
 pub use nexus_documents::DocumentKind;
 pub use notice::{Notice, NoticeTag, Notifier, NotifyError};

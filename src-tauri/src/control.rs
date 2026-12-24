@@ -3,8 +3,9 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use nexus_session::{
-    AppSource, CallReason, CancellationToken, ControlKey, KeyPress, MouseButton, PictureArea,
-    PicturePoint, PilotError, PilotedWindow, Screenshot, Target, TargetKind, WindowAct, WindowDesk,
+    AppSource, BrowserPart, CallReason, CancellationToken, ControlKey, KeyPress, MouseButton,
+    PictureArea, PicturePoint, PilotError, PilotedWindow, Screenshot, Target, TargetKind,
+    WindowAct, WindowDesk,
 };
 use nexus_windows::{
     Button, ControlError, ControlledWindow, Element, ElementKind, Key, PictureFrame, PicturePart,
@@ -117,6 +118,7 @@ impl TaskWindow {
             is_adjustable: element.is_adjustable,
             value: element.value.clone(),
             in_browser: self.window.shows_web(),
+            part: element.part.clone().map(part),
         }
     }
 }
@@ -132,6 +134,13 @@ impl PilotedWindow for TaskWindow {
 
     fn check(&self) -> Result<(), PilotError> {
         self.window.ready(self.hold()?.watch()?).map_err(refused)
+    }
+
+    fn pages(&self) -> Result<Option<Vec<String>>, PilotError> {
+        if !self.window.is_browser().map_err(refused)? {
+            return Ok(None);
+        }
+        self.window.pages().map(Some).map_err(refused)
     }
 
     fn picture(&self, fit: fn(u32, u32) -> (u32, u32)) -> Result<Screenshot, PilotError> {
@@ -210,6 +219,16 @@ fn screenshot(image: ScreenImage) -> Screenshot {
         width: image.width,
         height: image.height,
         rgb: image.rgb,
+    }
+}
+
+fn part(part: nexus_windows::BrowserPart) -> BrowserPart {
+    use nexus_windows::BrowserPart as Part;
+    match part {
+        Part::Page(pages) => BrowserPart::Page(pages),
+        Part::AddressBar => BrowserPart::AddressBar,
+        Part::Navigation => BrowserPart::Navigation,
+        Part::Other => BrowserPart::Other,
     }
 }
 

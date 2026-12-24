@@ -1,5 +1,6 @@
 //! Décor des tests d'une tâche : une fausse fenêtre et de fausses réponses de Claude.
 
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
 use anthropic::transport::mock::MockHttpClient;
@@ -25,6 +26,8 @@ pub(super) struct Scene {
     pub(super) confirmer: Arc<FakeConfirmer>,
     pub(super) pilot: Arc<FakePilot>,
     pub(super) window: Arc<FakeWindow>,
+    /// Sites acceptés au départ, dans un navigateur.
+    pub(super) sites: Option<BTreeSet<String>>,
 }
 
 impl Scene {
@@ -54,6 +57,7 @@ impl Scene {
             confirmer,
             pilot: FakePilot::with(Ok(Arc::clone(&window))),
             window,
+            sites: None,
         }
     }
 
@@ -61,6 +65,7 @@ impl Scene {
         let app = TaskApp {
             id: "notes".to_owned(),
             name: "Bloc-notes".to_owned(),
+            sites: self.sites.clone(),
         };
         let pilot = Arc::<FakePilot>::clone(&self.pilot);
         let window = Arc::<FakeWindow>::clone(&self.window);

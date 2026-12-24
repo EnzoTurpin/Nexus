@@ -39,6 +39,7 @@ export const tools = {
   "tools.control.scroll": "Changer cette valeur avec la molette",
   "tools.control.press": "Appuyer sur cette touche",
   "tools.control.write": "Écrire ce texte",
+  "tools.control.visit": "Continuer la tâche sur ce site",
   "tools.control.extend":
     "Continuer cette tâche, qui a atteint sa limite : jusqu'à 0,50 $ et 30 actions de plus",
 } as const;

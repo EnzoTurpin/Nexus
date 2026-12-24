@@ -31,6 +31,10 @@ const MAX_BUTTON_WORDS: usize = 6;
 /// Mots d'un bouton qui touche au presse-papiers : il est à l'utilisateur.
 const CLIPBOARD: &str = "coller collez collage paste copier copiez copy couper coupez cut";
 
+/// Mots d'un bouton qui paie ou commande.
+const PAYMENT: &str = "
+    acheter achetez buy checkout commander commandez pay payer payez paiement payment paypal purchase virement";
+
 /// Marques d'une adresse ou d'un chemin, qui mènent un texte hors du champ où il est écrit.
 const PLACES: [&str; 6] = ["\\", "//", ":/", "../", "shell:", "www."];
 
@@ -79,6 +83,19 @@ pub(super) fn names_clipboard(names: &[String]) -> bool {
             words.len()
         };
         words.iter().take(judged).any(|word| holds(CLIPBOARD, word))
+    })
+}
+
+/// Vrai si l'un des `names`, assez court pour un bouton, paie ou commande.
+pub(super) fn names_payment(names: &[String]) -> bool {
+    names.iter().any(|name| {
+        let words: Vec<String> = words(name).take(MAX_BUTTON_WORDS + 1).collect();
+        // « Order by date » trie ; « Place your order » achète.
+        let is_order = ["place", "order"]
+            .iter()
+            .all(|wanted| words.iter().any(|word| word == wanted));
+        words.len() <= MAX_BUTTON_WORDS
+            && (is_order || words.iter().any(|word| holds(PAYMENT, word)))
     })
 }
 

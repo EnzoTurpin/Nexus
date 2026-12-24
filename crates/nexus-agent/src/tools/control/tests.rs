@@ -74,6 +74,41 @@ async fn should_show_task_and_application_when_asking() {
     );
 }
 
+fn browser_on(address: &str) -> Result<Arc<FakeWindow>, PilotError> {
+    let mut window = FakeWindow::showing(EDITOR, "Éditeur");
+    window.pages = Mutex::new(vec![vec![address.to_owned()]]);
+    Ok(Arc::new(window))
+}
+
+#[tokio::test]
+async fn should_show_site_when_application_is_a_browser() {
+    // Arrange
+    let (context, _store) = setup(&MockHttpClient::new(), &[AppList::Controlled]);
+
+    // Act
+    let mut call = call(browser_on("https://www.exemple.com/a"), "Bloc-notes");
+    let shown = call.summary(&context).await.expect("tâche montrée");
+
+    // Assert
+    assert_eq!(
+        shown.place.as_deref(),
+        Some("Bloc-notes (Store) (exemple.com)")
+    );
+}
+
+#[tokio::test]
+async fn should_refuse_before_asking_when_page_is_a_bank() {
+    // Arrange
+    let (context, _store) = setup(&MockHttpClient::new(), &[AppList::Controlled]);
+
+    // Act
+    let mut call = call(browser_on("https://www.paypal.com/fr"), "Bloc-notes");
+    let refused = refusal(call.summary(&context).await);
+
+    // Assert
+    assert!(refused.is_some_and(|message| message.contains("banque")));
+}
+
 #[tokio::test]
 async fn should_refuse_when_application_is_not_chosen() {
     // Arrange

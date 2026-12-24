@@ -122,6 +122,14 @@ pub trait PilotedWindow: Send + Sync {
     /// [`PilotError`], ce qui a changé.
     fn check(&self) -> Result<(), PilotError>;
 
+    /// Adresses des pages affichées, si la fenêtre est celle d'un navigateur ; vides tant qu'il ne les donne
+    /// pas.
+    ///
+    /// # Errors
+    ///
+    /// [`PilotError`] si le navigateur ne répond pas.
+    fn pages(&self) -> Result<Option<Vec<String>>, PilotError>;
+
     /// Image de la fenêtre, et d'elle seule, à la taille que donne `fit`. Les points des actions qui suivent
     /// s'y rapportent.
     ///

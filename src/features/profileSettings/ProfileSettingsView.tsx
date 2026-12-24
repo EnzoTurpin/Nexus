@@ -8,12 +8,25 @@ import { AllowedFolders } from "./AllowedFolders";
 import { BLOCKED_APPS, CONTROLLED_APPS } from "./appLists";
 import { AppsSection } from "./AppsSection";
 import { PinSettings } from "./PinSettings";
+import { RefusedSites } from "./RefusedSites";
 import { SettingsForm } from "./SettingsForm";
 import { SettingsNav } from "./SettingsNav";
 import { UsageSummary } from "./UsageSummary";
 import { useProfileSettingsData } from "./useProfileSettingsData";
 import { VoiceSettings } from "./VoiceSettings";
 import "./profileSettings.css";
+
+/** Ce que NEXUS peut atteindre sur le PC : dossiers, applications et sites. */
+function PcSettings({ hasPin }: { readonly hasPin: boolean }) {
+  return (
+    <>
+      <AllowedFolders hasPin={hasPin} />
+      <AppsSection list={BLOCKED_APPS} hasPin={hasPin} />
+      <AppsSection list={CONTROLLED_APPS} hasPin={hasPin} />
+      <RefusedSites hasPin={hasPin} />
+    </>
+  );
+}
 
 /** Réglages du profil ouvert : consommation du mois, autonomie, capacités, budget et code PIN. */
 export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfile }) {
@@ -62,9 +75,7 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
           <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
         ) : null}
         <VoiceSettings hasPin={profile.hasPin} />
-        <AllowedFolders hasPin={profile.hasPin} />
-        <AppsSection list={BLOCKED_APPS} hasPin={profile.hasPin} />
-        <AppsSection list={CONTROLLED_APPS} hasPin={profile.hasPin} />
+        <PcSettings hasPin={profile.hasPin} />
         <PinSettings profile={profile} />
       </div>
     </section>

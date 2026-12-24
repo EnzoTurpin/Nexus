@@ -22,6 +22,8 @@ pub(crate) struct FakeWindow {
     pub(crate) moved: Option<PilotError>,
     /// Erreur rendue à chaque image.
     pub(crate) blind: Option<PilotError>,
+    /// Pages affichées à chaque lecture ; la dernière reste. Aucune hors d'un navigateur.
+    pub(crate) pages: Mutex<Vec<Vec<String>>>,
     /// Annulé au premier geste.
     pub(crate) stop: Option<CancellationToken>,
     log: Mutex<Vec<String>>,
@@ -37,11 +39,13 @@ impl FakeWindow {
                 is_adjustable: false,
                 value: None,
                 in_browser: false,
+                part: None,
             },
             failure: None,
             refusal: None,
             moved: None,
             blind: None,
+            pages: Mutex::new(Vec::new()),
             stop: None,
             log: Mutex::new(Vec::new()),
         }
@@ -73,6 +77,14 @@ impl PilotedWindow for FakeWindow {
 
     fn check(&self) -> Result<(), PilotError> {
         self.moved.map_or(Ok(()), Err)
+    }
+
+    fn pages(&self) -> Result<Option<Vec<String>>, PilotError> {
+        let mut pages = self.pages.lock().expect("verrou libre");
+        if pages.len() > 1 {
+            return Ok(Some(pages.remove(0)));
+        }
+        Ok(pages.first().cloned())
     }
 
     fn picture(&self, _fit: fn(u32, u32) -> (u32, u32)) -> Result<Screenshot, PilotError> {

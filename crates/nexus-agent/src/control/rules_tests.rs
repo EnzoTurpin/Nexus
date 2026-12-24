@@ -10,6 +10,7 @@ fn target(kind: TargetKind, name: &str) -> Target {
         is_adjustable: false,
         value: None,
         in_browser: false,
+        part: None,
     }
 }
 

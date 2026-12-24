@@ -16,6 +16,7 @@ import { voice } from "./fr/voice";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 33 du 2026-12-24 : sites interdits au clavier et à la souris, accord pour un site.
  * Version 32 du 2026-12-24 : tâches au clavier et à la souris.
  * Version 31 du 2026-12-24 : applications où NEXUS peut agir.
  * Version 30 du 2026-12-24 : prix mesuré d'un regard sur l'écran.
