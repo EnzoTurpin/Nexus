@@ -25,6 +25,7 @@ const LINKS: readonly NavLink[] = [
   { target: SETTINGS_SECTIONS.voice, label: "voice.settings.title" },
   { target: SETTINGS_SECTIONS.folders, label: "profileSettings.nav.folders" },
   { target: SETTINGS_SECTIONS.apps, label: "profileSettings.nav.apps" },
+  { target: SETTINGS_SECTIONS.control, label: "profileSettings.nav.control" },
   { target: SETTINGS_SECTIONS.pin, label: "pinSettings.section.title" },
 ];
 

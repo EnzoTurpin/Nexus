@@ -6,10 +6,12 @@ import { TextField } from "../../components/TextField";
 import { t } from "../../i18n/translate";
 import type { Application } from "../../types/Ipc.types";
 import { AppChoices } from "./AppChoices";
+import type { AppList } from "./appLists";
 import { searchApps } from "./appSearch";
-import { useBlockedAppsForm } from "./useBlockedAppsForm";
+import { useAppsForm } from "./useAppsForm";
 
-interface BlockedAppsFormProps {
+interface AppsFormProps {
+  readonly list: AppList;
   readonly initial: readonly Application[];
   readonly hasPin: boolean;
   readonly labelledBy: string;
@@ -17,23 +19,24 @@ interface BlockedAppsFormProps {
   readonly onReload: () => void;
 }
 
-type FormState = ReturnType<typeof useBlockedAppsForm>;
+type FormState = ReturnType<typeof useAppsForm>;
 
 interface SaveAreaProps {
+  readonly texts: AppList["texts"];
   readonly form: FormState;
   readonly hasPin: boolean;
   readonly onReload: () => void;
 }
 
 /** PIN, refus éventuel et bouton d'enregistrement. */
-function SaveArea({ form, hasPin, onReload }: SaveAreaProps) {
+function SaveArea({ texts, form, hasPin, onReload }: SaveAreaProps) {
   const { pin } = form;
   const { pending, error } = form.action;
   return (
     <>
       {hasPin ? (
         <PinField
-          label={t("profileSettings.apps.pinLabel")}
+          label={t(texts.pinLabel)}
           value={pin.value}
           onChange={pin.change}
           error={pin.error}
@@ -43,31 +46,31 @@ function SaveArea({ form, hasPin, onReload }: SaveAreaProps) {
       <FormError error={error} />
       {form.outdated ? (
         <button type="button" className="button button--quiet" onClick={onReload}>
-          {t("profileSettings.apps.retry")}
+          {t(texts.retry)}
         </button>
       ) : null}
       <p className="profile-settings__saved" role="status">
-        {form.done ? t("profileSettings.apps.saved") : ""}
+        {form.done ? t(texts.saved) : ""}
       </p>
       <div className="form-actions">
         <button type="submit" className="button" aria-disabled={pending}>
-          {t(pending ? "profileSettings.form.saving" : "profileSettings.apps.save")}
+          {t(pending ? "profileSettings.form.saving" : texts.save)}
         </button>
       </div>
     </>
   );
 }
 
-/** Applications bloquées par le profil ouvert ; son PIN est redemandé à chaque enregistrement. */
-export function BlockedAppsForm({ initial, hasPin, labelledBy, onReload }: BlockedAppsFormProps) {
-  const form = useBlockedAppsForm(initial, hasPin);
+/** Applications cochées par le profil ouvert ; son PIN est redemandé à chaque enregistrement. */
+export function AppsForm({ list, initial, hasPin, labelledBy, onReload }: AppsFormProps) {
+  const form = useAppsForm(list, initial, hasPin);
   const [query, setQuery] = useState("");
   const found = searchApps(form.apps, query);
 
   return (
     <div className="pin-settings__fields">
       {/* Hors du formulaire : Entrée dans la recherche ne doit rien enregistrer. */}
-      <TextField label={t("profileSettings.apps.search")} value={query} onChange={setQuery} />
+      <TextField label={t(list.texts.search)} value={query} onChange={setQuery} />
       <p className="profile-settings__note" role="status">
         {query.trim() === ""
           ? ""
@@ -79,8 +82,14 @@ export function BlockedAppsForm({ initial, hasPin, labelledBy, onReload }: Block
         noValidate
         aria-labelledby={labelledBy}
       >
-        <AppChoices key={query} apps={found} selected={form.selected} onToggle={form.toggle} />
-        <SaveArea form={form} hasPin={hasPin} onReload={onReload} />
+        <AppChoices
+          texts={list.texts}
+          key={query}
+          apps={found}
+          selected={form.selected}
+          onToggle={form.toggle}
+        />
+        <SaveArea texts={list.texts} form={form} hasPin={hasPin} onReload={onReload} />
       </form>
     </div>
   );

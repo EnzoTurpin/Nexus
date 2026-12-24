@@ -10,10 +10,10 @@ function plain(text: string): string {
   return text.normalize("NFD").replace(DIACRITICS, "").replaceAll("’", "'").toLowerCase();
 }
 
-/** Bloquées d'abord, puis par nom : le profil retrouve ses choix sans chercher. */
+/** Cochées d'abord, puis par nom : le profil retrouve ses choix sans chercher. */
 export function sortApps(apps: readonly Application[]): readonly Application[] {
   return [...apps].sort(
-    (a, b) => Number(b.blocked) - Number(a.blocked) || a.name.localeCompare(b.name, LOCALE),
+    (a, b) => Number(b.selected) - Number(a.selected) || a.name.localeCompare(b.name, LOCALE),
   );
 }
 

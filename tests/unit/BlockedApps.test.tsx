@@ -15,12 +15,12 @@ afterEach(() => {
 const CALC = {
   id: "calc",
   name: "Calculatrice",
-  blocked: false,
+  selected: false,
   available: true,
   program: null,
   hasArguments: false,
 };
-const SPOTIFY = { ...CALC, id: "spotify", name: "Spotify", blocked: true };
+const SPOTIFY = { ...CALC, id: "spotify", name: "Spotify", selected: true };
 const EDITOR = { ...CALC, id: "editor", name: "Éditeur d’images" };
 const APPS = [CALC, EDITOR, SPOTIFY];
 
