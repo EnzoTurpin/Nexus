@@ -79,6 +79,8 @@ impl Element {
         self.is_same_field(other)
             && self.names == other.names
             && self.is_password == other.is_password
+            // Une page peut changer la cible d'un lien au survol.
+            && (self.kind != ElementKind::Link || self.value == other.value)
     }
 }
 
