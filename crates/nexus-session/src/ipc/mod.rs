@@ -11,6 +11,7 @@ mod error;
 mod events;
 mod folders;
 mod history;
+mod memories;
 mod profile;
 mod reminders;
 mod routines;
@@ -27,6 +28,8 @@ pub use error::{IpcError, IpcErrorCode};
 pub use events::{ClosedReason, RestartReasonDto, TurnEventDto};
 pub use folders::AllowedFolderDto;
 pub use history::HistoryEntryDto;
+pub(crate) use memories::memory_list;
+pub use memories::{MemoryDto, MemoryWriterDto, OutsideSourceDto};
 pub use profile::{
     ActiveProfile, ApiKeyStatus, AutostartStatus, PinResetDto, ProfileSettings,
     ProfileSettingsInput, ProfileSummary, TurnOutcomeDto,

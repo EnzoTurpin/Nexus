@@ -5,6 +5,7 @@ import { core } from "./fr/core";
 import { day } from "./fr/day";
 import { ipc } from "./fr/ipc";
 import { main } from "./fr/main";
+import { memories } from "./fr/memories";
 import { onboarding } from "./fr/onboarding";
 import { pinSettings } from "./fr/pinSettings";
 import { profileSettings } from "./fr/profileSettings";
@@ -17,6 +18,7 @@ import { voice } from "./fr/voice";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 40 du 2026-12-24 : écran des souvenirs.
  * Version 39 du 2026-12-24 : plan d'une demande en plusieurs étapes.
  * Version 38 du 2026-12-24 : routines.
  * Version 37 du 2026-12-24 : sauvegardes et restauration d'un profil.
@@ -59,6 +61,7 @@ export const fr = {
   ...confirmation,
   ...core,
   ...day,
+  ...memories,
   ...routines,
   ...tools,
   ...voice,

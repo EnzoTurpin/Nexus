@@ -3,8 +3,8 @@
 use rusqlite::params;
 
 use super::ProfileStore;
-use super::memory::{Memory, MemoryId};
-use crate::convert::from_millis;
+use super::memory::Memory;
+use super::memory_source::{COLUMNS, MemoryRow};
 use crate::error::StorageError;
 use crate::fts::fts_query;
 
@@ -19,24 +19,13 @@ impl ProfileStore {
         let Some(query) = fts_query(query) else {
             return Ok(Vec::new());
         };
-        let mut statement = self.connection.prepare(
-            "SELECT m.id, m.content, m.created_at_ms, m.updated_at_ms FROM memories_fts \
+        let mut statement = self.connection.prepare(&format!(
+            "SELECT {COLUMNS} FROM memories_fts \
              JOIN memories m ON m.id = memories_fts.rowid \
              WHERE memories_fts MATCH ?1 ORDER BY rank LIMIT ?2",
-        )?;
-        let rows = statement.query_map(params![query, i64::from(limit)], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-        })?;
-        rows.map(|row| {
-            let (id, content, created_ms, updated_ms): (i64, String, i64, i64) = row?;
-            Ok(Memory {
-                id: MemoryId(id),
-                content,
-                created_at: from_millis(created_ms)?,
-                updated_at: from_millis(updated_ms)?,
-            })
-        })
-        .collect()
+        ))?;
+        let rows = statement.query_map(params![query, i64::from(limit)], MemoryRow::read)?;
+        rows.map(|row| row?.into_memory()).collect()
     }
 }
 
@@ -70,7 +59,12 @@ mod tests {
         // Arrange
         let (mut store, id) = store_remembering("rendez-vous lundi");
         store
-            .update_memory(id, "rendez-vous mardi", now())
+            .update_memory(
+                id,
+                "rendez-vous mardi",
+                crate::MemorySource::default(),
+                now(),
+            )
             .expect("souvenir corrigé");
 
         // Act
@@ -85,7 +79,12 @@ mod tests {
         // Arrange
         let (mut store, id) = store_remembering("rendez-vous lundi");
         store
-            .update_memory(id, "rendez-vous mardi", now())
+            .update_memory(
+                id,
+                "rendez-vous mardi",
+                crate::MemorySource::default(),
+                now(),
+            )
             .expect("souvenir corrigé");
 
         // Act
@@ -124,7 +123,9 @@ mod tests {
     fn should_limit_results_when_many_match() {
         // Arrange
         let (mut store, _id) = store_remembering("chat noir");
-        store.remember("chat roux", now()).expect("souvenir retenu");
+        store
+            .remember("chat roux", crate::MemorySource::default(), now())
+            .expect("souvenir retenu");
 
         // Act
         let results = store.search_memories("chat", 1).expect("recherche faite");

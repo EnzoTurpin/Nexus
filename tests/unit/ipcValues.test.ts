@@ -22,6 +22,7 @@ import { day } from "../../src/i18n/fr/day";
 import { conversation } from "../../src/i18n/fr/conversation";
 import { routines } from "../../src/i18n/fr/routines";
 import { main } from "../../src/i18n/fr/main";
+import { memories } from "../../src/i18n/fr/memories";
 import { onboarding } from "../../src/i18n/fr/onboarding";
 import { pinSettings } from "../../src/i18n/fr/pinSettings";
 import { profileSettings } from "../../src/i18n/fr/profileSettings";
@@ -89,6 +90,7 @@ describe("IPC_VALUES", () => {
       confirmation,
       core,
       day,
+      memories,
       routines,
       tools,
       voice,

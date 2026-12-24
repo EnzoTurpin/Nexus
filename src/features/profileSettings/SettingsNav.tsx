@@ -23,6 +23,7 @@ const LINKS: readonly NavLink[] = [
     inForm: true,
   },
   { target: SETTINGS_SECTIONS.voice, label: "voice.settings.title" },
+  { target: SETTINGS_SECTIONS.memories, label: "memories.nav" },
   { target: SETTINGS_SECTIONS.routines, label: "routines.settings.nav" },
   { target: SETTINGS_SECTIONS.folders, label: "profileSettings.nav.folders" },
   { target: SETTINGS_SECTIONS.apps, label: "profileSettings.nav.apps" },

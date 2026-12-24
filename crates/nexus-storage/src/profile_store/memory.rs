@@ -11,7 +11,8 @@ use jiff::Timestamp;
 use rusqlite::{OptionalExtension, params};
 
 use super::ProfileStore;
-use crate::convert::{from_millis, to_millis};
+use super::memory_source::{COLUMNS, MemoryRow, MemorySource};
+use crate::convert::to_millis;
 use crate::error::StorageError;
 
 /// Identifiant d'un souvenir.
@@ -39,6 +40,8 @@ pub struct Memory {
     pub content: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+    /// `None` pour un souvenir d'avant la version 15 de la base.
+    pub source: Option<MemorySource>,
 }
 
 impl fmt::Debug for Memory {
@@ -57,38 +60,43 @@ impl ProfileStore {
     ///
     /// [`StorageError::MemoryNotFound`] si aucun souvenir ne porte cet identifiant.
     pub fn memory(&self, id: MemoryId) -> Result<Memory, StorageError> {
-        let row: Option<(String, i64, i64)> = self
-            .connection
-            .query_row(
-                "SELECT content, created_at_ms, updated_at_ms FROM memories WHERE id = ?1",
-                [id.0],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .optional()?;
-        let (content, created_ms, updated_ms) = row.ok_or(StorageError::MemoryNotFound)?;
-        Ok(Memory {
-            id,
-            content,
-            created_at: from_millis(created_ms)?,
-            updated_at: from_millis(updated_ms)?,
-        })
+        let sql = format!("SELECT {COLUMNS} FROM memories m WHERE m.id = ?1");
+        self.connection
+            .query_row(&sql, [id.0], MemoryRow::read)
+            .optional()?
+            .ok_or(StorageError::MemoryNotFound)?
+            .into_memory()
     }
 
-    /// Retient un souvenir.
+    /// Retient un souvenir, écrit d'après `source`.
     ///
     /// # Errors
     ///
     /// [`StorageError::EmptyMemory`] si le contenu est vide.
-    pub fn remember(&mut self, content: &str, now: Timestamp) -> Result<MemoryId, StorageError> {
+    pub fn remember(
+        &mut self,
+        content: &str,
+        source: MemorySource,
+        now: Timestamp,
+    ) -> Result<MemoryId, StorageError> {
         ensure_not_blank(content)?;
         self.connection.execute(
-            "INSERT INTO memories (content, created_at_ms, updated_at_ms) VALUES (?1, ?2, ?2)",
-            params![content, to_millis(now)],
+            "INSERT INTO memories (content, created_at_ms, updated_at_ms, writer, after_file, \
+             after_web, after_screen) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                content,
+                to_millis(now),
+                source.writer.as_str(),
+                source.outside.file,
+                source.outside.web,
+                source.outside.screen
+            ],
         )?;
         Ok(MemoryId(self.connection.last_insert_rowid()))
     }
 
-    /// Corrige un souvenir.
+    /// Corrige un souvenir. Réécrit par NEXUS, il garde la marque des contenus extérieurs d'où son texte a
+    /// pu venir ; réécrit par la personne, il la perd.
     ///
     /// # Errors
     ///
@@ -98,12 +106,24 @@ impl ProfileStore {
         &mut self,
         id: MemoryId,
         content: &str,
+        source: MemorySource,
         now: Timestamp,
     ) -> Result<(), StorageError> {
         ensure_not_blank(content)?;
         let changed = self.connection.execute(
-            "UPDATE memories SET content = ?2, updated_at_ms = ?3 WHERE id = ?1",
-            params![id.0, content, to_millis(now)],
+            "UPDATE memories SET content = ?2, updated_at_ms = ?3, writer = ?4, \
+             after_file = (after_file AND ?4 <> 'user') OR ?5, \
+             after_web = (after_web AND ?4 <> 'user') OR ?6, \
+             after_screen = (after_screen AND ?4 <> 'user') OR ?7 WHERE id = ?1",
+            params![
+                id.0,
+                content,
+                to_millis(now),
+                source.writer.as_str(),
+                source.outside.file,
+                source.outside.web,
+                source.outside.screen
+            ],
         )?;
         found(changed)
     }
@@ -148,7 +168,9 @@ pub(crate) mod tests {
 
     pub(crate) fn store_remembering(content: &str) -> (ProfileStore, MemoryId) {
         let mut store = ProfileStore::open_in_memory().expect("base ouverte");
-        let id = store.remember(content, now()).expect("souvenir retenu");
+        let id = store
+            .remember(content, MemorySource::default(), now())
+            .expect("souvenir retenu");
         (store, id)
     }
 
@@ -207,7 +229,7 @@ pub(crate) mod tests {
         let mut store = ProfileStore::open_in_memory().expect("base ouverte");
 
         // Act
-        let result = store.remember("   ", now());
+        let result = store.remember("   ", MemorySource::default(), now());
 
         // Assert
         assert!(matches!(result, Err(StorageError::EmptyMemory)));
@@ -219,7 +241,7 @@ pub(crate) mod tests {
         let (mut store, id) = store_remembering("code du portail");
 
         // Act
-        let result = store.update_memory(id, " ", now());
+        let result = store.update_memory(id, " ", MemorySource::default(), now());
 
         // Assert
         assert!(matches!(result, Err(StorageError::EmptyMemory)));
@@ -232,7 +254,7 @@ pub(crate) mod tests {
         store.forget(id).expect("souvenir oublié");
 
         // Act
-        let result = store.update_memory(id, "autre", now());
+        let result = store.update_memory(id, "autre", MemorySource::default(), now());
 
         // Assert
         assert!(matches!(result, Err(StorageError::MemoryNotFound)));

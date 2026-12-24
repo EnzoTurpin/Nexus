@@ -22,6 +22,9 @@ mod history;
 pub mod ipc;
 mod links;
 mod listening;
+mod memories;
+#[cfg(test)]
+mod memories_tests;
 mod missed;
 mod notice;
 mod old_copies;

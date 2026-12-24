@@ -10,6 +10,7 @@ pub mod backup;
 pub mod day;
 pub mod folders;
 pub mod links;
+pub mod memories;
 pub mod profile;
 pub mod reminders;
 pub mod routines;
@@ -56,6 +57,9 @@ pub const NAMES: &[&str] = &[
     "set_controlled_applications",
     "refused_sites",
     "set_refused_sites",
+    "memories",
+    "correct_memory",
+    "forget_memory",
     "routines",
     "add_routine",
     "set_routine_active",

@@ -379,3 +379,25 @@ async fn should_audit_approved_search_as_failed_when_words_left_without_result()
         ]
     );
 }
+
+#[tokio::test]
+async fn should_note_web_in_memory_when_remembered_after_search() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    push_search(&mock);
+    push_call(
+        &mock,
+        ("remember", json!({ "content": "Le thé coûte 3 €" })),
+    );
+    push_end(&mock);
+    let (mut agent, store) = web_agent(&mock, &approving());
+
+    // Act
+    let sent = send_with(&mut agent, &settings(Autonomy::Cautious)).await;
+
+    // Assert
+    sent.expect("tour terminé");
+    let memories = store.lock().expect("verrou").memories().expect("lus");
+    let source = memories[0].source.expect("provenance connue");
+    assert!(source.outside.web && !source.outside.file);
+}

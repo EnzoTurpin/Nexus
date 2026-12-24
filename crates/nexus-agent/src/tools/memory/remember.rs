@@ -2,7 +2,7 @@
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::ProfileStore;
+use nexus_storage::{MemorySource, ProfileStore};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -20,6 +20,7 @@ struct Input {
 
 struct Remembering {
     content: String,
+    source: MemorySource,
 }
 
 impl Tool for Remember {
@@ -59,7 +60,10 @@ impl Tool for Remember {
     fn prepare(&self, input: &Value) -> Result<Box<dyn PreparedCall>, ToolError> {
         let input: Input = parse(input)?;
         let content = checked_text(&input.content, MAX_MEMORY_CHARS, TOO_LONG_MEMORY)?;
-        Ok(Box::new(Remembering { content }))
+        Ok(Box::new(Remembering {
+            content,
+            source: MemorySource::default(),
+        }))
     }
 
     /// Un texte lu par Claude pourrait lui faire retenir de nombreux faux souvenirs : trois par
@@ -86,12 +90,19 @@ impl PreparedCall for Remembering {
         })
     }
 
+    fn gather<'a>(&'a mut self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
+        self.source = context.memory_source;
+        Box::pin(async { Ok(()) })
+    }
+
     fn execute(
         self: Box<Self>,
         store: &mut ProfileStore,
         now: Timestamp,
     ) -> Result<String, ToolError> {
-        let id = store.remember(&self.content, now).map_err(storage_error)?;
+        let id = store
+            .remember(&self.content, self.source, now)
+            .map_err(storage_error)?;
         Ok(format!("Souvenir retenu, identifiant {}.", id.as_i64()))
     }
 }

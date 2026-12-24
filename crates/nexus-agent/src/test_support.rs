@@ -124,6 +124,7 @@ pub(crate) fn tool_context_with(
         },
         confirmer: Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Approved)),
         events: tokio::sync::mpsc::unbounded_channel().0,
+        memory_source: nexus_storage::MemorySource::default(),
     }
 }
 

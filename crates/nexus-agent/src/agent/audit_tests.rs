@@ -60,7 +60,12 @@ impl Confirmer for EditingConfirmer {
         store
             .lock()
             .expect("verrou libre")
-            .update_memory(MemoryId::from_raw(1), "Le dentiste est lundi", now())
+            .update_memory(
+                MemoryId::from_raw(1),
+                "Le dentiste est lundi",
+                nexus_storage::MemorySource::default(),
+                now(),
+            )
             .expect("souvenir modifié");
         Box::pin(async { ConfirmationAnswer::Approved })
     }
@@ -79,7 +84,11 @@ async fn should_audit_failure_and_keep_memory_when_changed_during_confirmation()
     let id = store
         .lock()
         .expect("verrou libre")
-        .remember("Le dentiste est mardi", now())
+        .remember(
+            "Le dentiste est mardi",
+            nexus_storage::MemorySource::default(),
+            now(),
+        )
         .expect("souvenir retenu");
 
     // Act

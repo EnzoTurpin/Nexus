@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::{OutsideContent, OutsideSource, ProfileStore};
+use nexus_storage::{MemorySource, OutsideContent, OutsideSource, ProfileStore};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
@@ -58,6 +58,8 @@ pub(crate) struct ToolContext {
     /// Pour un appel qui demande d'autres accords en route.
     pub(crate) confirmer: Arc<dyn Confirmer>,
     pub(crate) events: UnboundedSender<TurnEvent>,
+    /// Provenance d'un souvenir écrit par cet appel (ADR-0027).
+    pub(crate) memory_source: MemorySource,
 }
 
 /// Échec d'un outil. Le texte renvoyé à Claude est une constante : jamais le détail d'une erreur.

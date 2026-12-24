@@ -157,7 +157,12 @@ mod tests {
         store
             .lock()
             .expect("verrou libre")
-            .update_memory(id, "Code du portail : 5678", now())
+            .update_memory(
+                id,
+                "Code du portail : 5678",
+                nexus_storage::MemorySource::default(),
+                now(),
+            )
             .expect("modifié");
 
         // Act

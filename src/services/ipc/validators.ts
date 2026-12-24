@@ -24,6 +24,7 @@ import type {
   PinReset,
   ProfileSettings,
   ProfileSummary,
+  Memory,
   Routine,
   TurnOutcome,
 } from "../../types/Ipc.types";
@@ -68,6 +69,17 @@ function isMissedReminder(value: unknown): value is MissedReminder {
 
 export function isMissedReminders(value: unknown): value is MissedReminders {
   return hasFields(value, { total: isCount, reminders: isArrayOf(isMissedReminder) });
+}
+
+export function isMemory(value: unknown): value is Memory {
+  return hasFields(value, {
+    id: isCount,
+    content: isString,
+    updatedAt: isString,
+    writer: isNullable(isOneOf(["conversation", "routine", "user"])),
+    outside: isArrayOf(isOneOf(["file", "web", "screen"])),
+    group: isNullable(isCount),
+  });
 }
 
 export function isRoutine(value: unknown): value is Routine {
