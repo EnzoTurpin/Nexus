@@ -311,6 +311,40 @@ Points reportés par l'étape 3c :
 | 4 | Regarder l'écran à la demande ([ADR-0022](adr/0022-regarder-l-ecran.md)) ; puis clavier et souris ([ADR-0023](adr/0023-clavier-et-souris.md)) : 11a gardes, 11b réglages, 11c tâche dans une application, 11d navigateur | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
 | 5 | Plans multi-étapes, routines, consolidation des préférences, identification vocale, installateur signé, sauvegarde | la voix n'authentifie pas ; signature de code (SmartScreen) |
 
+## Phase 5 : proposition, à valider
+
+Rien de cette section n'est décidé. Chaque étape aura son ADR, puis une PR par livraison. L'ordre met
+d'abord ce qui protège les données, puis ce qui sert chaque jour.
+
+12. **Sauvegarde.** Aujourd'hui, rien ne copie les bases, même avant une migration.
+    - 12a : copie de chaque base avant une migration, puis une par jour, les 7 dernières étant gardées sur
+      le PC ;
+    - 12b : restaurer une copie depuis les paramètres généraux, PIN du profil redemandé.
+    - Limite : un souvenir oublié reste dans les copies jusqu'à 7 jours, et une copie sur le même disque ne
+      protège pas d'une panne du disque.
+13. **Routines.** Une demande faite à heure fixe (« chaque matin, résume ma journée »), sur
+    l'ordonnanceur des rappels.
+    - 13a : créer, lister, suspendre et supprimer une routine, avec un plafond de dépense pour chacune ;
+    - 13b : l'exécuter quand le profil est ouvert, sinon la signaler comme un rappel manqué.
+    - Une routine n'agit jamais seule : ce qui demande un accord le demande toujours, et le clavier et la
+      souris lui sont fermés.
+14. **Tâches en plusieurs étapes.** NEXUS écrit son plan, le montre, puis coche chaque étape. Un modèle moins
+    cher peut mener une étape délimitée ; ADR à rédiger, qui complète
+    l'[ADR-0005](adr/0005-modele-et-effort.md).
+15. **Écran des souvenirs.** Voir, corriger et oublier ce que NEXUS retient, avec sa provenance, puis lui faire
+    regrouper les souvenirs en double (reporté par l'[ADR-0015](adr/0015-interface.md), D8).
+16. **Installateur signé.** Sans signature, Windows affiche un avertissement à l'installation. Le certificat est
+    payant : à décider seulement si NEXUS s'installe sur d'autres PC.
+17. **Reconnaître qui parle.** Proposition : ne pas le faire. Il faudrait garder une empreinte vocale, donnée
+    biométrique, pour un simple confort : la voix n'authentifie pas.
+
+Questions à trancher avant de commencer :
+
+- l'ordre ci-dessus convient-il, sauvegarde d'abord ?
+- les copies restent-elles sur ce PC, ou aussi dans un dossier choisi (clé USB, autre disque) ?
+- une routine peut-elle dépenser sans demander, sous son plafond ?
+- abandonne-t-on l'identification vocale ?
+
 ## Questions ouvertes
 
 Tranchées le 2026-12-17 :
