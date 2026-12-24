@@ -58,6 +58,7 @@ describe("SettingsNav", () => {
       "Dossiers",
       "Applications",
       "Clavier et souris",
+      "Sites interdits",
       "Code PIN",
     ]);
   });
@@ -67,7 +68,7 @@ describe("SettingsNav", () => {
     render(<SettingsNav usage={null} formShown={false} />);
 
     // Assert
-    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
   });
 
   it("should show the spent share when the profile has a budget", () => {

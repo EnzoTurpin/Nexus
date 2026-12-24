@@ -40,6 +40,8 @@ export const ipc = {
   "ipc.error.KEYRING_UNAVAILABLE": "Le Gestionnaire d'identifiants Windows ne répond pas.",
   "ipc.error.UNKNOWN_APPLICATION":
     "Une application de la liste n'est plus proposée par Windows. Relis la liste, puis recommence.",
+  "ipc.error.INVALID_SITE":
+    "Une ligne n'est pas le nom d'un site, ou la liste dépasse 200 sites. Écris un site par ligne, comme exemple.com.",
   "ipc.error.APPLICATIONS_UNAVAILABLE": "Windows ne donne pas la liste des applications.",
   "ipc.error.FOLDER_REFUSED":
     "NEXUS ne peut pas utiliser ce dossier : choisis plutôt un dossier personnel précis, comme Documents ou Images. Un disque entier, ton dossier utilisateur, un partage réseau et les dossiers de Windows, des programmes ou de configuration sont refusés.",

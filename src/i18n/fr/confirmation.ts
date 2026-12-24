@@ -6,6 +6,7 @@ export const confirmation = {
   "confirmation.dialog.application": "Application :",
   "confirmation.dialog.task": "Tâche :",
   "confirmation.dialog.key": "Touche :",
+  "confirmation.dialog.site": "Site :",
   "confirmation.dialog.alreadyWritten": "Déjà écrit par NEXUS dans cette tâche :",
   "confirmation.dialog.written": "Texte à écrire :",
   "confirmation.dialog.destination": "Nouvel emplacement :",

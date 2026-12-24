@@ -26,6 +26,20 @@ pub struct Target {
     pub value: Option<String>,
     /// La fenêtre est celle d'un navigateur : Entrée peut y envoyer un message.
     pub in_browser: bool,
+    /// Partie du navigateur, si la fenêtre est celle de Chrome ou d'Edge.
+    pub part: Option<BrowserPart>,
+}
+
+/// Partie d'un navigateur. Les adresses sont personnelles : pas de `Debug`.
+#[derive(Clone, PartialEq, Eq)]
+pub enum BrowserPart {
+    /// Dans une page. Adresses du cadre qui contient l'élément, puis de ce qui l'entoure, jusqu'à la page.
+    Page(Vec<String>),
+    AddressBar,
+    /// Page précédente, page suivante ou recharger.
+    Navigation,
+    /// Onglets, menus, téléchargements, extensions, boîtes de dialogue.
+    Other,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

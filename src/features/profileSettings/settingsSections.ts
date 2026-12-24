@@ -8,5 +8,6 @@ export const SETTINGS_SECTIONS = {
   folders: "folders-settings-title",
   apps: "apps-settings-title",
   control: "control-settings-title",
+  sites: "sites-settings-title",
   pin: "pin-settings-title",
 } as const;

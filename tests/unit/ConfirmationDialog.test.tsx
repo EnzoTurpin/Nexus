@@ -159,6 +159,7 @@ describe("ConfirmationDialog content", () => {
     ["tools.control.write", "Texte à écrire :"],
     ["tools.control.press", "Touche :"],
     ["tools.control.click", "Application :"],
+    ["tools.control.visit", "Site :"],
     ["tools.control.scroll", "Déjà écrit par NEXUS dans cette tâche :"],
   ])("should name each text when the action is %s", async (action, label) => {
     // Arrange

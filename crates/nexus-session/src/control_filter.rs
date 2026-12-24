@@ -37,16 +37,17 @@ const BLOCKED_PROGRAMS: &[&str] = &[
     "steam",
     "ubisoftconnect",
     "upc",
-    // Navigateurs : NEXUS ne sait pas encore lire leur adresse (D7)
+    // Navigateurs dont NEXUS ne sait pas lire l'adresse (D7) : seuls Chrome et Edge sont proposés
     "arc",
     "brave",
-    "chrome",
     "chromium",
+    "comet",
+    "dia",
     "firefox",
     "floorp",
     "iexplore",
     "librewolf",
-    "msedge",
+    "maxthon",
     "opera",
     "opera_gx",
     "palemoon",
@@ -54,6 +55,9 @@ const BLOCKED_PROGRAMS: &[&str] = &[
     "tor browser",
     "vivaldi",
     "waterfox",
+    "whale",
+    "yandex",
+    "browser",
     "zen",
     // Commandes et code
     "cmder",
@@ -230,6 +234,8 @@ mod tests {
         let apps = [
             shortcut(r"C:\Program Files\Paint.NET\paintdotnet.exe"),
             shortcut(r"C:\Windows\System32\notepad.exe"),
+            shortcut(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+            shortcut(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
             package("Microsoft.WindowsNotepad_8wekyb3d8bbwe"),
         ];
 
@@ -237,7 +243,7 @@ mod tests {
         let offered = apps.map(|app| is_controllable(&app));
 
         // Assert
-        assert_eq!(offered, [true; 3]);
+        assert_eq!(offered, [true; 5]);
     }
 
     #[test]
@@ -254,15 +260,14 @@ mod tests {
             r"D:\GOG Games\Jeu\jeu.exe",
             r"C:\Tools\cmder\Cmder.exe",
             r"C:\Program Files\Mozilla Firefox\firefox.exe",
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Apps\Opera\opera.exe",
         ];
 
         // Act
         let offered = apps.map(|target| is_controllable(&shortcut(target)));
 
         // Assert
-        assert_eq!(offered, [false; 12]);
+        assert_eq!(offered, [false; 11]);
     }
 
     #[test]

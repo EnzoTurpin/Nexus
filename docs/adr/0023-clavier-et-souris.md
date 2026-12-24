@@ -35,9 +35,17 @@ dit pas d'avance ce qu'il déclenche.
   accord. Un lien aussi, car il peut ouvrir le navigateur ; une molette ou une flèche qui change une valeur ; un
   chemin, une adresse ou une formule écrits dans un champ d'une ligne. La boîte montre le texte que NEXUS a écrit
   depuis l'accord précédent. Un double-clic hors d'un texte aussi, car il peut ouvrir un fichier. La touche Entrée aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
-- **D7. Navigateur.** Chrome et Edge, à partir de la livraison 11d ; aucun avant. L'adresse est lue avant chaque action : un autre site que celui accepté
-  demande un accord ; une adresse illisible arrête la tâche. Une liste de banques et de sites de paiement est
-  toujours refusée ; le profil peut l'allonger, pas la raccourcir.
+- **D7. Navigateur.** Chrome et Edge seulement. L'adresse vient de la page elle-même, pas du texte de la barre
+  d'adresse, qui se modifie. Elle est lue avant chaque image et chaque action, et relue après chaque image : un
+  site que l'utilisateur n'a pas accepté n'est ni montré à Claude ni touché.
+  - Un site est un nom complet : `mail.exemple.com` et `exemple.com` demandent chacun leur accord.
+  - Une adresse illisible, un fichier, une page du navigateur ou du réseau local arrêtent la tâche.
+  - Une liste de banques et de sites de paiement est toujours refusée, même dans un cadre posé sur un autre site.
+    Le profil peut l'allonger, PIN redemandé, pas la raccourcir.
+  - Hors de la page, NEXUS n'écrit que dans la barre d'adresse et ne clique que sur Précédent, Suivant et
+    Recharger : ni onglet, ni menu, ni extension, ni fichier téléchargé. Une adresse `javascript:`, un fichier ou
+    une autre application ne s'écrivent pas.
+  - Un bouton qui paie ou commande est refusé, sans question.
 - **D8. Dépense.** Une tâche dispose de 0,50 $ et de 30 actions. Arrivée à l'une des deux limites, elle se met en
   pause : une notification Windows et une boîte proposent une nouvelle tranche. Sans réponse en 2 minutes, elle
   s'arrête. Le budget du mois ([ADR-0012](0012-budget-par-profil.md)) reste infranchissable.
@@ -61,6 +69,10 @@ dit pas d'avance ce qu'il déclenche.
   noirci dans l'image, sinon la tâche ne verrait plus rien : ce qu'il affiche au-dessus de la fenêtre part avec elle.
   Une notification de Windows, que l'énumération des fenêtres peut ignorer, aussi.
 - Une banque absente de la liste n'est arrêtée que par l'accord sur le site.
+- Dans le navigateur, NEXUS agit avec les comptes où l'utilisateur est connecté. Une page piégée peut tenter de
+  le détourner : les accords par site et par geste sensible limitent les dégâts, sans les exclure.
+- Un site accepté peut en envoyer les données ailleurs sans changer d'adresse : NEXUS ne le voit pas.
+- Aller sur un site demande souvent deux accords : la touche Entrée, puis le site.
 - Les applications qui n'exposent pas leurs boutons à Windows demanderont un accord à presque chaque clic.
 - L'utilisateur ne peut pas se servir de son PC pendant une tâche : y toucher l'arrête.
 - Une tâche de 10 étapes coûterait environ 25 centimes, d'après le prix mesuré d'un regard. À mesurer en 11c.

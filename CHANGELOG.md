@@ -83,6 +83,11 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   notification et une boîte demandent s'il continue. Il n'écrit jamais dans un champ de mot de passe et n'utilise
   pas le presse-papiers. Les images de la fenêtre ne sont gardées nulle part. La capacité est décochée au
   départ et demande aussi « Regarder l'écran ». Les navigateurs viendront ensuite.
+- Clavier et souris dans Chrome et Edge : NEXUS lit l'adresse de la page avant chaque image et chaque geste, et
+  demande un accord pour chaque nouveau site. Les banques et sites de paiement qu'il connaît sont toujours
+  refusés, comme les boutons qui paient ; « Sites interdits », dans les réglages, en ajoute d'autres, PIN
+  redemandé. Hors de la page, il n'utilise que la barre d'adresse, Précédent, Suivant et Recharger. La base du
+  profil passe en version 13.
 
 ### Changed
 - Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour

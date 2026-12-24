@@ -51,3 +51,19 @@ pub async fn set_controlled_applications(
         .set_controlled_applications(Arc::clone(&catalog), pin, ids)
         .await?)
 }
+
+/// Sites où NEXUS n'agit jamais pour ce profil, en plus des banques qu'il connaît.
+#[tauri::command]
+pub async fn refused_sites(core: State<'_, AppCore>) -> Result<Vec<String>, IpcError> {
+    Ok(core.refused_sites().await?)
+}
+
+/// Remplace la liste par `sites`, PIN redemandé.
+#[tauri::command]
+pub async fn set_refused_sites(
+    core: State<'_, AppCore>,
+    pin: Option<SecretString>,
+    sites: Vec<String>,
+) -> Result<Vec<String>, IpcError> {
+    Ok(core.set_refused_sites(pin, sites).await?)
+}

@@ -52,6 +52,9 @@ pub enum SessionError {
     /// L'application n'est ni proposée, ni déjà bloquée.
     #[error("application inconnue")]
     UnknownApplication,
+    /// Ce n'est pas le nom d'un site d'Internet, ou la liste est trop longue.
+    #[error("site invalide")]
+    InvalidSite,
     /// Disque entier, dossier du système, de configuration ou de NEXUS, ou partage réseau.
     #[error("dossier refusé")]
     FolderRefused,

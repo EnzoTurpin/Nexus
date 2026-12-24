@@ -15,6 +15,7 @@ export const profileSettings = {
   "profileSettings.nav.folders": "Dossiers",
   "profileSettings.nav.apps": "Applications",
   "profileSettings.nav.control": "Clavier et souris",
+  "profileSettings.nav.sites": "Sites interdits",
   "profileSettings.nav.spentShare": "{percent} %",
   "profileSettings.usage.title": "Consommation",
   "profileSettings.usage.loading": "Lecture de la consommation…",
@@ -68,7 +69,7 @@ export const profileSettings = {
   "profileSettings.apps.saved": "Blocages enregistrés.",
   "profileSettings.control.title": "Clavier et souris",
   "profileSettings.control.note":
-    "Coche les applications où NEXUS pourra cliquer et écrire pour ce profil. Aucune ne l'est au départ, et rien ne se passe tant que « Clavier et souris » n'est pas coché plus haut. NEXUS écarte ce qu'il reconnaît comme terminal, gestionnaire de mots de passe, jeu ou réglage de Windows, les navigateurs, et les raccourcis avec options. Cette liste peut en oublier : ne coche que ce que tu veux vraiment lui confier.",
+    "Coche les applications où NEXUS pourra cliquer et écrire pour ce profil. Aucune ne l'est au départ, et rien ne se passe tant que « Clavier et souris » n'est pas coché plus haut. NEXUS écarte ce qu'il reconnaît comme terminal, gestionnaire de mots de passe, jeu ou réglage de Windows, les navigateurs autres que Chrome et Edge, et les raccourcis avec options. Dans Chrome et Edge, il agit avec les comptes où tu es connecté, et demande ton accord pour chaque site. Cette liste peut en oublier : ne coche que ce que tu veux vraiment lui confier.",
   "profileSettings.control.retry": "Relire les applications à autoriser",
   "profileSettings.control.more": "Afficher plus d'applications à autoriser (restantes : {count})",
   "profileSettings.control.search": "Chercher une application à autoriser",
@@ -76,6 +77,15 @@ export const profileSettings = {
   "profileSettings.control.pinLabel": "Ton code PIN, pour changer les applications autorisées",
   "profileSettings.control.save": "Enregistrer les autorisations",
   "profileSettings.control.saved": "Autorisations enregistrées.",
+  "profileSettings.sites.title": "Sites interdits au clavier et à la souris",
+  "profileSettings.sites.note":
+    "NEXUS n'agit jamais sur les banques et les sites de paiement qu'il connaît, mais il ne les connaît pas tous. Ajoute ici ta banque et tout site où il ne doit ni cliquer ni écrire.",
+  "profileSettings.sites.loading": "Lecture des sites…",
+  "profileSettings.sites.retry": "Relire les sites",
+  "profileSettings.sites.label": "Un site par ligne, avec tous ses sous-domaines",
+  "profileSettings.sites.pinLabel": "Ton code PIN, pour changer les sites interdits",
+  "profileSettings.sites.save": "Enregistrer les sites",
+  "profileSettings.sites.saved": "Sites enregistrés.",
   "profileSettings.folders.title": "Dossiers autorisés",
   "profileSettings.folders.note":
     "Si « Lire et ranger des fichiers » est coché plus haut, NEXUS peut lire les fichiers texte, les PDF et les documents Word de ces dossiers et de leurs sous-dossiers, et y créer, renommer, déplacer, modifier ou mettre à la corbeille des éléments. Il voit le nom de tous les fichiers visibles, mais ne touche pas à ceux dont le nom annonce des mots de passe ou des clés.",

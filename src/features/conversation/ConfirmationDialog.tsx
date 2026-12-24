@@ -176,6 +176,7 @@ const DETAIL_LABELS: Readonly<Partial<Record<ConfirmationAction, TranslationKey>
   "tools.files.append": "confirmation.dialog.added",
   "tools.control.use": "confirmation.dialog.task",
   "tools.control.extend": "confirmation.dialog.task",
+  "tools.control.visit": "confirmation.dialog.site",
   "tools.control.click": "confirmation.dialog.detail",
   "tools.control.scroll": "confirmation.dialog.detail",
   "tools.control.press": "confirmation.dialog.key",

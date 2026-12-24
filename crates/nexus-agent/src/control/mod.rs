@@ -4,12 +4,15 @@
 
 #[cfg(test)]
 mod agree_tests;
+mod browser;
+mod calls;
 mod exchange;
 mod gesture;
 mod pilot;
 mod rules;
 #[cfg(test)]
 mod rules_tests;
+mod sites;
 mod steps;
 pub(crate) mod task;
 #[cfg(test)]
@@ -18,6 +21,9 @@ mod task_tests;
 mod test_scene;
 #[cfg(test)]
 pub(crate) mod test_window;
+pub(crate) mod visit;
+#[cfg(test)]
+mod visit_tests;
 mod words;
 
 pub use pilot::{
@@ -25,5 +31,7 @@ pub use pilot::{
     WindowAct, WindowPilot,
 };
 pub use rules::{
-    ControlKey, KeyPress, Permission, Target, TargetKind, for_click, for_key, for_scroll, for_text,
+    BrowserPart, ControlKey, KeyPress, Permission, Target, TargetKind, for_click, for_key,
+    for_scroll, for_text,
 };
+pub use sites::site_name;

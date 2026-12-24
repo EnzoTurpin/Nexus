@@ -52,6 +52,8 @@ pub const NAMES: &[&str] = &[
     "set_blocked_applications",
     "controllable_applications",
     "set_controlled_applications",
+    "refused_sites",
+    "set_refused_sites",
     "allowed_folders",
     "add_folder",
     "remove_folder",

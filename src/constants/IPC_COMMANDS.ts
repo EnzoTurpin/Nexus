@@ -22,6 +22,8 @@ export const IPC_COMMANDS = {
   setBlockedApplications: "set_blocked_applications",
   controllableApplications: "controllable_applications",
   setControlledApplications: "set_controlled_applications",
+  refusedSites: "refused_sites",
+  setRefusedSites: "set_refused_sites",
   allowedFolders: "allowed_folders",
   addFolder: "add_folder",
   removeFolder: "remove_folder",
