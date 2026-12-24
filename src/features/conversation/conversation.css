@@ -146,6 +146,14 @@
   cursor: pointer;
 }
 
+.message__restart {
+  margin: 0 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 .message__note {
   margin: 4px 0 0;
   color: var(--color-muted);

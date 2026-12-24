@@ -224,4 +224,17 @@ describe("ProfilesScreen", () => {
       true,
     );
   });
+
+  it("should disable the other profiles while one is unlocking", async () => {
+    // Arrange
+    mockBackend(appBackend({ [IPC_COMMANDS.unlockProfile]: NEVER }));
+    render(<App />);
+    const user = userEvent.setup();
+
+    // Act
+    await user.click(await screen.findByRole("button", { name: "Continuer en tant que Melvyn" }));
+
+    // Assert
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Valider" }).disabled).toBe(true);
+  });
 });

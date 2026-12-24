@@ -59,6 +59,7 @@ function Message({ entry }: { readonly entry: ChatEntry }) {
   const time = entryTime(entry.at);
   return (
     <li className={`message message--${entry.role}`}>
+      {entry.fresh ? <p className="message__restart">{t("conversation.message.restart")}</p> : null}
       <p className="message__meta">
         <span className="message__author">{t(`conversation.author.${entry.role}`)}</span>
         {time === null || entry.at === null ? null : <time dateTime={entry.at}>{time}</time>}

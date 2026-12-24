@@ -215,6 +215,19 @@ describe("GeneralSettings", () => {
     expect(await screen.findByRole("heading", { name: "Qui utilise NEXUS ?" })).toBeTruthy();
   });
 
+  it("should stay on the settings when back is chosen during a save", async () => {
+    // Arrange
+    const { user } = await openSettings({ [IPC_COMMANDS.setApiKey]: NEVER });
+    await user.type(screen.getByLabelText("Nouvelle clé d'API"), KEY);
+    await user.click(screen.getByRole("button", { name: "Remplacer la clé" }));
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Retour aux profils" }));
+
+    // Assert
+    expect(screen.getByRole("heading", { name: "Paramètres" })).toBeTruthy();
+  });
+
   it("should not send a key while the deletion is pending", async () => {
     // Arrange
     const { calls, user } = await openSettings({ [IPC_COMMANDS.deleteApiKey]: NEVER });

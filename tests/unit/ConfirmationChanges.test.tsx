@@ -76,6 +76,17 @@ describe("ConfirmationDialog changes", () => {
     expect(within(dialog).getAllByText(/relis-le en entier/)).not.toHaveLength(0);
   });
 
+  it("should say so when only invisible signs change", async () => {
+    // Arrange
+    const { turn } = await runningTurn();
+
+    // Act
+    const dialog = ask(turn, { ...UPDATE, detail: "Maman aime le thé" });
+
+    // Assert
+    expect(within(dialog).getByText(/seuls des signes invisibles changent/)).toBeTruthy();
+  });
+
   it("should count the passages when several change", async () => {
     // Arrange
     const { turn } = await runningTurn();
