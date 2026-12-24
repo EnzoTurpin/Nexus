@@ -30,6 +30,9 @@ mod profiles;
 mod refused_sites;
 mod reminder_audit;
 mod restores;
+mod routines;
+#[cfg(test)]
+mod routines_tests;
 mod scheduler;
 mod speech;
 mod turn;
@@ -92,7 +95,7 @@ pub use nexus_agent::{
     ScreenCapturer, Screenshot, Target, TargetKind, WindowAct, fitted_size,
 };
 pub use nexus_documents::DocumentKind;
-pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
+pub use notice::{Notice, NoticeSubject, NoticeTag, Notifier, NotifyError};
 pub use pilot::{WindowDesk, window_pilot};
 pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
 pub use speech::{Speaking, SpeechEnd};

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use jiff::Timestamp;
 use nexus_core::ProfileId;
-use nexus_storage::{Alarm, ReminderId};
+use nexus_storage::{Alarm, ReminderId, RoutineId};
 
 use crate::core::{AppCore, blocking};
 
@@ -17,6 +17,8 @@ pub enum Notice {
     Open { text: String, due_at: Timestamp },
     /// Rappel d'un profil verrouillé : le nom du profil seulement.
     Locked { name: String, due_at: Timestamp },
+    /// Une routine a fini : rien de sa demande ni de sa réponse.
+    RoutineDone,
     /// Rappels manqués d'un profil : leur nombre seulement, même si le profil est ouvert.
     Missed { name: String, count: u32 },
 }
@@ -26,32 +28,48 @@ impl fmt::Debug for Notice {
         match self {
             Self::Open { due_at, .. } => write!(formatter, "Open({due_at})"),
             Self::Locked { due_at, .. } => write!(formatter, "Locked({due_at})"),
+            Self::RoutineDone => formatter.write_str("RoutineDone"),
             Self::Missed { count, .. } => write!(formatter, "Missed({count})"),
         }
     }
 }
 
 /// Identifiants techniques d'une notification : son profil, qui permet de les effacer toutes
-/// au verrouillage, et son rappel, ou aucun pour l'annonce groupée des rappels manqués. Une
-/// notification remplace celle qui porte les mêmes identifiants.
+/// au verrouillage, et son sujet. Une notification remplace celle qui porte les mêmes identifiants.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NoticeTag {
     pub profile: ProfileId,
-    pub reminder: Option<ReminderId>,
+    pub subject: NoticeSubject,
+}
+
+/// Ce dont parle une notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoticeSubject {
+    Reminder(ReminderId),
+    /// Annonce groupée des rappels manqués.
+    MissedReminders,
+    Routine(RoutineId),
 }
 
 impl NoticeTag {
     pub(crate) fn of(alarm: &Alarm) -> Self {
         Self {
             profile: alarm.profile.clone(),
-            reminder: Some(alarm.reminder),
+            subject: NoticeSubject::Reminder(alarm.reminder),
         }
     }
 
     pub(crate) fn missed(profile: &ProfileId) -> Self {
         Self {
             profile: profile.clone(),
-            reminder: None,
+            subject: NoticeSubject::MissedReminders,
+        }
+    }
+
+    pub(crate) fn routine(profile: &ProfileId, id: RoutineId) -> Self {
+        Self {
+            profile: profile.clone(),
+            subject: NoticeSubject::Routine(id),
         }
     }
 }

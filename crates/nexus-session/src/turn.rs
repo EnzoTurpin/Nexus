@@ -2,17 +2,31 @@
 
 use std::sync::Arc;
 
-use nexus_agent::{Agent, CancellationToken, TurnEvent, TurnOutcome};
+use nexus_agent::{Agent, CancellationToken, RoutineRequest, TurnEvent, TurnOutcome};
+use nexus_storage::RoutineId;
 use tokio::sync::OwnedMutexGuard;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
 use crate::broker::EventSink;
-use crate::core::{AppCore, Session, blocking};
+use crate::core::{AppCore, Session, blocking, with_store};
 use crate::error::SessionError;
 use crate::ipc::{TurnEventDto, TurnOutcomeDto};
 
 /// Longueur maximale d'un message, vérifiée avant tout appel à l'API.
 pub const MAX_MESSAGE_CHARS: usize = 100_000;
+
+/// Ce qui est demandé à NEXUS.
+#[derive(Clone, Copy)]
+pub(crate) enum Asked<'a> {
+    Message(&'a str),
+    Routine(RoutineId),
+}
+
+/// Demande prête à être menée.
+enum Work<'a> {
+    Message(&'a str),
+    Routine(RoutineRequest),
+}
 
 type AgentSlot = OwnedMutexGuard<Option<Agent>>;
 
@@ -45,6 +59,16 @@ impl AppCore {
         if text.chars().count() > MAX_MESSAGE_CHARS {
             return Err(SessionError::MessageTooLong);
         }
+        self.lead(session, Asked::Message(text), sink).await
+    }
+
+    /// Mène un tour de `session` et relaie ses événements.
+    pub(crate) async fn lead(
+        &self,
+        session: &Arc<Session>,
+        asked: Asked<'_>,
+        sink: EventSink,
+    ) -> Result<TurnOutcomeDto, SessionError> {
         let mut agent = take_agent(session)?;
         let (confirmations, confirmation_events) = unbounded_channel();
         let turn = session.begin_turn(Arc::new(move |event| {
@@ -52,6 +76,7 @@ impl AppCore {
                 tracing::debug!("événement de confirmation après la fin du relais");
             }
         }))?;
+        let work = self.claim(session, asked).await?;
         let Some(agent) = self.ready_agent(session, &mut agent, &turn.cancel).await? else {
             return Ok(TurnOutcome::Cancelled.into());
         };
@@ -59,10 +84,32 @@ impl AppCore {
             sink: &sink,
             alarms_changed: &self.alarms_changed,
         };
-        let outcome = run_turn(agent, text, relayed, confirmation_events, &turn.cancel).await;
+        let outcome = run_turn(agent, &work, relayed, confirmation_events, &turn.cancel).await;
         // Un outil a pu programmer ou annuler un rappel, même dans un tour qui a échoué ensuite.
         self.sync_alarms(session).await;
         Ok(outcome?.into())
+    }
+
+    /// Prend l'échéance d'une routine, une fois le tour réservé : un tour déjà en cours la laisse en
+    /// attente.
+    async fn claim<'a>(
+        &self,
+        session: &Arc<Session>,
+        asked: Asked<'a>,
+    ) -> Result<Work<'a>, SessionError> {
+        let id = match asked {
+            Asked::Message(text) => return Ok(Work::Message(text)),
+            Asked::Routine(id) => id,
+        };
+        let now = self.clock.now();
+        let claimed = with_store(Arc::clone(session), move |store| {
+            Ok(store.claim_routine(id, now)?)
+        });
+        let draft = claimed.await?.ok_or(SessionError::RoutineNotDue)?;
+        Ok(Work::Routine(RoutineRequest {
+            text: draft.text,
+            cap: draft.cap,
+        }))
     }
 
     /// Annule le tour en cours du profil actif ; rend vrai s'il y en avait un.
@@ -171,14 +218,17 @@ fn take_agent(session: &Session) -> Result<AgentSlot, SessionError> {
 /// Mène le tour et relaie ses événements jusqu'à sa fin.
 async fn run_turn(
     agent: &mut Agent,
-    text: &str,
+    work: &Work<'_>,
     relayed: Relayed<'_>,
     confirmations: UnboundedReceiver<TurnEventDto>,
     cancel: &CancellationToken,
 ) -> Result<TurnOutcome, SessionError> {
     let (events, agent_events) = unbounded_channel();
     let turn = async move {
-        let outcome = agent.send(text, &events, cancel).await;
+        let outcome = match work {
+            Work::Message(text) => agent.send(text, &events, cancel).await,
+            Work::Routine(routine) => agent.run_routine(routine, &events, cancel).await,
+        };
         // Fermer le canal termine le relais.
         drop(events);
         outcome

@@ -24,6 +24,7 @@ import type {
   PinReset,
   ProfileSettings,
   ProfileSummary,
+  Routine,
   TurnOutcome,
 } from "../../types/Ipc.types";
 import { hasFields, isArrayOf, isBoolean, isCount, isNullable, isOneOf, isString } from "./guards";
@@ -67,6 +68,18 @@ function isMissedReminder(value: unknown): value is MissedReminder {
 
 export function isMissedReminders(value: unknown): value is MissedReminders {
   return hasFields(value, { total: isCount, reminders: isArrayOf(isMissedReminder) });
+}
+
+export function isRoutine(value: unknown): value is Routine {
+  return hasFields(value, {
+    id: isCount,
+    text: isString,
+    days: isCount,
+    minute: isCount,
+    capMicros: isCount,
+    active: isBoolean,
+    pending: isNullable(isOneOf(["due", "missed"])),
+  });
 }
 
 function isNextReminder(value: unknown): value is NextReminder {

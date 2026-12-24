@@ -68,6 +68,25 @@ export interface MissedReminders {
   readonly reminders: readonly MissedReminder[];
 }
 
+/** Routine saisie dans les réglages. */
+export interface RoutineInput {
+  readonly text: string;
+  /** Un bit par jour, lundi au bit 0. */
+  readonly days: number;
+  /** Minute du jour, à Paris. */
+  readonly minute: number;
+  /** Dépense maximale d'une exécution, en micro-dollars. */
+  readonly capMicros: number;
+}
+
+/** Demande faite à heure fixe (ADR-0025). */
+export interface Routine extends RoutineInput {
+  readonly id: number;
+  readonly active: boolean;
+  /** Échéance passée : `due` si c'est l'heure, `missed` si le profil n'était pas ouvert. */
+  readonly pending: "due" | "missed" | null;
+}
+
 /** Prochain rappel en attente. */
 export interface NextReminder {
   readonly text: string;
@@ -218,7 +237,14 @@ export type VoiceEvent =
   | { readonly kind: "waking"; readonly state: WakeState }
   | { readonly kind: "speechFailed"; readonly code: IpcErrorCode };
 
-export type TurnOutcome = "completed" | "truncated" | "refused" | "cancelled" | "toolLimitReached";
+export type TurnOutcome =
+  | "completed"
+  | "truncated"
+  | "refused"
+  | "cancelled"
+  | "toolLimitReached"
+  | "routineCapReached"
+  | "routineRefused";
 
 export type ConfirmationClosedReason = "answered" | "expired" | "cancelled";
 
@@ -339,6 +365,10 @@ export type IpcErrorCode =
   | "AUTOSTART_UNAVAILABLE"
   | "UNKNOWN_APPLICATION"
   | "INVALID_SITE"
+  | "INVALID_ROUTINE"
+  | "TOO_MANY_ROUTINES"
+  | "ROUTINE_NOT_DUE"
+  | "ROUTINE_NOT_FOUND"
   | "APPLICATIONS_UNAVAILABLE"
   | "FOLDER_REFUSED"
   | "BACKUP_FOLDER_REFUSED"

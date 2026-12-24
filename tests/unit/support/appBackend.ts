@@ -22,6 +22,7 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
     [IPC_COMMANDS.listProfiles]: answer([MELVYN, MAMAN]),
     [IPC_COMMANDS.conversationHistory]: answer([]),
     [IPC_COMMANDS.missedReminders]: answer({ total: 0, reminders: [] }),
+    [IPC_COMMANDS.routines]: answer([]),
     [IPC_COMMANDS.voiceStatus]: answer(VOICE_OFF),
     [IPC_COMMANDS.watchVoice]: answer(null),
     [IPC_COMMANDS.daySummary]: answer({ nextReminder: null, openTasks: 0, nextTaskDue: null }),

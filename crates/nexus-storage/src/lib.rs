@@ -24,8 +24,8 @@ pub use profile_store::{
     ActionOutcome, AllowedFolder, AppList, AuditEntry, AuditRecord, ChosenApp, Configuration,
     ConversationId, HistoryEntry, MAX_PENDING_REMINDERS, Memory, MemoryId, MessageKind,
     NewCompaction, NewMessage, Note, NoteId, OutsideContent, OutsideSource, ProfileStore, Reminder,
-    ReminderDraft, ReminderId, ReminderState, RequestContext, Role, Seq, StoredMessage, Task,
-    TaskDraft, TaskFilter, TaskId, UsageRecord, UserResponse,
+    ReminderDraft, ReminderId, ReminderState, RequestContext, Role, Routine, RoutineDraft,
+    RoutineId, Seq, StoredMessage, Task, TaskDraft, TaskFilter, TaskId, UsageRecord, UserResponse,
 };
 pub use registry::{
     Alarm, AlarmState, PinCheck, PinReset, ProfileRegistry, SPEECH_VOICES, SpeechSettings,

@@ -75,6 +75,10 @@ pub enum TurnOutcome {
     /// Claude a appelé des outils trop de fois dans ce tour : les derniers appels ne sont pas
     /// exécutés et le tour s'arrête sans réponse finale.
     ToolLimitReached,
+    /// La routine a dépensé son plafond : ce qu'elle a déjà répondu est gardé.
+    RoutineCapReached,
+    /// Claude a refusé la routine ; la conversation du profil continue.
+    RoutineRefused,
 }
 
 /// Transmet `event` à l'interface, si elle écoute encore.

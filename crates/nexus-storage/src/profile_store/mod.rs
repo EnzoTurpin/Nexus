@@ -21,6 +21,7 @@ mod notes_search;
 mod outside_content;
 mod refused_sites;
 mod reminders;
+mod routines;
 mod tasks;
 mod tasks_list;
 mod usage;
@@ -42,6 +43,7 @@ pub use memory::{Memory, MemoryId};
 pub use notes::{Note, NoteId};
 pub use outside_content::{OutsideContent, OutsideSource};
 pub use reminders::{MAX_PENDING_REMINDERS, Reminder, ReminderDraft, ReminderId, ReminderState};
+pub use routines::{Routine, RoutineDraft, RoutineId};
 pub use tasks::{Task, TaskDraft, TaskId};
 pub use tasks_list::TaskFilter;
 pub use usage::UsageRecord;
@@ -66,6 +68,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v11.sql"),
     include_str!("../schema/profile_v12.sql"),
     include_str!("../schema/profile_v13.sql"),
+    include_str!("../schema/profile_v14.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -288,7 +291,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 13);
+        assert_eq!(version, 14);
     }
 
     #[test]

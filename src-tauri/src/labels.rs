@@ -43,5 +43,11 @@ pub const CONTROL_SENSITIVE: &str = "Une action demande ton accord";
 pub const CONTROL_LIMIT: &str = "La limite de la tâche est atteinte : continuer ?";
 /// `control.notification.hint`
 pub const CONTROL_HINT: &str = "Réponds dans NEXUS sous 2 minutes, sinon la tâche s'arrête";
+/// `routines.notification.title`
+pub const ROUTINE_TITLE: &str = "NEXUS — Routine";
+/// `routines.notification.done`
+pub const ROUTINE_DONE: &str = "Ta routine est prête";
+/// `routines.notification.hint`
+pub const ROUTINE_HINT: &str = "Ouvre NEXUS pour lire la réponse";
 /// `profileSettings.folders.pickerTitle`
 pub const PICK_FOLDER_TITLE: &str = "Dossier à autoriser pour NEXUS";

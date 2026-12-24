@@ -7,6 +7,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Routines : NEXUS fait une demande tout seul aux jours et à l'heure choisis dans les réglages, si le
+  profil est ouvert, puis range la réponse dans la conversation et prévient. Chaque routine a son
+  plafond de dépense. Une routine manquée se lance ou s'ignore à l'ouverture du profil.
 - Sauvegardes : NEXUS copie chaque jour tous les profils et garde les 7 dernières copies, sur le PC et, si
   tu le choisis dans les paramètres, sur une clé USB ou un autre disque. Un profil se restaure depuis
   l'une d'elles, avec son code PIN.

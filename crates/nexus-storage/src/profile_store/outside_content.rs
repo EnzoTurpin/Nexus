@@ -145,9 +145,11 @@ mod tests {
             connection: old,
             owner: None,
         };
-        let conversation = store
-            .open_conversation(&configuration("v1"), now())
+        store
+            .connection
+            .execute("INSERT INTO conversations (opened_at_ms) VALUES (0)", [])
             .expect("conversation ouverte");
+        let conversation = ConversationId(store.connection.last_insert_rowid());
         store
             .mark_outside_content(conversation, WEB, now())
             .expect("conversation marquée");

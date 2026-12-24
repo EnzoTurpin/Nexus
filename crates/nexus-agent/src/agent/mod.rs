@@ -24,6 +24,8 @@ use compact::needs_compaction;
 use retry::Retry;
 use turn::TurnState;
 
+pub use routine::RoutineRequest;
+
 #[cfg(test)]
 mod apps_tests;
 #[cfg(test)]
@@ -47,6 +49,9 @@ mod reconfigure;
 mod reconfigure_tests;
 mod repair;
 mod retry;
+mod routine;
+#[cfg(test)]
+mod routine_tests;
 #[cfg(test)]
 mod screen_tests;
 mod series;

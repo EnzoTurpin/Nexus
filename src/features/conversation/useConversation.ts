@@ -1,6 +1,10 @@
 import { type Dispatch, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
+import { t } from "../../i18n/translate";
+import type { TurnListener } from "../../services/ipc/turnChannel";
+import { runRoutine as startRoutine } from "../../services/routineService";
 import { fetchConversationHistory, sendMessage } from "../../services/turnService";
+import type { Routine, TurnOutcome } from "../../types/Ipc.types";
 import {
   type ConversationAction,
   type ConversationState,
@@ -14,6 +18,8 @@ export interface Conversation {
   readonly reload: () => void;
   /** Envoie `text`, écrit ou dicté, et suit la réponse ; faux si le tour a échoué sur une erreur. */
   readonly send: (text: string, dictated: boolean) => Promise<boolean>;
+  /** Exécute une routine et suit la réponse, comme un message. */
+  readonly runRoutine: (routine: Routine) => void;
   /** Vide l'écran, une fois la nouvelle conversation ouverte par le cœur. */
   readonly clear: () => void;
 }
@@ -57,33 +63,39 @@ export function useConversation(): Conversation {
 
   // L'écran se démonte au verrouillage, et le cœur annule alors le tour en cours et l'attend :
   // ce qui arrive ensuite de ce tour ne concerne plus aucun écran.
+  const show = useCallback((action: ConversationAction) => {
+    if (mounted.current) dispatch(action);
+  }, []);
+
   const send = useCallback(
     (text: string, dictated: boolean) =>
-      runTurn(
-        (action) => {
-          if (mounted.current) dispatch(action);
-        },
-        text,
-        dictated,
-      ),
-    [],
+      runTurn(show, text, (listener) => sendMessage(text, dictated, listener)),
+    [show],
+  );
+
+  const runRoutine = useCallback(
+    ({ id, text }: Routine) => {
+      // L'échec du tour est montré sous la conversation.
+      void runTurn(show, t("routines.message", { text }), (listener) => startRoutine(id, listener));
+    },
+    [show],
   );
 
   const clear = useCallback(() => {
     dispatch({ type: "conversationCleared" });
   }, []);
 
-  return { state, reload, send, clear };
+  return { state, reload, send, runRoutine, clear };
 }
 
 async function runTurn(
   dispatch: Dispatch<ConversationAction>,
   text: string,
-  dictated: boolean,
+  start: (listener: TurnListener) => Promise<TurnOutcome>,
 ): Promise<boolean> {
   dispatch({ type: "turnStarted", text, at: new Date().toISOString() });
   try {
-    const outcome = await sendMessage(text, dictated, {
+    const outcome = await start({
       onEvent: (event) => {
         dispatch({ type: "turnEvent", event });
       },

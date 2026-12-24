@@ -13,6 +13,7 @@ mod folders;
 mod history;
 mod profile;
 mod reminders;
+mod routines;
 mod usage;
 mod voice;
 
@@ -31,6 +32,7 @@ pub use profile::{
     ProfileSettingsInput, ProfileSummary, TurnOutcomeDto,
 };
 pub use reminders::{MissedReminderDto, MissedRemindersDto};
+pub use routines::{PendingRoutine, RoutineDto, RoutineInput};
 pub use usage::{BudgetStatusDto, MonthlyUsageDto};
 pub use voice::{
     SpeechStatusDto, VoiceEventDto, VoiceStatusDto, VoiceStopReason, WakeStateDto, WakeStatusDto,

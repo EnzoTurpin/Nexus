@@ -9,6 +9,7 @@ import { onboarding } from "./fr/onboarding";
 import { pinSettings } from "./fr/pinSettings";
 import { profileSettings } from "./fr/profileSettings";
 import { profiles } from "./fr/profiles";
+import { routines } from "./fr/routines";
 import { settings } from "./fr/settings";
 import { tools } from "./fr/tools";
 import { voice } from "./fr/voice";
@@ -16,6 +17,7 @@ import { voice } from "./fr/voice";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 38 du 2026-12-24 : routines.
  * Version 37 du 2026-12-24 : sauvegardes et restauration d'un profil.
  * Version 36 du 2026-12-24 : début d'une nouvelle conversation, attentes en minutes ou en heures.
  * Version 35 du 2026-12-24 : ce qui change dans une demande d'accord.
@@ -56,6 +58,7 @@ export const fr = {
   ...confirmation,
   ...core,
   ...day,
+  ...routines,
   ...tools,
   ...voice,
   ...ipc,

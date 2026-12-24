@@ -4,13 +4,13 @@
 use std::sync::Arc;
 
 use nexus_core::{ProfileId, paris_time};
-use nexus_session::{AppCore, Notice, NoticeTag, Notifier, NotifyError};
+use nexus_session::{AppCore, Notice, NoticeSubject, NoticeTag, Notifier, NotifyError};
 use tauri::{AppHandle, Manager as _, Runtime};
 
 use crate::install;
 use crate::labels::{
     MISSED_HINT, MISSED_MANY_FOR, MISSED_ONE_FOR, REMINDER_DATE_FORMAT, REMINDER_FOR,
-    REMINDER_SCHEDULED_FOR, REMINDER_TITLE,
+    REMINDER_SCHEDULED_FOR, REMINDER_TITLE, ROUTINE_DONE, ROUTINE_HINT, ROUTINE_TITLE,
 };
 use crate::toast::Toaster;
 
@@ -31,6 +31,8 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) {
 /// Étiquette de l'annonce des rappels manqués, distincte des identifiants de rappels, qui sont
 /// des nombres.
 const MISSED_TAG: &str = "missed";
+/// Début de l'étiquette d'une routine, suivi de son identifiant.
+const ROUTINE_TAG: &str = "routine-";
 
 /// Notificateur branché sur les notifications de Windows.
 struct WindowsNotifier {
@@ -40,15 +42,17 @@ struct WindowsNotifier {
 impl Notifier for WindowsNotifier {
     fn notify(&self, notice: &Notice, tag: &NoticeTag) -> Result<(), NotifyError> {
         let [first, second] = notice_lines(notice);
-        let reminder = tag
-            .reminder
-            .map_or_else(|| MISSED_TAG.to_owned(), |id| id.as_i64().to_string());
+        let subject = match tag.subject {
+            NoticeSubject::Reminder(id) => id.as_i64().to_string(),
+            NoticeSubject::MissedReminders => MISSED_TAG.to_owned(),
+            NoticeSubject::Routine(id) => format!("{ROUTINE_TAG}{}", id.as_i64()),
+        };
+        let title = match notice {
+            Notice::RoutineDone => ROUTINE_TITLE,
+            _ => REMINDER_TITLE,
+        };
         self.toaster
-            .show(
-                [REMINDER_TITLE, &first, &second],
-                tag.profile.as_str(),
-                &reminder,
-            )
+            .show([title, &first, &second], tag.profile.as_str(), &subject)
             .map_err(|error| refused(&error, "notification refusée"))
     }
 
@@ -76,6 +80,7 @@ fn notice_lines(notice: &Notice) -> [String; 2] {
     let (first_line, due_at) = match notice {
         Notice::Open { text, due_at } => (text.clone(), due_at),
         Notice::Locked { name, due_at } => (format!("{REMINDER_FOR} {name}"), due_at),
+        Notice::RoutineDone => return [ROUTINE_DONE.to_owned(), ROUTINE_HINT.to_owned()],
         Notice::Missed { name, count } => {
             let first_line = match count {
                 1 => format!("{MISSED_ONE_FOR} {name}"),

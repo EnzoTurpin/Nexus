@@ -4,7 +4,7 @@ interface TextFieldProps {
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
-  readonly type?: "text" | "password";
+  readonly type?: "text" | "password" | "time";
   readonly hint?: string;
   /** Message d'erreur propre au champ ; le rend invalide pour les technologies d'assistance. */
   readonly error?: string | null;

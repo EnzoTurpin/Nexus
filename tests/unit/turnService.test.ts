@@ -2,12 +2,12 @@ import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
+import type { TurnListener } from "../../src/services/ipc/turnChannel";
 import {
   answerConfirmation,
   cancelTurn,
   newConversation,
   sendMessage,
-  type TurnListener,
 } from "../../src/services/turnService";
 import type { TurnEvent } from "../../src/types/Ipc.types";
 import { answer, mockBackend } from "./support/mockBackend";

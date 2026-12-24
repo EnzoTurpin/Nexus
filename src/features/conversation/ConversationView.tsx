@@ -5,6 +5,7 @@ import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
 import { cancelTurn, newConversation } from "../../services/turnService";
+import { MissedRoutines } from "../routines/MissedRoutines";
 import { Composer } from "./Composer";
 import { ConfirmationDialog } from "./ConfirmationDialog";
 import { ConversationCore } from "./ConversationCore";
@@ -32,7 +33,7 @@ function useShowOnConfirmation(asking: boolean): boolean {
 
 /** Conversation du profil ouvert : messages, réponse en cours, avis et saisie. */
 export function ConversationView() {
-  const { state, reload, send, clear } = useConversation();
+  const { state, reload, send, runRoutine, clear } = useConversation();
   const shown = useShowOnConfirmation(state.confirmation !== null);
   const area = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -53,6 +54,7 @@ export function ConversationView() {
       <ConversationCore state={coreStateOf(state, voice)} shown={shown} />
       <div ref={area} className="conversation-area" tabIndex={-1}>
         <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
+        <MissedRoutines idle={ready && !busy && !fresh.pending} run={runRoutine} />
         <HistoryContent state={state} onRetry={retry} />
         {state.confirmation === null || !shown ? null : (
           <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />

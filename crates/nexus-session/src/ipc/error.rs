@@ -50,6 +50,12 @@ pub enum IpcErrorCode {
     AutostartUnavailable,
     UnknownApplication,
     InvalidSite,
+    /// Demande, jours, heure ou plafond hors des bornes.
+    InvalidRoutine,
+    TooManyRoutines,
+    /// Routine déjà exécutée, écartée ou suspendue.
+    RoutineNotDue,
+    RoutineNotFound,
     ApplicationsUnavailable,
     FolderRefused,
     /// Dossier de Windows, de NEXUS ou du réseau, choisi pour les sauvegardes.
@@ -153,6 +159,9 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::Autostart(_) => IpcErrorCode::AutostartUnavailable,
         SessionError::UnknownApplication => IpcErrorCode::UnknownApplication,
         SessionError::InvalidSite => IpcErrorCode::InvalidSite,
+        SessionError::InvalidRoutine => IpcErrorCode::InvalidRoutine,
+        SessionError::TooManyRoutines => IpcErrorCode::TooManyRoutines,
+        SessionError::RoutineNotDue => IpcErrorCode::RoutineNotDue,
         SessionError::AppCatalog(_) => IpcErrorCode::ApplicationsUnavailable,
         SessionError::FolderRefused => IpcErrorCode::FolderRefused,
         SessionError::BackupFolderRefused => IpcErrorCode::BackupFolderRefused,
@@ -196,6 +205,7 @@ fn storage(error: &StorageError) -> IpcError {
         StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
         StorageError::NoPinToReset => IpcErrorCode::NoPinToReset,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
+        StorageError::RoutineNotFound => IpcErrorCode::RoutineNotFound,
         StorageError::DatabaseMissing => IpcErrorCode::ProfileDataMissing,
         StorageError::BackupMissing => IpcErrorCode::BackupMissing,
         StorageError::DamagedBackup => IpcErrorCode::BackupDamaged,
@@ -245,7 +255,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 58] = [
+    const ALL_CODES: [IpcErrorCode; 62] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -281,6 +291,10 @@ mod tests {
         IpcErrorCode::AutostartUnavailable,
         IpcErrorCode::UnknownApplication,
         IpcErrorCode::InvalidSite,
+        IpcErrorCode::InvalidRoutine,
+        IpcErrorCode::TooManyRoutines,
+        IpcErrorCode::RoutineNotDue,
+        IpcErrorCode::RoutineNotFound,
         IpcErrorCode::ApplicationsUnavailable,
         IpcErrorCode::FolderRefused,
         IpcErrorCode::BackupFolderRefused,
@@ -344,6 +358,10 @@ mod tests {
             | IpcErrorCode::AutostartUnavailable
             | IpcErrorCode::UnknownApplication
             | IpcErrorCode::InvalidSite
+            | IpcErrorCode::InvalidRoutine
+            | IpcErrorCode::TooManyRoutines
+            | IpcErrorCode::RoutineNotDue
+            | IpcErrorCode::RoutineNotFound
             | IpcErrorCode::ApplicationsUnavailable
             | IpcErrorCode::FolderRefused
             | IpcErrorCode::BackupFolderRefused

@@ -35,7 +35,7 @@ mod transformations;
 mod usage;
 mod web;
 
-pub use agent::Agent;
+pub use agent::{Agent, RoutineRequest};
 pub use applications::{AppLauncher, LaunchError, NoApplications, OpenableApp};
 pub use control::{
     BrowserPart, CallReason, ControlKey, KeyPress, MouseButton, NoWindows, PictureArea,
