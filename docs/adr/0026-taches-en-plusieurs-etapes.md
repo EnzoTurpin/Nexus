@@ -18,6 +18,8 @@ d'appels, trop peu pour une telle demande (ADR-0005, amendement du 2026-12-18).
 - **D3. Un tour plus long, mais borné.** Avec un plan, un tour va jusqu'à 30 séries d'appels au lieu de 10. Il
   s'arrête aussi après 0,50 $ dépensés depuis le début du plan ; NEXUS le dit, et la personne lui demande de
   continuer si elle le veut. Le plafond d'une routine (ADR-0025) s'applique en plus.
+  Les recherches web comptent et s'arrêtent au même plafond. Une tâche au clavier et à la souris compte aussi,
+  mais garde son propre plafond, que la personne peut prolonger (ADR-0023).
 - **D4. Pas de trace.** Le plan n'est ni enregistré à part, ni journalisé : il cite la demande.
 - **D5. Un seul modèle.** Confier une étape à un modèle moins cher est reporté. L'étape repartirait sans le cache
   de la conversation ni son contexte, et il faut d'abord mesurer des tâches réelles.

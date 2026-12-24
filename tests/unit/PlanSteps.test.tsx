@@ -45,7 +45,7 @@ describe("PlanSteps", () => {
       "faitLire tes notes",
       "en coursLes résumer",
     ]);
-    expect(within(plan).getByText("Étape 2 sur 2 : Les résumer")).toBeTruthy();
+    expect(screen.getByTestId("plan-announcement").textContent).toBe("Étape 2 sur 2 : Les résumer");
   });
 
   it("should keep the plan and say why when the task reached its cap", async () => {
@@ -60,6 +60,34 @@ describe("PlanSteps", () => {
     // Assert
     expect(await screen.findByText(/a déjà coûté 0,50 \$/u)).toBeTruthy();
     expect(screen.getByRole("region", { name: "Plan de NEXUS" })).toBeTruthy();
+  });
+
+  it("should not show a step as running when the turn is over", async () => {
+    // Arrange
+    const { turn } = await planned();
+
+    // Act
+    act(() => {
+      turn.finish("cancelled");
+    });
+
+    // Assert
+    expect(await screen.findByText("interrompu")).toBeTruthy();
+    expect(screen.queryByText("en cours")).toBeNull();
+  });
+
+  it("should announce the end when every step is done", async () => {
+    // Arrange
+    const { turn } = await planned();
+    const steps = PLAN.steps.map((step) => ({ ...step, status: "done" }));
+
+    // Act
+    act(() => {
+      turn.emit([{ ...PLAN, steps }]);
+    });
+
+    // Assert
+    expect(screen.getByTestId("plan-announcement").textContent).toBe("Plan terminé.");
   });
 
   it("should remove the plan when the next message is sent", async () => {

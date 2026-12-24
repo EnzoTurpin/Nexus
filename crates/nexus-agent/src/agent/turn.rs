@@ -13,7 +13,7 @@ use super::call_audit::Rules;
 use super::outcome::Step;
 use super::outside_call::TurnLink;
 use super::routine::CLOSED;
-use crate::budget::{SpendCap, check_budget, is_spent};
+use crate::budget::{SpendCap, check_budget};
 use crate::client::StreamOutcome;
 use crate::compaction::context_tokens;
 use crate::error::AgentError;
@@ -76,6 +76,7 @@ impl TurnState {
             events,
             cancel,
             cap: self.routine,
+            task_cap: self.task,
         }
     }
 
@@ -159,9 +160,9 @@ impl Agent {
     ) -> Result<TurnOutcome, AgentError> {
         loop {
             if state.iterations > 0 {
-                // Les outils web dépensent aussi : le plafond est revérifié après eux.
-                if is_spent(&self.store, state.routine_cap()).await? {
-                    return Ok(TurnOutcome::RoutineCapReached);
+                // Les outils dépensent aussi : les plafonds sont revérifiés après eux.
+                if let Some((_, outcome)) = self.reached_cap(state).await? {
+                    return Ok(outcome);
                 }
                 // Chaque requête coûte : le budget est revérifié avant chacune.
                 let now = self.clock.now();
@@ -177,8 +178,8 @@ impl Agent {
             };
             if let Some((skip, outcome)) = self.reached_limit(state).await? {
                 tracing::warn!(?outcome, "limite du tour atteinte");
-                self.answer_unexecuted(conversation, &calls, skip, state)
-                    .await?;
+                let answers = self.answer_at_limit(&calls, skip, state, events).await?;
+                self.write_answers(conversation, answers).await?;
                 return Ok(outcome);
             }
             state.iterations += 1;
