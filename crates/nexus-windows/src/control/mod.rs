@@ -9,12 +9,14 @@ use crate::screen::ScreenError;
 mod act;
 mod element;
 mod input;
+mod picture;
 mod program;
 mod target;
 mod watch;
 
 pub use element::{Element, ElementKind};
 pub use input::{Button, Key, Stroke};
+pub use picture::{PictureFrame, PicturePart};
 pub use program::Program;
 pub use target::ControlledWindow;
 pub use watch::UserWatch;
@@ -76,7 +78,8 @@ impl From<ScreenError> for ControlError {
     fn from(error: ScreenError) -> Self {
         match error {
             ScreenError::Refused(error) | ScreenError::OwnWindow(error) => error.into(),
-            ScreenError::NewWindow | ScreenError::Empty => Self::NoWindow,
+            ScreenError::NewWindow => Self::Changed,
+            ScreenError::Empty => Self::NoWindow,
         }
     }
 }

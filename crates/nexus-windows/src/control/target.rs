@@ -1,17 +1,30 @@
 //! Fenêtre d'une tâche, la seule où NEXUS agit.
 
-use windows::Win32::Foundation::{HWND, POINT};
-use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowExW, GA_ROOT, GA_ROOTOWNER, GUITHREADINFO, GetAncestor, GetForegroundWindow,
-    GetGUIThreadInfo, GetWindowThreadProcessId, SetForegroundWindow, WindowFromPoint,
-};
-use windows::core::w;
+use std::time::Duration;
 
+use windows::Win32::Foundation::{HWND, LPARAM, POINT};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumChildWindows, FindWindowExW, GA_ROOT, GA_ROOTOWNER, GUITHREADINFO, GetAncestor,
+    GetForegroundWindow, GetGUIThreadInfo, GetLastActivePopup, GetWindowThreadProcessId,
+    SetForegroundWindow, WindowFromPoint,
+};
+use windows::core::{BOOL, w};
+
+use super::input::is_anything_held;
 use super::program::{Process, Program};
 use super::watch::UserWatch;
 use super::{ControlError, ScreenPoint};
-use crate::screen::{chosen, class_name, list_windows};
+use crate::screen::{applications, chosen, class_name, list_windows};
 use crate::session::is_away;
+
+/// Début du nom des fenêtres de Chrome, d'Edge et des applications bâties dessus.
+const WEB_CLASS: &str = "Chrome_WidgetWin";
+
+/// Temps sans geste avant de prendre la main : après un clic sur « Autoriser », la main bouge encore.
+const STILLNESS: Duration = Duration::from_millis(600);
+
+/// Attentes avant de renoncer.
+const MAX_WAITS: usize = 16;
 
 #[allow(
     clippy::cast_possible_truncation,
@@ -40,18 +53,53 @@ impl ControlledWindow {
         Self::new(root_owner(window))
     }
 
+    /// Fenêtre la plus en avant dont `is_wanted` reconnaît le programme.
+    ///
+    /// # Errors
+    ///
+    /// [`ControlError::NoWindow`] si aucune n'est ouverte ; [`ControlError::Elevated`] si la seule l'est en
+    /// administrateur.
+    pub fn of(is_wanted: impl Fn(&Program) -> bool) -> Result<Self, ControlError> {
+        let mut refusal = ControlError::NoWindow;
+        for window in applications(&list_windows()?) {
+            // Une fenêtre fermée entre-temps, ou d'un programme protégé : la suivante peut convenir.
+            match Self::readable(root_owner(window)) {
+                Ok((found, program)) if is_wanted(&program) => {
+                    if found.process.is_elevated()? {
+                        refusal = ControlError::Elevated;
+                    } else {
+                        return Ok(found);
+                    }
+                }
+                Ok(_) => {}
+                Err(error) => tracing::debug!(%error, "fenêtre ignorée"),
+            }
+        }
+        Err(refusal)
+    }
+
+    fn readable(window: HWND) -> Result<(Self, Program), ControlError> {
+        let found = Self::open(window)?;
+        let program = found.program()?;
+        Ok((found, program))
+    }
+
     pub(super) fn new(window: HWND) -> Result<Self, ControlError> {
+        let found = Self::open(window)?;
+        if found.process.is_elevated()? {
+            return Err(ControlError::Elevated);
+        }
+        Ok(found)
+    }
+
+    fn open(window: HWND) -> Result<Self, ControlError> {
         let process_id = process_of(window).ok_or(ControlError::NoWindow)?;
         if process_id == std::process::id() {
             return Err(ControlError::OwnWindow);
         }
-        let process = Process::open(shown_process(window, process_id)?)?;
-        if process.is_elevated()? {
-            return Err(ControlError::Elevated);
-        }
         Ok(Self {
             window: window.0.expose_provenance(),
-            process,
+            process: Process::open(shown_process(window, process_id)?)?,
             owner_id: process_id,
         })
     }
@@ -72,12 +120,50 @@ impl ControlledWindow {
     ///
     /// [`ControlError::NotInFront`] si Windows refuse.
     pub fn bring_to_front(&self) -> Result<(), ControlError> {
-        // SAFETY: aucun pointeur vers notre mémoire ; une fenêtre disparue est refusée par Windows.
-        if unsafe { SetForegroundWindow(self.handle()) }.as_bool() {
+        // SAFETY: aucun pointeur vers notre mémoire ; une fenêtre disparue est refusée par Windows. Une boîte
+        // de dialogue ouverte passe devant la fenêtre qu'elle bloque.
+        if unsafe { SetForegroundWindow(GetLastActivePopup(self.handle())) }.as_bool() {
             Ok(())
         } else {
             Err(ControlError::NotInFront)
         }
+    }
+
+    /// Prend la main : met la fenêtre devant, attend que l'utilisateur ait lâché la souris et le clavier, puis
+    /// surveille ses gestes. Bloque jusqu'à une dizaine de secondes ; `is_cancelled` est relu à chaque essai.
+    ///
+    /// # Errors
+    ///
+    /// [`ControlError::UserActive`] si l'utilisateur continue de se servir du PC.
+    pub fn take_over(&self, is_cancelled: impl Fn() -> bool) -> Result<UserWatch, ControlError> {
+        self.bring_to_front()?;
+        for _ in 0..MAX_WAITS {
+            if is_cancelled() {
+                return Err(ControlError::Interrupted);
+            }
+            let watch = UserWatch::start()?;
+            std::thread::sleep(STILLNESS);
+            if !watch.has_moved() && !is_anything_held() {
+                self.ready(&watch)?;
+                return Ok(watch);
+            }
+        }
+        Err(ControlError::UserActive)
+    }
+
+    /// Vrai si la fenêtre affiche une page web, comme un navigateur ou une application bâtie dessus : Entrée
+    /// peut y envoyer un message.
+    #[must_use]
+    pub fn shows_web(&self) -> bool {
+        if class_name(self.handle()).starts_with(WEB_CLASS) {
+            return true;
+        }
+        let mut is_web = false;
+        let target = LPARAM((&raw mut is_web).expose_provenance().cast_signed());
+        // SAFETY: l'appel est synchrone : `is_web` vit pendant toute l'énumération, et `find_web` est seule
+        // à s'en servir. La valeur rendue n'a pas de sens pour cet appel.
+        let _unused = unsafe { EnumChildWindows(Some(self.handle()), Some(find_web), target) };
+        is_web
     }
 
     pub(super) fn handle(&self) -> HWND {
@@ -86,7 +172,11 @@ impl ControlledWindow {
 
     /// Vérifie, juste avant une action, que rien n'a changé : session ouverte, utilisateur au repos,
     /// fenêtre devant.
-    pub(super) fn ready(&self, watch: &UserWatch) -> Result<(), ControlError> {
+    ///
+    /// # Errors
+    ///
+    /// Ce qui a changé.
+    pub fn ready(&self, watch: &UserWatch) -> Result<(), ControlError> {
         if is_away() {
             return Err(ControlError::Away);
         }
@@ -115,7 +205,7 @@ impl ControlledWindow {
         }
     }
 
-    fn owns(&self, window: HWND) -> bool {
+    pub(super) fn owns(&self, window: HWND) -> bool {
         // La page d'une application web est une fenêtre d'un autre processus, posée dans la sienne : seule
         // compte la fenêtre qui la contient.
         // SAFETY: aucun pointeur ; une fenêtre disparue rend une fenêtre nulle, qui n'a pas de processus.
@@ -124,6 +214,18 @@ impl ControlledWindow {
             && (root_owner(window) == self.handle()
                 || opener(top).is_some_and(|opener| root_owner(opener) == self.handle()))
     }
+}
+
+/// Lève le drapeau que désigne `target` si `child` affiche une page web.
+extern "system" fn find_web(child: HWND, target: LPARAM) -> BOOL {
+    let is_web = class_name(child).starts_with(WEB_CLASS);
+    if is_web {
+        let target = std::ptr::with_exposed_provenance_mut::<bool>(target.0.cast_unsigned());
+        // SAFETY: `target` vient de `shows_web`, qui attend la fin de l'énumération et n'y touche pas
+        // entre-temps.
+        unsafe { *target = true };
+    }
+    (!is_web).into()
 }
 
 /// Fenêtre qui a ouvert `popup`, si c'est un menu ou une liste déroulante : Windows ne les rattache pas à
