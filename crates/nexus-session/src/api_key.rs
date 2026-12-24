@@ -7,6 +7,7 @@
 //! la clé.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use nexus_agent::SecretString;
 use secrecy::ExposeSecret;
@@ -14,6 +15,9 @@ use secrecy::ExposeSecret;
 use crate::core::{AppCore, blocking};
 use crate::error::SessionError;
 use crate::ipc::ApiKeyStatus;
+
+/// Attente du Gestionnaire d'identifiants. Au-delà, l'écran des profils se débloque et l'échec est dit.
+const KEYRING_REPLY: Duration = Duration::from_secs(10);
 
 const KEY_PREFIX: &str = "sk-ant-";
 const KEY_MIN_CHARS: usize = 20;
@@ -40,7 +44,8 @@ impl AppCore {
     pub async fn set_api_key(&self, key: SecretString) -> Result<(), SessionError> {
         let key = checked_key(&key)?;
         let vault = Arc::clone(&self.vault);
-        self.change_key(move || vault.store(&key)).await?;
+        self.change_key(KEYRING_REPLY, move || vault.store(&key))
+            .await?;
         tracing::info!("clé d'API enregistrée");
         Ok(())
     }
@@ -53,7 +58,8 @@ impl AppCore {
     /// indisponible.
     pub async fn delete_api_key(&self) -> Result<(), SessionError> {
         let vault = Arc::clone(&self.vault);
-        self.change_key(move || vault.delete()).await?;
+        self.change_key(KEYRING_REPLY, move || vault.delete())
+            .await?;
         tracing::info!("clé d'API supprimée");
         Ok(())
     }
@@ -62,8 +68,9 @@ impl AppCore {
     /// tenu jusqu'à la fin de l'écriture : aucun profil ne s'ouvre entre la vérification et le
     /// changement, et deux changements ne se croisent pas. Pendant l'écriture, les commandes qui
     /// lisent la session attendent : c'est sans effet à l'écran des profils, où aucun ne l'est.
-    /// Une clé mal formée est refusée avant ce contrôle, sans rien toucher.
-    async fn change_key<F>(&self, change: F) -> Result<(), SessionError>
+    /// Une clé mal formée est refusée avant ce contrôle, sans rien toucher. Après `reply`, l'attente
+    /// s'arrête, mais Windows peut encore finir l'écriture : la suivante passe après elle.
+    pub(crate) async fn change_key<F>(&self, reply: Duration, change: F) -> Result<(), SessionError>
     where
         F: FnOnce() -> Result<(), SessionError> + Send + 'static,
     {
@@ -71,7 +78,22 @@ impl AppCore {
         if slot.is_some() {
             return Err(SessionError::ProfileOpen);
         }
-        blocking(change).await?;
+        let writes = Arc::clone(&self.key_writes);
+        let write = async {
+            let turn = writes.lock_owned().await;
+            blocking(move || {
+                let changed = change();
+                drop(turn);
+                changed
+            })
+            .await
+        };
+        tokio::time::timeout(reply, write)
+            .await
+            .map_err(|_elapsed| {
+                tracing::error!("le Gestionnaire d'identifiants ne répond pas");
+                SessionError::KeyringUnavailable
+            })??;
         drop(slot);
         Ok(())
     }
