@@ -35,7 +35,8 @@ PC, et une seconde dans un dossier choisi. Cet ADR en fixe les détails.
   une copie abîmée ou écrite par une version plus récente est refusée sans rien changer. Seule la base du profil revient en arrière : son PIN et
   ses réglages restent ceux d'aujourd'hui, dossiers et applications permis compris ; les refus de la copie et
   d'aujourd'hui s'ajoutent. Sans état actuel lisible, plus aucun dossier ni application n'est permis. Une copie
-  dont le schéma n'est pas exactement celui de NEXUS est refusée. Sur une nouvelle installation, c'est le PIN
+  dont le schéma n'est pas exactement celui de NEXUS est refusée : une migration livrée ne change donc plus
+  jamais, même un commentaire. Sur une nouvelle installation, c'est le PIN
   du profil recréé qui compte.
 - **D8. État remplacé.** Il est gardé 7 jours à côté de la base (`….avant-restauration`), un fichier par
   restauration. Pour y revenir : quitter NEXUS, puis le renommer en `<profil>.sqlite`,

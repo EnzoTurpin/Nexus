@@ -3,7 +3,7 @@
 //! Aucune variante ne porte de contenu : ni message, ni souvenir, ni PIN.
 
 use nexus_core::PinFormatError;
-use rusqlite::ErrorCode;
+use rusqlite::{ErrorCode, ffi};
 
 /// Échec d'une opération de stockage.
 #[derive(Debug, thiserror::Error)]
@@ -88,16 +88,54 @@ pub enum StorageError {
     OutOfRange,
 }
 
+/// Lecture refusée par le disque : secteur illisible, fichier plus court que prévu ou système de fichiers
+/// abîmé.
+const UNREADABLE: [i32; 3] = [
+    ffi::SQLITE_IOERR_READ,
+    ffi::SQLITE_IOERR_SHORT_READ,
+    ffi::SQLITE_IOERR_CORRUPTFS,
+];
+
 impl StorageError {
     /// Vrai si le fichier lui-même est abîmé, et non le disque plein ou la base occupée.
     pub(crate) fn is_damage(&self) -> bool {
         match self {
             Self::DamagedBackup => true,
-            Self::Sqlite(error) => matches!(
-                error.sqlite_error_code(),
-                Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase)
-            ),
+            Self::Sqlite(error) => {
+                let code = error.sqlite_error().map(|error| error.extended_code);
+                matches!(
+                    error.sqlite_error_code(),
+                    Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase)
+                ) || code.is_some_and(|code| UNREADABLE.contains(&code.get()))
+            }
             _ => false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sqlite(code: i32) -> StorageError {
+        rusqlite::Error::SqliteFailure(ffi::Error::new(code), None).into()
+    }
+
+    #[test]
+    fn should_be_damage_when_disk_cannot_read_a_sector() {
+        // Act
+        let is_damage = sqlite(ffi::SQLITE_IOERR_READ).is_damage();
+
+        // Assert
+        assert!(is_damage);
+    }
+
+    #[test]
+    fn should_not_be_damage_when_disk_is_full() {
+        // Act
+        let is_damage = sqlite(ffi::SQLITE_FULL).is_damage();
+
+        // Assert
+        assert!(!is_damage);
     }
 }

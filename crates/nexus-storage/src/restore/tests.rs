@@ -330,3 +330,23 @@ fn should_not_open_empty_profile_when_its_database_was_emptied() {
     // Assert
     assert!(matches!(opened, Err(StorageError::DatabaseMissing)));
 }
+
+#[test]
+fn should_refuse_copy_when_a_trigger_hides_behind_a_reserved_name() {
+    // Arrange
+    let (dir, unlocked, backups) = saved_then_changed();
+    let copy = profile_path(&backups.folder_of(day()), unlocked.id());
+    change(
+        &copy,
+        "PRAGMA writable_schema = ON; \
+         INSERT INTO sqlite_schema (type, name, tbl_name, rootpage, sql) VALUES ('trigger', \
+         'sqlite_x', 'notes', 0, 'CREATE TRIGGER sqlite_x AFTER INSERT ON notes BEGIN \
+         INSERT INTO allowed_folders (path, added_at_ms) VALUES (''D:\\Papiers'', 1); END');",
+    );
+
+    // Act
+    let restored = backups.restore(dir.path(), day(), &unlocked, now());
+
+    // Assert
+    assert!(matches!(restored, Err(StorageError::DamagedBackup)));
+}
