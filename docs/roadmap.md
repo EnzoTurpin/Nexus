@@ -199,8 +199,8 @@ Points reportés par l'étape 5f-2 :
 
 - fait en 5f-3 : gestion du PIN dans les réglages du profil (poser, changer, retirer,
   réinitialiser celui de l'autre profil) ;
-- une demande de confirmation qui arrive pendant les réglages ramène à la conversation : les
-  changements non enregistrés du formulaire sont alors perdus ;
+- fait : une demande de confirmation qui arrive pendant les réglages ramène à la conversation, et
+  les changements non enregistrés attendent dans les réglages, sans les codes PIN ;
 - fait : le cœur refuse une capacité sans outil qui n'était pas déjà accordée
   (`UNAVAILABLE_CAPABILITY`) ;
 - fait : le cœur borne le budget entre 0,01 $ et 99 999,99 $ (`INVALID_BUDGET`) ; la borne ne vaut
@@ -239,9 +239,8 @@ Points reportés par l'étape 5e :
 
 Points reportés par l'étape 5d :
 
-- un message que le cœur refuse avant de l'enregistrer (`TURN_IN_PROGRESS`, budget épuisé…)
-  reste affiché sans marque jusqu'au prochain déverrouillage ; son texte revient dans le champ ;
-  relire l'historique après un échec, ou marquer le message « non envoyé » ;
+- fait : un message que le cœur refuse avant de l'enregistrer (`TURN_IN_PROGRESS`, budget épuisé…)
+  est marqué « non envoyé », d'après l'événement `messageStored` du tour ;
 - après `conversationRestarted`, l'écran garde les messages de l'ancienne conversation sous
   l'avis ;
 - coller plusieurs mégaoctets dans le champ recompte les caractères à chaque frappe (aucune

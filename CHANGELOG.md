@@ -7,6 +7,10 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Message non envoyé : quand NEXUS refuse un message avant de l'enregistrer (budget épuisé, clé
+  absente…), la conversation le dit sous ce message.
+- Réglages gardés : une demande d'accord qui ramène à la conversation ne fait plus perdre les
+  changements en cours dans les réglages. Les codes PIN tapés, eux, sont effacés.
 - Notes : NEXUS écrit, lit, cherche (accents ignorés), modifie et supprime les notes du profil, sous
   la capacité « Notes, tâches et rappels ». Modifier demande toujours une confirmation, supprimer
   aussi ; écrire une note est autorisé en mode Libre.
