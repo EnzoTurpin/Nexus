@@ -79,6 +79,23 @@ async fn should_say_user_wrote_memory_when_corrected() {
 }
 
 #[tokio::test]
+async fn should_keep_source_when_corrected_text_is_the_same() {
+    // Arrange
+    let mut source = MemorySource::default();
+    source.outside.web = true;
+    let harness = remembering(&["Le thé coûte 3 €"], source).await;
+    let id = listed(&harness).await[0].id;
+    let text = "Le thé coûte 3 €".to_owned();
+
+    // Act
+    let corrected = harness.core.correct_memory(id, text.clone(), text).await;
+
+    // Assert
+    let memories = corrected.expect("rien à changer");
+    assert_eq!(memories[0].outside, [OutsideSourceDto::Web]);
+}
+
+#[tokio::test]
 async fn should_refuse_correction_when_memory_changed_since_shown() {
     // Arrange
     let harness = remembering(&["Le dentiste est mardi"], MemorySource::default()).await;

@@ -16,7 +16,10 @@ des souvenirs attendait un schéma qui garde leur provenance ([ADR-0015](0015-in
   C'est un indice, pas une preuve : le texte a pu ne rien devoir à cette lecture.
 - **D2. Une réécriture par NEXUS garde la marque extérieure.** Corrigé par la personne, le souvenir devient le
   sien et la perd.
-- **D3. Les anciens souvenirs n'ont pas de provenance.** L'écran le dit, au lieu d'en deviner une.
+  Un texte de NEXUS qui reprend au moins 60 % des mots d'un souvenir marqué hérite aussi de sa marque :
+  regrouper des souvenirs ne les blanchit pas. S'il oublie l'original avant d'écrire, la marque se perd.
+- **D3. Les anciens souvenirs n'ont pas de provenance.** L'écran le dit, au lieu d'en deviner une, même si NEXUS
+  les réécrit ensuite.
 - **D4. Dans les réglages du profil, sans PIN redemandé.** Corriger ou oublier ne donne aucun droit et ne
   dépense rien. Le changement est refusé si le souvenir n'est plus celui affiché. Oublier demande une
   confirmation, car rien ne l'annule.

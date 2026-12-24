@@ -398,6 +398,31 @@ async fn should_note_web_in_memory_when_remembered_after_search() {
     // Assert
     sent.expect("tour terminé");
     let memories = store.lock().expect("verrou").memories().expect("lus");
-    let source = memories[0].source.expect("provenance connue");
+    let source = memories[0].source;
     assert!(source.outside.web && !source.outside.file);
+}
+
+#[tokio::test]
+async fn should_note_web_in_memory_when_rewritten_after_search() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    push_search(&mock);
+    let rewrite = json!({ "id": 1, "content": "Le thé coûte 3 €" });
+    push_call(&mock, ("update_memory", rewrite));
+    push_end(&mock);
+    let (mut agent, store) = web_agent(&mock, &approving());
+    let source = nexus_storage::MemorySource::default();
+    store
+        .lock()
+        .expect("verrou")
+        .remember("Prix à chercher", source, crate::test_support::now())
+        .expect("retenu");
+
+    // Act
+    let sent = send_with(&mut agent, &settings(Autonomy::Cautious)).await;
+
+    // Assert
+    sent.expect("tour terminé");
+    let memories = store.lock().expect("verrou").memories().expect("lus");
+    assert!(memories[0].source.outside.web);
 }

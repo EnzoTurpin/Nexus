@@ -19,14 +19,14 @@
 }
 
 /* Souvenirs qui se ressemblent : un trait les réunit. */
-.memories__group {
+.memory--similar {
   padding-left: 16px;
   border-left: 2px solid var(--color-accent);
 }
 
-.memories__heading {
-  margin: 12px 0 0;
-  font-size: 1rem;
+.memory__intro {
+  margin: 0 0 12px;
+  font-weight: 600;
 }
 
 .memory__text,

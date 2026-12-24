@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use anthropic::ErrorType;
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{Autonomy, Capability, CapabilitySet, MicroUsd};
-use nexus_storage::{ActionOutcome, ProfileStore, Role};
+use nexus_storage::{ActionOutcome, MemoryWriter, ProfileStore, Role};
 use serde_json::json;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
@@ -229,4 +229,21 @@ async fn should_not_ask_again_when_web_search_reached_the_cap() {
     // Assert
     assert!(matches!(outcome, Ok(TurnOutcome::RoutineCapReached)));
     assert_eq!(mock.requests().len(), 2);
+}
+
+#[tokio::test]
+async fn should_say_routine_wrote_memory_when_it_remembers() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    let remember = ("toolu_1", "remember", json!({ "content": "thé" }));
+    mock.push_message_stream(calling(&[remember], "tool_use"));
+    mock.push_message_stream(reply("C'est retenu.", "end_turn"));
+    let (mut agent, store) = tool_agent_with(&mock);
+
+    // Act
+    run(&mut agent, 1_000_000).await.expect("routine terminée");
+
+    // Assert
+    let memories = store.lock().expect("verrou").memories().expect("lus");
+    assert_eq!(memories[0].source.writer, MemoryWriter::Routine);
 }

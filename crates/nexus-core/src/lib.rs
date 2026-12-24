@@ -31,5 +31,5 @@ pub use policy::{Autonomy, Decision, RiskLevel, decide};
 pub use profile::{DisplayName, DisplayNameError, Profile};
 pub use profile_id::{ProfileId, ProfileIdError};
 pub use routine::RoutineSchedule;
-pub use similar::similar_groups;
+pub use similar::{repeats, similar_groups};
 pub use stored_code::UnknownCode;
