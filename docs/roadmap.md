@@ -316,9 +316,8 @@ Points reportés par l'étape 3c :
 Rien de cette section n'est décidé. Chaque étape aura son ADR, puis une PR par livraison. L'ordre met
 d'abord ce qui protège les données, puis ce qui sert chaque jour.
 
-12. **Sauvegarde.** Aujourd'hui, rien ne copie les bases, même avant une migration.
-    - 12a : copie de chaque base avant une migration, puis une par jour, les 7 dernières étant gardées sur
-      le PC ;
+12. **Sauvegarde.** Une base est déjà copiée avant sa migration ; rien ne la copie le reste du temps.
+    - 12a : une copie par jour, les 7 dernières étant gardées sur le PC ;
     - 12b : restaurer une copie depuis les paramètres généraux, PIN du profil redemandé.
     - Limite : un souvenir oublié reste dans les copies jusqu'à 7 jours, et une copie sur le même disque ne
       protège pas d'une panne du disque.

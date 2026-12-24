@@ -1,7 +1,8 @@
 //! Ouverture des bases et migrations (ADR-0006).
 //!
 //! Chaque base porte sa version de schéma dans `PRAGMA user_version`. Une migration s'applique
-//! dans une transaction qui fixe aussi la nouvelle version : elle passe en entier ou pas du tout.
+//! dans une transaction qui fixe aussi la nouvelle version ; celles d'une même ouverture passent
+//! toutes ou aucune.
 
 use std::path::Path;
 use std::time::Duration;
@@ -9,10 +10,11 @@ use std::time::Duration;
 use rusqlite::Connection;
 
 use crate::error::StorageError;
+use crate::safety_copy;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Ouvre une base sur disque, en créant son dossier, en mode WAL, puis la migre.
+/// Ouvre une base sur disque, en créant son dossier, en mode WAL, puis la migre, après l'avoir copiée.
 pub(crate) fn open_file(path: &Path, migrations: &[&str]) -> Result<Connection, StorageError> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -22,6 +24,11 @@ pub(crate) fn open_file(path: &Path, migrations: &[&str]) -> Result<Connection, 
         connection.pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get(0))?;
     if !mode.eq_ignore_ascii_case("wal") {
         return Err(StorageError::WalUnavailable);
+    }
+    connection.busy_timeout(BUSY_TIMEOUT)?;
+    let version = applied_migrations(&connection)?;
+    if version > 0 && version < migrations.len() {
+        safety_copy::save(&connection, path)?;
     }
     prepare(&mut connection, migrations)?;
     Ok(connection)
@@ -49,20 +56,28 @@ fn prepare(connection: &mut Connection, migrations: &[&str]) -> Result<(), Stora
     migrate(connection, migrations)
 }
 
-/// Applique les migrations manquantes, dans l'ordre ; `migrations[i]` mène à la version `i + 1`.
-fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), StorageError> {
+/// Version du schéma, égale au nombre de migrations déjà appliquées.
+fn applied_migrations(connection: &Connection) -> Result<usize, StorageError> {
     let current: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    let applied = usize::try_from(current).map_err(|_| StorageError::CorruptValue)?;
+    usize::try_from(current).map_err(|_| StorageError::CorruptValue)
+}
+
+/// Applique les migrations manquantes, dans l'ordre ; `migrations[i]` mène à la version `i + 1`.
+///
+/// Elles passent toutes ou aucune : une base arrêtée à mi-chemin serait recopiée à l'ouverture
+/// suivante, à la place de la copie d'avant la mise à jour.
+fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), StorageError> {
+    let applied = applied_migrations(connection)?;
     if applied > migrations.len() {
         return Err(StorageError::SchemaTooNew);
     }
+    let transaction = connection.transaction()?;
     for (index, sql) in migrations.iter().enumerate().skip(applied) {
         let version = i64::try_from(index + 1).map_err(|_| StorageError::OutOfRange)?;
-        let transaction = connection.transaction()?;
         transaction.execute_batch(sql)?;
         transaction.pragma_update(None, "user_version", version)?;
-        transaction.commit()?;
     }
+    transaction.commit()?;
     Ok(())
 }
 
@@ -139,6 +154,20 @@ mod tests {
 
         // Assert
         assert_eq!(version, 1);
+    }
+
+    #[test]
+    fn should_undo_every_step_when_a_later_one_fails() {
+        // Arrange
+        let mut connection = open_memory(ONE_TABLE).expect("base migrée");
+        let migrations = &[ONE_TABLE[0], "CREATE TABLE b (y INTEGER);", "INVALIDE;"];
+
+        // Act
+        let result = migrate(&mut connection, migrations);
+
+        // Assert
+        assert!(result.is_err());
+        assert_eq!(user_version(&connection), 1);
     }
 
     #[test]
