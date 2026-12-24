@@ -26,7 +26,7 @@ texte en français (accents compris), des migrations de schéma et des tests rap
 - Aucune requête ne peut mélanger les données de deux profils.
 - Les bases ne sont pas chiffrées : voir [ADR-0007](0007-profils.md).
 
-## Amendement du 2026-12-24 (proposé)
+## Amendement du 2026-12-24
 
 - Avant une migration, la base est copiée à côté d'elle (`melvyn.sqlite.avant-migration`), journal WAL
   compris. Si la copie échoue, la migration n'a pas lieu et la base reste telle quelle.

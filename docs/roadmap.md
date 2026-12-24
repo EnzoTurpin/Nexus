@@ -309,9 +309,9 @@ Points reportés par l'étape 3c :
 | 4 | Regarder l'écran à la demande ([ADR-0022](adr/0022-regarder-l-ecran.md)) ; puis clavier et souris ([ADR-0023](adr/0023-clavier-et-souris.md)) : 11a gardes, 11b réglages, 11c tâche dans une application, 11d navigateur | injection de prompt via l'écran ; fenêtres élevées inaccessibles (UIPI) ; DPI et multi-écrans ; coût |
 | 5 | Plans multi-étapes, routines, consolidation des préférences, identification vocale, installateur signé, sauvegarde | la voix n'authentifie pas ; signature de code (SmartScreen) |
 
-## Phase 5 : proposition, à valider
+## Phase 5 : autonomie
 
-Rien de cette section n'est décidé. Chaque étape aura son ADR, puis une PR par livraison. L'ordre met
+Plan accepté le 2026-12-24. Chaque étape aura son ADR, puis une PR par livraison. L'ordre met
 d'abord ce qui protège les données, puis ce qui sert chaque jour.
 
 12. **Sauvegarde.** Une base est déjà copiée avant sa migration ; rien ne la copie le reste du temps.
@@ -332,15 +332,11 @@ d'abord ce qui protège les données, puis ce qui sert chaque jour.
     regrouper les souvenirs en double (reporté par l'[ADR-0015](adr/0015-interface.md), D8).
 16. **Installateur signé.** Sans signature, Windows affiche un avertissement à l'installation. Le certificat est
     payant : à décider seulement si NEXUS s'installe sur d'autres PC.
-17. **Reconnaître qui parle.** Proposition : ne pas le faire. Il faudrait garder une empreinte vocale, donnée
+17. **Reconnaître qui parle** : abandonné le 2026-12-24. Il faudrait garder une empreinte vocale, donnée
     biométrique, pour un simple confort : la voix n'authentifie pas.
 
-Questions à trancher avant de commencer :
-
-- l'ordre ci-dessus convient-il, sauvegarde d'abord ?
-- les copies restent-elles sur ce PC, ou aussi dans un dossier choisi (clé USB, autre disque) ?
-- une routine peut-elle dépenser sans demander, sous son plafond ?
-- abandonne-t-on l'identification vocale ?
+Tranché le 2026-12-24 : les sauvegardes restent sur le PC et vont aussi dans un dossier choisi (clé USB, autre
+disque) ; une routine peut dépenser sans demander, sous un plafond bas qui lui est propre.
 
 ## Questions ouvertes
 
