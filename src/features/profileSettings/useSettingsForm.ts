@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useAsyncAction } from "../../hooks/useAsyncAction";
+import { useWipeWhenSetAside } from "../../hooks/useSettingsSetAside";
 import { updateProfileSettings } from "../../services/profileService";
 import type { ProfileSettings, ProfileSettingsInput } from "../../types/Ipc.types";
 import { isPinRefusal } from "./pinDraft";
@@ -48,6 +49,10 @@ export function useSettingsForm(
     // Une erreur porte sur l'ancienne saisie : elle disparaît dès que le champ change.
     setErrors((current) => ({ ...current, ...clearedErrors(patch) }));
   };
+
+  useWipeWhenSetAside(() => {
+    setDraft((current) => ({ ...current, pin: "" }));
+  });
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

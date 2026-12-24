@@ -25,7 +25,7 @@ function useShowOnConfirmation(asking: boolean): boolean {
   const { state, dispatch } = useAppContext();
   const shown = state.screen.name !== "main" || state.screen.view === "chat";
   useEffect(() => {
-    if (asking && !shown) dispatch({ type: "viewChanged", view: "chat" });
+    if (asking && !shown) dispatch({ type: "conversationNeeded" });
   }, [asking, shown, dispatch]);
   return shown;
 }

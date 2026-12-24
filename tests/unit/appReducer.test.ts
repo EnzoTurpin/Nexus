@@ -147,6 +147,25 @@ describe("appReducer", () => {
     expect(state.screen).toEqual({ name: "main", view: "settings" });
   });
 
+  it("should set the settings aside when the conversation is needed", () => {
+    // Arrange
+    const settings = appReducer(UNLOCKED, { type: "viewChanged", view: "settings" });
+
+    // Act
+    const state = appReducer(settings, { type: "conversationNeeded" });
+
+    // Assert
+    expect(state.screen).toEqual({ name: "main", view: "chat", settingsSetAside: true });
+  });
+
+  it("should change nothing when the needed conversation is already shown", () => {
+    // Act
+    const state = appReducer(UNLOCKED, { type: "conversationNeeded" });
+
+    // Assert
+    expect(state).toBe(UNLOCKED);
+  });
+
   it("should ignore a view change when no profile is active", () => {
     // Act
     const state = appReducer(INITIAL_APP_STATE, { type: "viewChanged", view: "settings" });

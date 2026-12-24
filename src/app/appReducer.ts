@@ -16,7 +16,12 @@ export type Screen =
   | { readonly name: "profiles" }
   /** Paramètres généraux, ouverts depuis le choix du profil sans profil ni PIN (ADR-0014). */
   | { readonly name: "generalSettings" }
-  | { readonly name: "main"; readonly view: MainView };
+  | {
+      readonly name: "main";
+      readonly view: MainView;
+      /** Réglages quittés malgré l'utilisateur : ils restent montés, avec ce qu'il y changeait. */
+      readonly settingsSetAside?: boolean;
+    };
 
 export interface AppState {
   readonly screen: Screen;
@@ -56,6 +61,8 @@ export type AppAction =
   | { readonly type: "profileUnlocked"; readonly profile: ActiveProfile }
   | { readonly type: "profileLocked" }
   | { readonly type: "viewChanged"; readonly view: MainView }
+  /** NEXUS a besoin de la conversation (demande d'accord, écoute) pendant les réglages. */
+  | { readonly type: "conversationNeeded" }
   | { readonly type: "activeProfileRenamed"; readonly displayName: string }
   | { readonly type: "activePinChanged"; readonly hasPin: boolean }
   | { readonly type: "profilePinReset"; readonly id: string }
@@ -166,6 +173,13 @@ function changeView(state: AppState, view: MainView): AppState {
   return state.activeProfile === null ? state : { ...state, screen: { name: "main", view } };
 }
 
+/** Montre la conversation sans perdre les réglages en cours de modification. */
+function needConversation(state: AppState): AppState {
+  const { screen } = state;
+  if (screen.name !== "main" || screen.view !== "settings") return state;
+  return { ...state, screen: { name: "main", view: "chat", settingsSetAside: true } };
+}
+
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "bootStarted":
@@ -194,6 +208,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeProfile: null, screen: PROFILES, speechFailure: null };
     case "viewChanged":
       return changeView(state, action.view);
+    case "conversationNeeded":
+      return needConversation(state);
     case "activeProfileRenamed":
       return renameActive(state, action.displayName);
     case "activePinChanged":

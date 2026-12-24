@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { useAppContext } from "../../app/AppContext";
+import { useSettingsSetAside } from "../../hooks/useSettingsSetAside";
 import { errorMessage } from "../../i18n/errorMessage";
 import { t } from "../../i18n/translate";
 import type { ActiveProfile, ProfileSettings } from "../../types/Ipc.types";
@@ -34,10 +35,12 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
   const { settings, usage, reloadSettings, reloadUsage } = useProfileSettingsData();
   const title = useRef<HTMLHeadingElement>(null);
 
-  // À l'ouverture, le focus va au titre : le lecteur d'écran annonce le changement de vue.
+  const setAside = useSettingsSetAside();
+
+  // À l'ouverture et au retour, le focus va au titre : le lecteur d'écran annonce la vue.
   useEffect(() => {
-    title.current?.focus();
-  }, []);
+    if (!setAside) title.current?.focus();
+  }, [setAside]);
 
   const saved = useCallback(
     (updated: ProfileSettings) => {

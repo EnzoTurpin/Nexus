@@ -1,5 +1,6 @@
 import { type SubmitEvent, useState } from "react";
 
+import { useWipeWhenSetAside } from "../../hooks/useSettingsSetAside";
 import { t } from "../../i18n/translate";
 import { resetPin } from "../../services/profileService";
 import type { ProfileSummary } from "../../types/Ipc.types";
@@ -30,6 +31,9 @@ export function ResetPinForm({ targets, hasPin, busy, exclusive, onReset }: Rese
   const [error, setError] = useState<string | null>(null);
   const target = targetOf(targets, choice);
   const { form, action, tried } = usePinForm(exclusive, resetTarget, onReset);
+  useWipeWhenSetAside(() => {
+    setProof(NO_PROOF);
+  });
   // Une saisie nouvelle, ou un autre profil visé, efface l'erreur et redemande la preuve.
   const edit = (next: Proof) => {
     setProof(next);
