@@ -143,6 +143,8 @@ export interface AutostartStatus {
 /** Dernières sauvegardes ; les jours sont au format `2026-12-24`. */
 export interface BackupStatus {
   readonly lastLocal: string | null;
+  /** Noms des profils absents de cette copie, base abîmée ou disparue. */
+  readonly notSaved: readonly string[];
   /** Dossier choisi pour la seconde copie. */
   readonly folder: string | null;
   /** Faux si le disque est débranché ou si le dossier des sauvegardes n'y est plus. */
@@ -153,6 +155,8 @@ export interface BackupStatus {
 /** Copie d'un profil : sur ce PC ou dans le dossier choisi, au jour `2026-12-24`. */
 export interface BackupCopy {
   readonly place: "computer" | "folder";
+  /** Autre installation de NEXUS dont vient la copie ; `null` pour celle-ci. */
+  readonly installation: string | null;
   readonly day: string;
 }
 
@@ -340,6 +344,7 @@ export type IpcErrorCode =
   | "BACKUP_FOLDER_REFUSED"
   | "BACKUP_MISSING"
   | "BACKUP_DAMAGED"
+  | "PROFILE_DATA_MISSING"
   | "FOLDER_ALREADY_ALLOWED"
   | "FOLDER_CHOICE_EXPIRED"
   | "TOO_MANY_FOLDERS"

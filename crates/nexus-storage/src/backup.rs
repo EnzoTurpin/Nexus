@@ -1,7 +1,9 @@
 //! Sauvegarde quotidienne des bases (ADR-0024) : un dossier par jour, `2026-12-24`, qui contient
 //! le registre et la base de chaque profil. Il s'écrit sous un autre nom, est relu, puis prend sa
-//! date : un dossier daté est toujours complet.
+//! date : ce que contient un dossier daté est toujours sain. Un profil dont la base manque ou est
+//! abîmée n'y est pas, et sa dernière bonne copie n'est jamais effacée.
 
+use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -11,7 +13,9 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OpenFlags};
 
 use crate::error::StorageError;
+use crate::installation::{Installation, folder_names};
 use crate::paths::{profiles_folder, registry_path};
+use crate::safety_copy::remove_if_present;
 
 /// Dossier créé dans celui que choisit l'utilisateur ; les fichiers de l'agent l'évitent.
 pub const BACKUP_FOLDER_NAME: &str = "Sauvegardes NEXUS";
@@ -37,11 +41,11 @@ impl Backups {
         }
     }
 
-    /// Celles du dossier `chosen` par l'utilisateur.
+    /// Celles d'une installation dans le dossier `chosen` par l'utilisateur.
     #[must_use]
-    pub fn in_folder(chosen: &Path) -> Self {
+    pub fn in_folder(chosen: &Path, installation: &Installation) -> Self {
         Self {
-            root: chosen.join(BACKUP_FOLDER_NAME),
+            root: chosen.join(BACKUP_FOLDER_NAME).join(installation.as_str()),
         }
     }
 
@@ -67,19 +71,20 @@ impl Backups {
     ///
     /// [`StorageError::Io`] si le dossier existe mais ne se lit pas.
     pub fn days(&self) -> Result<Vec<Date>, StorageError> {
-        let entries = match fs::read_dir(&self.root) {
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-            entries => entries?,
-        };
-        let mut days = Vec::new();
-        for entry in entries {
-            let entry = entry?;
-            if entry.file_type()?.is_dir() {
-                days.extend(entry.file_name().to_str().and_then(day_of));
-            }
-        }
+        let names = folder_names(&self.root)?;
+        let mut days: Vec<Date> = names.iter().filter_map(|name| day_of(name)).collect();
         days.sort_unstable_by(|one, other| other.cmp(one));
         Ok(days)
+    }
+
+    /// Dernier jour sauvegardé jusqu'à `today` : une date à venir, laissée par une horloge fausse,
+    /// cacherait un échec.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Io`] si le dossier existe mais ne se lit pas.
+    pub fn last_day(&self, today: Date) -> Result<Option<Date>, StorageError> {
+        Ok(self.days()?.into_iter().find(|day| *day <= today))
     }
 
     /// Sauvegarde les bases de `data_dir` pour `day`, puis efface les jours en trop. Rend faux si
@@ -87,13 +92,17 @@ impl Backups {
     ///
     /// # Errors
     ///
-    /// [`StorageError`] si une base ne se copie pas ou si sa copie est abîmée : rien n'est gardé
-    /// de ce passage.
+    /// [`StorageError`] si le registre ne se copie pas : rien n'est gardé de ce passage. Un profil
+    /// dont la base est abîmée est journalisé et laissé de côté, pour protéger encore les autres.
     pub fn save(&self, data_dir: &Path, day: Date) -> Result<bool, StorageError> {
         self.add(day, |target| {
             snapshot(&registry_path(data_dir), &registry_path(target))?;
             for (name, path) in databases(&profiles_folder(data_dir))? {
-                snapshot(&path, &profiles_folder(target).join(name))?;
+                let copy = profiles_folder(target).join(name);
+                if let Err(error) = snapshot(&path, &copy) {
+                    tracing::warn!(%error, "base d'un profil non sauvegardée");
+                    remove_if_present(&copy)?;
+                }
             }
             Ok(())
         })
@@ -139,13 +148,25 @@ impl Backups {
             }
             return Err(error);
         }
-        self.remove_old_days()?;
+        self.remove_old_days(day)?;
         Ok(true)
     }
 
-    fn remove_old_days(&self) -> Result<(), StorageError> {
-        for day in self.days()?.into_iter().skip(KEPT_DAYS) {
-            remove_folder(&self.folder_of(day))?;
+    /// Efface les jours au-delà des [`KEPT_DAYS`] derniers jusqu'à `today`, sauf celui qui garde la
+    /// dernière copie d'une base : elle manque ou est abîmée depuis.
+    fn remove_old_days(&self, today: Date) -> Result<(), StorageError> {
+        let mut seen = BTreeSet::new();
+        let days = self.days()?.into_iter().filter(|day| *day <= today);
+        for (rank, day) in days.enumerate() {
+            let folder = self.folder_of(day);
+            let names = databases(&profiles_folder(&folder))?;
+            let is_last_of_one = names.into_iter().fold(false, |last, (name, _)| {
+                // Chaque nom est noté, même après un premier trouvé.
+                seen.insert(name) || last
+            });
+            if rank >= KEPT_DAYS && !is_last_of_one {
+                remove_folder(&folder)?;
+            }
         }
         Ok(())
     }
@@ -224,8 +245,13 @@ mod tests {
 
     use super::*;
     use crate::connection::open_file;
+    use crate::installation::installations_in;
 
     const TABLE: &str = "CREATE TABLE a (x INTEGER);";
+
+    fn installation(letter: char) -> Installation {
+        Installation::parse(&letter.to_string().repeat(16)).expect("nom valide")
+    }
 
     fn day(text: &str) -> Date {
         text.parse().expect("date valide")
@@ -301,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn should_keep_nothing_when_a_database_is_damaged() {
+    fn should_still_save_others_when_a_database_is_damaged() {
         // Arrange
         let (dir, _open) = data();
         fs::write(
@@ -315,9 +341,86 @@ mod tests {
         let saved = backups.save(dir.path(), day("2026-12-24"));
 
         // Assert
+        assert!(saved.is_ok_and(|saved| saved));
+        assert_eq!(saved_rows(&backups, day("2026-12-24")), 1);
+        let damaged = profiles_folder(&backups.folder_of(day("2026-12-24"))).join("maman.sqlite");
+        assert!(!damaged.exists());
+    }
+
+    #[test]
+    fn should_keep_nothing_when_registry_is_missing() {
+        // Arrange
+        let dir = TempDir::new().expect("dossier vide");
+        let backups = Backups::local(dir.path());
+
+        // Act
+        let saved = backups.save(dir.path(), day("2026-12-24"));
+
+        // Assert
         assert!(saved.is_err());
         assert!(!backups.root.join(UNFINISHED).exists());
         assert_eq!(backups.days().expect("jours lus"), Vec::<Date>::new());
+    }
+
+    #[test]
+    fn should_keep_last_good_copy_when_a_database_disappears() {
+        // Arrange
+        let (dir, open) = data();
+        let backups = Backups::local(dir.path());
+        let first = day("2026-12-01");
+        backups.save(dir.path(), first).expect("sauvegardé");
+        drop(open);
+        fs::remove_file(profiles_folder(dir.path()).join("melvyn.sqlite")).expect("base perdue");
+
+        // Act
+        for offset in 1..10 {
+            backups
+                .save(dir.path(), first + offset.days())
+                .expect("sauvegardé");
+        }
+
+        // Assert
+        assert_eq!(saved_rows(&backups, first), 1);
+        assert_eq!(backups.days().expect("jours lus").len(), KEPT_DAYS + 1);
+    }
+
+    #[test]
+    fn should_ignore_future_day_when_clock_was_wrong() {
+        // Arrange
+        let (dir, _open) = data();
+        let backups = Backups::local(dir.path());
+        for offset in 0..KEPT_DAYS {
+            let wrong = day("2036-01-01") + i64::try_from(offset).expect("petit").days();
+            backups.save(dir.path(), wrong).expect("sauvegardé");
+        }
+        let today = day("2026-12-24");
+
+        // Act
+        backups.save(dir.path(), today).expect("sauvegardé");
+
+        // Assert
+        assert_eq!(backups.last_day(today).expect("jour lu"), Some(today));
+    }
+
+    #[test]
+    fn should_not_mix_installations_when_they_share_a_disk() {
+        // Arrange
+        let (dir, _open) = data();
+        let key = TempDir::new().expect("clé USB");
+        let local = Backups::local(dir.path());
+        local
+            .save(dir.path(), day("2026-12-24"))
+            .expect("sauvegardé");
+        let one = Backups::in_folder(key.path(), &installation('a'));
+        let other = Backups::in_folder(key.path(), &installation('b'));
+        one.copy_from(&local, day("2026-12-24")).expect("recopié");
+
+        // Act
+        let copied = other.copy_from(&local, day("2026-12-24"));
+
+        // Assert
+        assert!(copied.is_ok_and(|copied| copied));
+        assert_eq!(installations_in(key.path()).expect("lues").len(), 2);
     }
 
     #[test]
@@ -345,7 +448,7 @@ mod tests {
         local
             .save(dir.path(), day("2026-12-24"))
             .expect("sauvegardé");
-        let outside = Backups::in_folder(key.path());
+        let outside = Backups::in_folder(key.path(), &installation('a'));
         outside.prepare().expect("dossier créé");
 
         // Act
@@ -362,7 +465,7 @@ mod tests {
         let other = TempDir::new().expect("autre disque");
 
         // Act
-        let reachable = Backups::in_folder(other.path()).is_reachable();
+        let reachable = Backups::in_folder(other.path(), &installation('a')).is_reachable();
 
         // Assert
         assert!(!reachable);

@@ -2,6 +2,7 @@
 
 use super::ProfileRegistry;
 use crate::error::StorageError;
+use crate::installation::Installation;
 
 impl ProfileRegistry {
     /// Réserve l'activation d'office du démarrage avec Windows : vrai la première fois
@@ -30,6 +31,20 @@ impl ProfileRegistry {
             [],
             |row| row.get(0),
         )?)
+    }
+
+    /// Nom de cette installation parmi les sauvegardes d'un même disque.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si la base échoue.
+    pub fn installation(&self) -> Result<Installation, StorageError> {
+        let name: String = self.connection.query_row(
+            "SELECT installation FROM app_state WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )?;
+        Installation::parse(&name).ok_or(StorageError::CorruptValue)
     }
 
     /// Change ce dossier ; `None` arrête la seconde copie.
@@ -75,6 +90,22 @@ mod tests {
 
         // Assert
         assert!(!claimed);
+    }
+
+    #[test]
+    fn should_name_each_installation_differently() {
+        // Arrange
+        let one = ProfileRegistry::open_in_memory().expect("registre ouvert");
+        let other = ProfileRegistry::open_in_memory().expect("registre ouvert");
+
+        // Act
+        let names = (
+            one.installation().expect("nom lu"),
+            other.installation().expect("nom lu"),
+        );
+
+        // Assert
+        assert_ne!(names.0, names.1);
     }
 
     #[test]

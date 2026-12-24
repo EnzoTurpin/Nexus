@@ -62,6 +62,9 @@ pub enum StorageError {
     ReminderChanged,
     #[error("trop de rappels en attente")]
     TooManyReminders,
+    /// La base d'un profil déjà sauvegardé n'est plus là : la recréer vide cacherait la perte.
+    #[error("base du profil disparue")]
+    DatabaseMissing,
     #[error("aucune sauvegarde de ce profil ce jour-là")]
     BackupMissing,
     #[error("base créée par une version plus récente de NEXUS")]

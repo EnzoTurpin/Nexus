@@ -49,11 +49,13 @@ export const ipc = {
   "ipc.error.FOLDER_REFUSED":
     "NEXUS ne peut pas utiliser ce dossier : choisis plutôt un dossier personnel précis, comme Documents ou Images. Un disque entier, ton dossier utilisateur, un partage réseau et les dossiers de Windows, des programmes ou de configuration sont refusés.",
   "ipc.error.BACKUP_FOLDER_REFUSED":
-    "NEXUS ne peut pas sauvegarder ici : choisis une clé USB, un autre disque ou un dossier personnel. Un partage réseau et les dossiers de Windows, des programmes ou de NEXUS sont refusés.",
+    "NEXUS ne peut pas sauvegarder ici : choisis une clé USB, un autre disque ou un dossier personnel. Sont refusés un partage réseau, les dossiers de Windows, des programmes ou de NEXUS, et « Sauvegardes NEXUS » : choisis plutôt celui qui le contient.",
   "ipc.error.BACKUP_MISSING":
     "Cette copie n'est plus là. Si elle est sur une clé USB, branche-la, puis recommence.",
   "ipc.error.BACKUP_DAMAGED":
     "Cette copie est abîmée : le profil n'a pas changé. Choisis un autre jour.",
+  "ipc.error.PROFILE_DATA_MISSING":
+    "Les données de ce profil ont disparu du disque. Remets-les depuis une sauvegarde : « Paramètres », puis « Restaurer un profil ».",
   "ipc.error.FOLDER_ALREADY_ALLOWED":
     "Ce dossier est déjà autorisé, ou se trouve dans un dossier qui l'est.",
   "ipc.error.FOLDER_CHOICE_EXPIRED": "Le choix a pris plus de 5 minutes : recommence.",

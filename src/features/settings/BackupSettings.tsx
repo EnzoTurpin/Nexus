@@ -66,6 +66,11 @@ function LastCopies({ status }: { readonly status: BackupStatus }) {
           ? t("settings.backup.noLocal")
           : t("settings.backup.local", { day: civilDay(status.lastLocal) })}
       </p>
+      {status.notSaved.length === 0 ? null : (
+        <p className="settings__fact settings__fact--warning">
+          {t("settings.backup.notSaved", { names: status.notSaved.join(", ") })}
+        </p>
+      )}
       {status.folder === null ? null : (
         <p className="settings__fact">{folderText(status, status.folder)}</p>
       )}
