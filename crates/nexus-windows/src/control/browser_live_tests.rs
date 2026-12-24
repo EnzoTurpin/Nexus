@@ -75,7 +75,7 @@ impl TestBrowser {
                 if named == name || class == name {
                     return part(&element, walker);
                 }
-                waiting.extend(children(walker, &element));
+                waiting.extend(children(walker, &element)?);
             }
             Err(ControlError::NoWindow)
         })

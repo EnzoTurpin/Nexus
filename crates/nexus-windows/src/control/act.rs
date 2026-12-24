@@ -172,7 +172,13 @@ impl ControlledWindow {
         if focused.is_password {
             return Err(ControlError::Password);
         }
-        if !focused.is_same_field(expected) {
+        // Le contenu d'un champ change à la frappe ; un bouton doit toujours dire la même chose.
+        let is_expected = if matches!(expected.kind, ElementKind::Text { .. }) {
+            focused.is_same_field(expected)
+        } else {
+            focused.is_unchanged(expected)
+        };
+        if !is_expected {
             return Err(ControlError::Changed);
         }
         self.rested(watch)

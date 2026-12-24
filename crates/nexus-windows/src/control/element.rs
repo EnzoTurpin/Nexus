@@ -60,7 +60,7 @@ pub struct Element {
     pub is_password: bool,
     /// La molette et les flèches en changent la valeur : liste déroulante, curseur ou nombre.
     pub is_adjustable: bool,
-    /// Contenu d'un champ d'une ligne, sauf mot de passe ou contenu trop long.
+    /// Contenu d'un champ d'une ligne, ou adresse d'un lien, sauf mot de passe ou contenu trop long.
     pub value: Option<String>,
     /// Partie du navigateur, quand la fenêtre en est un.
     pub part: Option<BrowserPart>,
@@ -184,12 +184,25 @@ fn describe(
         described.is_adjustable |= parent.is_ok_and(is_adjustable);
         described.value = (!is_password).then(|| value(element)).flatten();
     }
+    if described.kind == ElementKind::Link {
+        described.value = value(element);
+    }
     if CONTROLS.contains(&control) || matches!(described.kind, ElementKind::Text { .. }) {
         return Ok(described);
     }
+    name_by_control(&mut described, element, walker)?;
+    Ok(described)
+}
+
+/// Complète `described`, une image ou un texte, par le bouton ou le lien qui le contient.
+fn name_by_control(
+    described: &mut Element,
+    element: &IUIAutomationElement,
+    walker: &IUIAutomationTreeWalker,
+) -> Result<(), ControlError> {
     let mut child = element.clone();
     for _ in 0..MAX_PARENTS {
-        // SAFETY: comme plus haut. Sans parent, Windows rend une erreur sans code : la recherche s'arrête.
+        // SAFETY: objets COM vivants, lus sur le fil qui les a créés. Sans parent, Windows rend une erreur sans code : la recherche s'arrête.
         let Ok(parent) = (unsafe { walker.GetParentElement(&child) }) else {
             break;
         };
@@ -203,12 +216,15 @@ fn describe(
         if CONTROLS.contains(&control) {
             described.names.push(name);
             described.kind = clickable(control);
+            if described.kind == ElementKind::Link {
+                described.value = value(&parent);
+            }
             described.is_adjustable = is_adjustable(control);
             break;
         }
         child = parent;
     }
-    Ok(described)
+    Ok(())
 }
 
 fn kind(element: &IUIAutomationElement, control: UIA_CONTROLTYPE_ID) -> ElementKind {
