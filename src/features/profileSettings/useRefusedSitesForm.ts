@@ -1,6 +1,7 @@
 import { type SubmitEvent, useCallback, useState } from "react";
 
 import { useAsyncAction } from "../../hooks/useAsyncAction";
+import { toIpcFailure } from "../../services/ipc/IpcFailure";
 import { setRefusedSites } from "../../services/siteService";
 import { ownPin } from "./pinDraft";
 import { usePinEntry } from "./usePinEntry";
@@ -26,8 +27,6 @@ export function useRefusedSitesForm(initial: readonly string[], hasPin: boolean)
   const pin = usePinEntry(hasPin, action.error);
 
   const change = (next: string) => {
-    // Pendant l'envoi, une saisie serait remplacée par la liste gardée : elle est ignorée.
-    if (action.pending) return;
     setDone(false);
     setText(next);
   };
@@ -41,5 +40,7 @@ export function useRefusedSitesForm(initial: readonly string[], hasPin: boolean)
     action.run(sitesOf(text), ownPin(pin.value, hasPin));
   };
 
-  return { text, change, done, pin, action, submit };
+  const invalid = action.error !== null && toIpcFailure(action.error).code === "INVALID_SITE";
+
+  return { text, change, done, invalid, pin, action, submit };
 }

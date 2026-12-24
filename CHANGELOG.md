@@ -75,14 +75,14 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   départ ; un regard coûte environ trois centimes, comptés dans le budget. La base du profil passe en
   version 11. Nouvelle dépendance directe : la crate `png`.
 - Réglages « Clavier et souris » : chaque profil choisit, PIN redemandé, les applications où NEXUS pourra cliquer
-  et écrire. Aucune au départ, et sans effet pour l'instant : la capacité arrive ensuite. La base du profil passe
+  et écrire. Aucune au départ. La base du profil passe
   en version 12.
 - Clavier et souris : à la demande, NEXUS mène une tâche dans la fenêtre d'une application cochée. Il demande un
   accord pour la tâche, même en mode Libre, puis pour chaque geste sensible (envoyer, supprimer, payer,
   enregistrer). Toucher la souris ou le clavier, ou Ctrl+Alt+Échap, l'arrête. À 0,50 $ ou 30 actions, une
   notification et une boîte demandent s'il continue. Il n'écrit jamais dans un champ de mot de passe et n'utilise
   pas le presse-papiers. Les images de la fenêtre ne sont gardées nulle part. La capacité est décochée au
-  départ et demande aussi « Regarder l'écran ». Les navigateurs viendront ensuite.
+  départ et demande aussi « Regarder l'écran ».
 - Clavier et souris dans Chrome et Edge : NEXUS lit l'adresse de la page avant chaque image et chaque geste, et
   demande un accord pour chaque nouveau site. Les banques et sites de paiement qu'il connaît sont toujours
   refusés, comme les boutons qui paient ; « Sites interdits », dans les réglages, en ajoute d'autres, PIN
