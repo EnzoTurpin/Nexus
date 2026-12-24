@@ -244,6 +244,33 @@ mod tests {
     }
 
     #[test]
+    fn should_not_open_empty_profile_when_its_database_disappeared() {
+        // Arrange
+        let (dir, unlocked, _backups) = saved_then_changed();
+        fs::remove_file(database(&dir)).expect("base perdue");
+
+        // Act
+        let opened = ProfileStore::open(dir.path(), &unlocked);
+
+        // Assert
+        assert!(matches!(opened, Err(StorageError::DatabaseMissing)));
+    }
+
+    #[test]
+    fn should_restore_when_current_database_disappeared() {
+        // Arrange
+        let (dir, unlocked, backups) = saved_then_changed();
+        fs::remove_file(database(&dir)).expect("base perdue");
+
+        // Act
+        let restored = backups.restore(dir.path(), day(), &unlocked, now());
+
+        // Assert
+        assert!(restored.is_ok());
+        assert_eq!(notes(&database(&dir)), 1);
+    }
+
+    #[test]
     fn should_change_nothing_when_copy_is_damaged() {
         // Arrange
         let (dir, unlocked, backups) = saved_then_changed();

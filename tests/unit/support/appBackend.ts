@@ -13,6 +13,7 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
     [IPC_COMMANDS.autostartStatus]: answer({ available: true, enabled: true }),
     [IPC_COMMANDS.backupStatus]: answer({
       lastLocal: "2026-12-24",
+      notSaved: [],
       folder: null,
       folderAvailable: false,
       lastInFolder: null,

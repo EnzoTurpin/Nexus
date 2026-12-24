@@ -15,12 +15,14 @@ afterEach(() => {
 
 const LOCAL = {
   lastLocal: "2026-12-24",
+  notSaved: [],
   folder: null,
   folderAvailable: false,
   lastInFolder: null,
 };
 const ON_KEY = {
   lastLocal: "2026-12-24",
+  notSaved: [],
   folder: "E:\\",
   folderAvailable: true,
   lastInFolder: "2026-12-23",
@@ -52,6 +54,14 @@ describe("BackupSettings", () => {
 
     // Assert
     expect(await screen.findByText("Aucune sauvegarde pour l'instant.")).toBeTruthy();
+  });
+
+  it("should name the profile when it is no longer saved", async () => {
+    // Act
+    renderWith({ [IPC_COMMANDS.backupStatus]: answer({ ...LOCAL, notSaved: ["Maman"] }) });
+
+    // Assert
+    expect(await screen.findByText(/^Maman : données abîmées ou disparues/)).toBeTruthy();
   });
 
   it("should show the second copy when a folder is chosen", async () => {

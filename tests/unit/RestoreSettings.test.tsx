@@ -15,8 +15,9 @@ afterEach(() => {
 });
 
 const COPIES = [
-  { place: "computer", day: "2026-12-24" },
-  { place: "folder", day: "2026-12-23" },
+  { place: "computer", installation: null, day: "2026-12-24" },
+  { place: "folder", installation: null, day: "2026-12-23" },
+  { place: "folder", installation: "0123456789abcdef", day: "2026-12-22" },
 ];
 
 /** Paramètres ouverts, avec le profil `name` choisi pour une restauration. */
@@ -47,7 +48,11 @@ describe("RestoreSettings", () => {
       within(list)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["24 décembre 2026, sur ce PC", "23 décembre 2026, dans le dossier choisi"]);
+    ).toEqual([
+      "24 décembre 2026, sur ce PC",
+      "23 décembre 2026, dans le dossier choisi",
+      "22 décembre 2026, dans le dossier choisi (autre PC ou ancienne installation)",
+    ]);
   });
 
   it("should say so when the profile has no copy", async () => {

@@ -58,6 +58,8 @@ pub enum IpcErrorCode {
     BackupMissing,
     /// La copie choisie ne se relit pas.
     BackupDamaged,
+    /// La base d'un profil déjà sauvegardé a disparu du disque.
+    ProfileDataMissing,
     FolderAlreadyAllowed,
     FolderChoiceExpired,
     TooManyFolders,
@@ -194,6 +196,7 @@ fn storage(error: &StorageError) -> IpcError {
         StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
         StorageError::NoPinToReset => IpcErrorCode::NoPinToReset,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
+        StorageError::DatabaseMissing => IpcErrorCode::ProfileDataMissing,
         StorageError::BackupMissing => IpcErrorCode::BackupMissing,
         StorageError::DamagedBackup => IpcErrorCode::BackupDamaged,
         _ => IpcErrorCode::Storage,
@@ -242,7 +245,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 57] = [
+    const ALL_CODES: [IpcErrorCode; 58] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -283,6 +286,7 @@ mod tests {
         IpcErrorCode::BackupFolderRefused,
         IpcErrorCode::BackupMissing,
         IpcErrorCode::BackupDamaged,
+        IpcErrorCode::ProfileDataMissing,
         IpcErrorCode::FolderAlreadyAllowed,
         IpcErrorCode::FolderChoiceExpired,
         IpcErrorCode::TooManyFolders,
@@ -345,6 +349,7 @@ mod tests {
             | IpcErrorCode::BackupFolderRefused
             | IpcErrorCode::BackupMissing
             | IpcErrorCode::BackupDamaged
+            | IpcErrorCode::ProfileDataMissing
             | IpcErrorCode::FolderAlreadyAllowed
             | IpcErrorCode::FolderChoiceExpired
             | IpcErrorCode::TooManyFolders

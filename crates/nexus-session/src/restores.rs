@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 use jiff::civil::Date;
 use nexus_agent::SecretString;
 use nexus_core::ProfileId;
-use nexus_storage::Backups;
+use nexus_storage::{Backups, Installation, installations_in};
 
+use crate::backups::SecondPlace;
 use crate::core::{AppCore, blocking};
 use crate::error::SessionError;
 use crate::ipc::{BackupCopyDto, BackupPlace};
@@ -20,16 +21,21 @@ impl AppCore {
     /// Identifiant invalide, ou dossier des sauvegardes illisible.
     pub async fn profile_backups(&self, id: &str) -> Result<Vec<BackupCopyDto>, SessionError> {
         let id: ProfileId = id.parse()?;
-        let folder = self.backup_folder().await?;
+        let second = self.second_place().await?;
         let data_dir = self.data_dir.clone();
         blocking(move || {
-            let mut copies = Vec::new();
-            for place in [BackupPlace::Computer, BackupPlace::Folder] {
-                if let Some(backups) = backups_in(place, &data_dir, folder.as_deref()) {
-                    copies.extend(backups.days_of(&id)?.iter().map(|day| BackupCopyDto {
-                        place,
-                        day: day.to_string(),
-                    }));
+            let mut copies = days_in(&Backups::local(&data_dir), BackupPlace::Computer, None, &id)?;
+            let Some(second) = second else {
+                return Ok(copies);
+            };
+            if let Some(own) = second.backups() {
+                copies.extend(days_in(&own, BackupPlace::Folder, None, &id)?);
+            }
+            let chosen = Path::new(&second.folder);
+            for other in installations_in(chosen)? {
+                if other != second.installation {
+                    let backups = Backups::in_folder(chosen, &other);
+                    copies.extend(days_in(&backups, BackupPlace::Folder, Some(&other), &id)?);
                 }
             }
             Ok(copies)
@@ -62,10 +68,10 @@ impl AppCore {
         }
         let unlocked = self.unlock_again(&id, pin).await?;
         let _backup = self.backup_lock.lock().await;
-        let folder = self.backup_folder().await?;
+        let second = self.second_place().await?;
         let (data_dir, now): (PathBuf, _) = (self.data_dir.clone(), self.clock.now());
         blocking(move || {
-            let backups = backups_in(copy.place, &data_dir, folder.as_deref())
+            let backups = backups_of(&copy, &data_dir, second.as_ref())
                 .ok_or(nexus_storage::StorageError::BackupMissing)?;
             Ok(backups.restore(&data_dir, day, &unlocked, now)?)
         })
@@ -75,13 +81,37 @@ impl AppCore {
     }
 }
 
-/// Sauvegardes de `place` ; aucune si le dossier choisi est absent.
-fn backups_in(place: BackupPlace, data_dir: &Path, folder: Option<&str>) -> Option<Backups> {
-    match place {
-        BackupPlace::Computer => Some(Backups::local(data_dir)),
-        BackupPlace::Folder => folder
-            .map(|folder| Backups::in_folder(Path::new(folder)))
-            .filter(Backups::is_reachable),
+fn days_in(
+    backups: &Backups,
+    place: BackupPlace,
+    installation: Option<&Installation>,
+    id: &ProfileId,
+) -> Result<Vec<BackupCopyDto>, SessionError> {
+    let days = backups.days_of(id)?;
+    Ok(days
+        .iter()
+        .map(|day| BackupCopyDto {
+            place,
+            installation: installation.map(|other| other.as_str().to_owned()),
+            day: day.to_string(),
+        })
+        .collect())
+}
+
+/// Sauvegardes d'où vient `copy` ; aucune si le disque choisi est absent ou le nom impossible.
+fn backups_of(
+    copy: &BackupCopyDto,
+    data_dir: &Path,
+    second: Option<&SecondPlace>,
+) -> Option<Backups> {
+    match (copy.place, &copy.installation) {
+        (BackupPlace::Computer, _) => Some(Backups::local(data_dir)),
+        (BackupPlace::Folder, None) => second?.backups(),
+        (BackupPlace::Folder, Some(other)) => {
+            let other = Installation::parse(other)?;
+            Some(Backups::in_folder(Path::new(&second?.folder), &other))
+                .filter(Backups::is_reachable)
+        }
     }
 }
 
@@ -93,6 +123,7 @@ mod tests {
     fn today() -> BackupCopyDto {
         BackupCopyDto {
             place: BackupPlace::Computer,
+            installation: None,
             day: "2026-12-20".to_owned(),
         }
     }

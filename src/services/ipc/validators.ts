@@ -122,12 +122,17 @@ export function isAutostartStatus(value: unknown): value is AutostartStatus {
 }
 
 export function isBackupCopy(value: unknown): value is BackupCopy {
-  return hasFields(value, { place: isOneOf(BACKUP_PLACES), day: isString });
+  return hasFields(value, {
+    place: isOneOf(BACKUP_PLACES),
+    installation: isNullable(isString),
+    day: isString,
+  });
 }
 
 export function isBackupStatus(value: unknown): value is BackupStatus {
   return hasFields(value, {
     lastLocal: isNullable(isString),
+    notSaved: isArrayOf(isString),
     folder: isNullable(isString),
     folderAvailable: isBoolean,
     lastInFolder: isNullable(isString),

@@ -46,6 +46,7 @@ pub use tasks::{Task, TaskDraft, TaskId};
 pub use tasks_list::TaskFilter;
 pub use usage::UsageRecord;
 
+use crate::backup::Backups;
 use crate::connection;
 use crate::error::StorageError;
 use crate::paths::profile_path;
@@ -89,9 +90,12 @@ impl ProfileStore {
     /// # Errors
     ///
     /// [`StorageError`] si le dossier ou la base est inaccessible, ou si son schéma est trop
-    /// récent.
+    /// récent ; [`StorageError::DatabaseMissing`] si elle a disparu alors qu'une sauvegarde existe.
     pub fn open(data_dir: &Path, unlocked: &UnlockedProfile) -> Result<Self, StorageError> {
         let path = profile_path(data_dir, unlocked.id());
+        if !path.exists() && !Backups::local(data_dir).days_of(unlocked.id())?.is_empty() {
+            return Err(StorageError::DatabaseMissing);
+        }
         let connection = connection::open_file(&path, MIGRATIONS)?;
         Ok(Self {
             connection,

@@ -17,6 +17,10 @@
   overflow-wrap: anywhere;
 }
 
+.settings__fact--warning {
+  color: var(--color-warning);
+}
+
 .settings__section {
   box-sizing: border-box;
   display: flex;

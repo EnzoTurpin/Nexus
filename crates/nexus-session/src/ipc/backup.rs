@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 pub struct BackupStatusDto {
     /// Dernier jour sauvegardé sur le PC.
     pub last_local: Option<String>,
+    /// Noms des profils absents de cette dernière copie, base abîmée ou disparue.
+    pub not_saved: Vec<String>,
     /// Dossier choisi pour la seconde copie.
     pub folder: Option<String>,
     /// Faux si le disque est débranché ou si le dossier des sauvegardes n'y est plus.
@@ -29,5 +31,7 @@ pub enum BackupPlace {
 #[serde(rename_all = "camelCase")]
 pub struct BackupCopyDto {
     pub place: BackupPlace,
+    /// Autre installation de NEXUS dont vient la copie, sur le disque choisi ; rien pour celle-ci.
+    pub installation: Option<String>,
     pub day: String,
 }

@@ -1,13 +1,16 @@
 //! Tests des sauvegardes, sur de vrais dossiers temporaires et une fausse fenêtre de choix.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use jiff::{SignedDuration, Timestamp};
+use nexus_core::Clock;
+use nexus_storage::installations_in;
 use tempfile::TempDir;
 
 use crate::error::SessionError;
 use crate::folders::{FolderSystem, FolderSystemError};
-use crate::test_support::{harness, unlocked_harness};
+use crate::test_support::{harness, now, pin, unlocked_harness, unlocked_harness_at};
 
 /// Utilisateur qui choisit `choice`, sur un disque où `protected` est interdit.
 struct Chooser {
@@ -110,7 +113,7 @@ async fn should_keep_copies_when_folder_is_forgotten() {
 
     // Assert
     assert_eq!(status.folder, None);
-    assert!(key.path().join("Sauvegardes NEXUS/2026-12-20").is_dir());
+    assert_eq!(installations_in(key.path()).expect("lues").len(), 1);
 }
 
 #[tokio::test]
@@ -175,4 +178,82 @@ async fn should_change_nothing_when_choice_is_closed() {
 
     // Assert
     assert!(chosen.is_ok_and(|status| status.is_none()));
+}
+
+#[tokio::test]
+async fn should_offer_old_copies_when_nexus_was_reinstalled() {
+    // Arrange : une première installation se sauvegarde sur la clé, puis disparaît.
+    let key = usb_key();
+    let old = unlocked_harness().await;
+    old.core.lock_profile().await.expect("verrouillé");
+    old.core
+        .choose_backup_folder(choosing(key.path()))
+        .await
+        .expect("choix accepté");
+    let new = unlocked_harness().await;
+    new.core.lock_profile().await.expect("verrouillé");
+    new.core
+        .choose_backup_folder(choosing(key.path()))
+        .await
+        .expect("choix accepté");
+    let copies = new
+        .core
+        .profile_backups("melvyn")
+        .await
+        .expect("copies lues");
+    let from_old = copies
+        .into_iter()
+        .find(|copy| copy.installation.is_some())
+        .expect("copie de l'ancienne installation");
+
+    // Act
+    let restored = new.core.restore_profile("melvyn", from_old, pin()).await;
+
+    // Assert
+    assert!(restored.is_ok());
+}
+
+#[tokio::test]
+async fn should_refuse_folder_when_it_holds_backups() {
+    // Arrange
+    let harness = harness();
+    let key = usb_key();
+
+    // Act
+    let chosen = harness
+        .core
+        .choose_backup_folder(choosing(&key.path().join("sauvegardes nexus")))
+        .await;
+
+    // Assert
+    assert!(matches!(chosen, Err(SessionError::BackupFolderRefused)));
+}
+
+#[tokio::test]
+async fn should_name_profile_when_its_database_disappeared() {
+    // Arrange
+    let clock = Arc::new(MovingClock(Mutex::new(now())));
+    let harness = unlocked_harness_at(clock.clone()).await;
+    harness.core.back_up().await.expect("sauvegardé");
+    harness.core.lock_profile().await.expect("verrouillé");
+    std::fs::remove_file(harness.core.data_dir.join("profiles/melvyn.sqlite"))
+        .expect("base perdue");
+    *clock.0.lock().expect("horloge") = now() + SignedDuration::from_hours(24);
+
+    // Act
+    harness.core.back_up().await.expect("sauvegardé");
+
+    // Assert
+    let status = harness.core.backup_status().await.expect("état lu");
+    assert_eq!(status.last_local.as_deref(), Some("2026-12-21"));
+    assert_eq!(status.not_saved, ["Melvyn"]);
+}
+
+/// Horloge que le test avance.
+struct MovingClock(Mutex<Timestamp>);
+
+impl Clock for MovingClock {
+    fn now(&self) -> Timestamp {
+        *self.0.lock().expect("horloge")
+    }
 }

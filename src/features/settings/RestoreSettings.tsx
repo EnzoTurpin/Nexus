@@ -94,14 +94,19 @@ function CopyChoice({ restore, copies }: CopyChoiceProps) {
           restore.setRank(Number(event.target.value));
         }}
       >
-        {copies.map(({ place, day }, rank) => (
-          <option key={`${place}-${day}`} value={rank}>
-            {t(`settings.restore.${place}`, { day: civilDay(day) })}
+        {copies.map((copy, rank) => (
+          <option key={`${copy.place}-${copy.installation ?? ""}-${copy.day}`} value={rank}>
+            {t(originLabel(copy), { day: civilDay(copy.day) })}
           </option>
         ))}
       </select>
     </div>
   );
+}
+
+function originLabel({ place, installation }: BackupCopy) {
+  if (place === "computer") return "settings.restore.computer";
+  return installation === null ? "settings.restore.folder" : "settings.restore.otherInstallation";
 }
 
 interface ConfirmProps extends RestoreSettingsProps {

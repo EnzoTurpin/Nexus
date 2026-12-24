@@ -12,9 +12,11 @@ export const settings = {
   "settings.backup.hint":
     "NEXUS copie chaque jour les profils, leurs conversations et leurs souvenirs, et garde les 7 dernières copies sur ce PC. Pour survivre à une panne du disque, choisis aussi une clé USB ou un autre disque.",
   "settings.backup.unprotected":
-    "Ces copies ne sont pas chiffrées : qui a la clé USB peut les lire. Un souvenir oublié y reste jusqu'à l'effacement de la copie.",
+    "Ces copies ne sont pas chiffrées : qui a la clé USB peut les lire. Un souvenir oublié y reste jusqu'à l'effacement de la copie. Si tu changes de dossier, efface toi-même les copies de l'ancien.",
   "settings.backup.noLocal": "Aucune sauvegarde pour l'instant.",
   "settings.backup.local": "Dernière copie sur ce PC : {day}.",
+  "settings.backup.notSaved":
+    "{names} : données abîmées ou disparues, non copiées. Les anciennes copies sont gardées : utilise « Restaurer un profil ».",
   "settings.backup.inFolder": "Dernière copie dans {folder} : {day}.",
   "settings.backup.emptyFolder": "Aucune copie dans {folder} pour l'instant.",
   "settings.backup.unplugged":
@@ -31,6 +33,8 @@ export const settings = {
   "settings.restore.copy": "Copie",
   "settings.restore.computer": "{day}, sur ce PC",
   "settings.restore.folder": "{day}, dans le dossier choisi",
+  "settings.restore.otherInstallation":
+    "{day}, dans le dossier choisi (autre PC ou ancienne installation)",
   "settings.restore.none": "Aucune copie de ce profil pour l'instant.",
   "settings.restore.pin": "Code PIN de {name}",
   "settings.restore.submit": "Restaurer {name}",
