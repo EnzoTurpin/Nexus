@@ -39,7 +39,7 @@ pub struct ControlledWindow {
     /// Programme affiché dans la fenêtre.
     process: Process,
     /// Processus qui possède la fenêtre : pour une application du Store, un cadre de Windows.
-    owner_id: u32,
+    pub(super) owner_id: u32,
 }
 
 impl ControlledWindow {
@@ -167,7 +167,16 @@ impl ControlledWindow {
     }
 
     pub(super) fn handle(&self) -> HWND {
-        HWND(std::ptr::with_exposed_provenance_mut(self.window))
+        Self::handle_at(self.window)
+    }
+
+    /// Adresse de la fenêtre, qui passe d'un fil à l'autre.
+    pub(super) const fn address(&self) -> usize {
+        self.window
+    }
+
+    pub(super) fn handle_at(address: usize) -> HWND {
+        HWND(std::ptr::with_exposed_provenance_mut(address))
     }
 
     /// Vérifie, juste avant une action, que rien n'a changé : session ouverte, utilisateur au repos,

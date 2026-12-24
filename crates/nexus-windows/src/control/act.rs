@@ -37,7 +37,7 @@ impl ControlledWindow {
     /// Point hors de la fenêtre, ou application qui ne répond pas.
     pub fn element_at(&self, point: ScreenPoint) -> Result<Element, ControlError> {
         self.holds(point)?;
-        element_at(point)
+        element_at(point, self.is_browser()?)
     }
 
     /// Élément qui reçoit le clavier, à montrer aux règles avant une frappe.
@@ -47,7 +47,7 @@ impl ControlledWindow {
     /// Fenêtre plus devant, ou application qui ne répond pas.
     pub fn focused(&self, watch: &UserWatch) -> Result<Element, ControlError> {
         self.ready(watch)?;
-        focused_element()
+        focused_element(self.is_browser()?)
     }
 
     /// Clique `times` fois à `point`, si `expected` y est toujours.
@@ -67,7 +67,7 @@ impl ControlledWindow {
             return Err(ControlError::Unsupported);
         }
         self.hover(point, watch)?;
-        if !element_at(point)?.is_unchanged(expected) {
+        if !element_at(point, false)?.is_unchanged(expected) {
             return Err(ControlError::Changed);
         }
         // Lire l'élément a pris du temps : tout est revérifié au dernier moment.
@@ -91,7 +91,7 @@ impl ControlledWindow {
     ) -> Result<(), ControlError> {
         self.hover(point, watch)?;
         // Ailleurs, ce qui défile change sans cesse et ne se compare pas.
-        let found = element_at(point)?;
+        let found = element_at(point, false)?;
         if found.is_adjustable && !found.is_unchanged(expected) {
             return Err(ControlError::Changed);
         }
@@ -168,7 +168,7 @@ impl ControlledWindow {
     /// Le clavier va toujours à `expected`, qui n'est pas un mot de passe.
     fn still_in(&self, expected: &Element, watch: &UserWatch) -> Result<(), ControlError> {
         self.ready(watch)?;
-        let focused = focused_element()?;
+        let focused = focused_element(false)?;
         if focused.is_password {
             return Err(ControlError::Password);
         }
