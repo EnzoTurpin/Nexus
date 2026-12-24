@@ -14,6 +14,10 @@ export const confirmation = {
   "confirmation.dialog.added": "Texte ajouté :",
   "confirmation.dialog.length":
     "Texte long : {lines} lignes, {characters} caractères. Fais défiler pour tout lire.",
+  "confirmation.dialog.oneChange": "1 passage changé, surligné :",
+  "confirmation.dialog.changes": "{count} passages changés, surlignés :",
+  "confirmation.dialog.rewritten": "Tout change dans ce texte : relis-le en entier.",
+  "confirmation.dialog.blank": "espace ou retour à la ligne",
   "confirmation.dialog.empty": "(vide)",
   "confirmation.dialog.replaced": "Texte actuel :",
   "confirmation.dialog.newText": "Nouveau texte :",

@@ -18,6 +18,7 @@ import type { TranslationKey } from "../../i18n/fr";
 import { t } from "../../i18n/translate";
 import { answerConfirmation } from "../../services/turnService";
 import type { ConfirmationAction } from "../../types/Ipc.types";
+import { ConfirmationQuote } from "./ConfirmationQuote";
 import type { ConfirmationRequest } from "./conversationReducer";
 
 const MS_PER_SECOND = 1000;
@@ -71,7 +72,7 @@ export function ConfirmationDialog({ request }: { readonly request: Confirmation
         <h2 id={titleId} className="confirmation__title">
           {t("confirmation.dialog.title")}
         </h2>
-        <div id={bodyId}>
+        <div id={bodyId} className="confirmation__body">
           <p className="confirmation__action">{t(request.action)}</p>
           <p className={`confirmation__risk confirmation__risk--${request.risk}`}>
             {t(`confirmation.risk.${request.risk}`)}
@@ -197,41 +198,25 @@ function contextLabels(action: ConfirmationAction): Record<"place" | "replaced",
 function RequestText({ request }: { readonly request: ConfirmationRequest }) {
   const { action, place, replaced, detail } = request;
   const labels = contextLabels(action);
+  // Une tâche dans une application montre ce qui est déjà écrit : le détail ne le remplace pas.
+  const rewritten = !action.startsWith("tools.control.");
   const usual =
     replaced === undefined ? "confirmation.dialog.detail" : "confirmation.dialog.newText";
   return (
     <>
-      {place !== undefined && <Quote label={labels.place} text={place} />}
-      {replaced !== undefined && <Quote label={labels.replaced} text={replaced} />}
-      <Quote label={DETAIL_LABELS[action] ?? usual} text={detail} />
-    </>
-  );
-}
-
-interface QuoteProps {
-  readonly label: TranslationKey;
-  readonly text: string;
-}
-
-/** Au-delà, le texte dépasse sans doute de son cadre : la suite pourrait passer inaperçue. */
-const VISIBLE_LINES = 8;
-const VISIBLE_CHARACTERS = 500;
-
-function Quote({ label, text }: QuoteProps) {
-  const lines = text.split("\n").length;
-  const isLong = lines > VISIBLE_LINES || text.length > VISIBLE_CHARACTERS;
-  return (
-    <div className="confirmation__quote">
-      <p className="confirmation__label">{t(label)}</p>
-      {isLong && (
-        <p className="confirmation__label">
-          {t("confirmation.dialog.length", {
-            lines: String(lines),
-            characters: String(text.length),
-          })}
-        </p>
+      {place !== undefined && <ConfirmationQuote label={labels.place} text={place} />}
+      {replaced !== undefined && (
+        <ConfirmationQuote
+          label={labels.replaced}
+          text={replaced}
+          other={rewritten ? detail : undefined}
+        />
       )}
-      <p className="confirmation__text">{text === "" ? t("confirmation.dialog.empty") : text}</p>
-    </div>
+      <ConfirmationQuote
+        label={DETAIL_LABELS[action] ?? usual}
+        text={detail}
+        other={rewritten ? replaced : undefined}
+      />
+    </>
   );
 }

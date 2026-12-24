@@ -7,6 +7,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Demande d'accord : quand NEXUS modifie un texte, ce qui change est surligné dans l'ancien et le
+  nouveau, et les boutons restent visibles même si les deux sont longs.
 - Message non envoyé : quand NEXUS refuse un message avant de l'enregistrer (budget épuisé, clé
   absente…), la conversation le dit sous ce message.
 - Réglages gardés : une demande d'accord qui ramène à la conversation ne fait plus perdre les
