@@ -25,7 +25,8 @@ $next.SetBounds(10, 180, 180, 60)
 $script:clicks = 0
 $save = {
     $state = "$($page.Text)|$($name.Text)|$($password.Text)|$($choice.Text)|$script:clicks"
-    [IO.File]::WriteAllText($StateFile, $state)
+    # Un emoji arrive en deux moitiés : la première, seule, ne doit pas faire échouer l'écriture.
+    [IO.File]::WriteAllText($StateFile, $state, (New-Object Text.UTF8Encoding $false, $false))
 }
 $page.Add_TextChanged($save)
 $name.Add_TextChanged($save)
