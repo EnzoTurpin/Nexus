@@ -8,6 +8,8 @@ mod exchange;
 mod gesture;
 mod pilot;
 mod rules;
+#[cfg(test)]
+mod rules_tests;
 mod steps;
 pub(crate) mod task;
 #[cfg(test)]

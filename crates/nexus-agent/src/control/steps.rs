@@ -181,6 +181,8 @@ impl Task<'_> {
         if !self.has_open_line || keeps_line(act) {
             return Ok(Ok(Permission::Granted));
         }
+        // Lu trop tôt, le champ montrerait encore son contenu d'avant la dernière touche.
+        self.settle().await?;
         let field = match self.on_window(|window| window.focused()).await? {
             Ok(field) => field,
             Err(message) => return Ok(Err(message)),

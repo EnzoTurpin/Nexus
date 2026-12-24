@@ -332,7 +332,7 @@ impl<'a> Task<'a> {
         }
     }
 
-    async fn settle(&mut self) -> Result<(), Stop> {
+    pub(super) async fn settle(&mut self) -> Result<(), Stop> {
         if std::mem::take(&mut self.is_settling) {
             self.pause(SETTLING).await?;
         }
