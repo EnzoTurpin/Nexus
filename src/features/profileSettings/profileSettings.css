@@ -179,7 +179,7 @@
 
 .settings-nav__list {
   position: absolute;
-  top: 29px;
+  top: 20px;
   left: 0;
   margin: 0;
   padding: 0;
@@ -187,57 +187,61 @@
 }
 
 .settings-nav__item {
-  height: 42px;
+  height: 40px;
 }
 
 .settings-nav__item:nth-child(1) {
-  margin-left: 118px;
+  margin-left: 103px;
 }
 
 .settings-nav__item:nth-child(2) {
-  margin-left: 165px;
+  margin-left: 154px;
 }
 
 .settings-nav__item:nth-child(3) {
-  margin-left: 195px;
+  margin-left: 186px;
 }
 
 .settings-nav__item:nth-child(4) {
-  margin-left: 214px;
+  margin-left: 208px;
 }
 
 .settings-nav__item:nth-child(5) {
-  margin-left: 225px;
+  margin-left: 221px;
 }
 
 .settings-nav__item:nth-child(6) {
-  margin-left: 228px;
+  margin-left: 227px;
 }
 
 .settings-nav__item:nth-child(7) {
-  margin-left: 225px;
+  margin-left: 227px;
 }
 
 .settings-nav__item:nth-child(8) {
-  margin-left: 214px;
+  margin-left: 221px;
 }
 
 .settings-nav__item:nth-child(9) {
-  margin-left: 195px;
+  margin-left: 208px;
 }
 
 .settings-nav__item:nth-child(10) {
-  margin-left: 165px;
+  margin-left: 186px;
 }
 
 .settings-nav__item:nth-child(11) {
-  margin-left: 118px;
+  margin-left: 154px;
+}
+
+.settings-nav__item:nth-child(12) {
+  margin-left: 103px;
 }
 
 .settings-nav__link {
   display: flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 10px;
   color: var(--color-muted);
   text-decoration: none;

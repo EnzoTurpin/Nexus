@@ -55,6 +55,9 @@ pub enum SessionError {
     /// Ce n'est pas le nom d'un site d'Internet, ou la liste est trop longue.
     #[error("site invalide")]
     InvalidSite,
+    /// Vide, trop long ou sur plusieurs lignes.
+    #[error("souvenir invalide")]
+    InvalidMemory,
     #[error("routine hors des bornes permises")]
     InvalidRoutine,
     #[error("trop de routines")]

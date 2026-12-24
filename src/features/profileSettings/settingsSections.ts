@@ -5,6 +5,7 @@ export const SETTINGS_SECTIONS = {
   autonomy: "autonomy-settings-title",
   capabilities: "capabilities-settings-title",
   voice: "voice-settings-title",
+  memories: "memories-settings-title",
   routines: "routines-settings-title",
   folders: "folders-settings-title",
   apps: "apps-settings-title",

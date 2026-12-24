@@ -5,7 +5,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use anthropic::types::beta::messages::BetaToolUseBlock;
-use nexus_storage::{ActionOutcome, UserResponse};
+use nexus_storage::{ActionOutcome, MemorySource, UserResponse};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
@@ -30,6 +30,8 @@ pub(super) struct TurnLink<'a> {
     pub(super) cap: Option<SpendCap>,
     /// Plafond de la tâche suivie par un plan, s'il y en a une.
     pub(super) task_cap: Option<SpendCap>,
+    /// Provenance d'un souvenir écrit pendant ce tour.
+    pub(super) memory_source: MemorySource,
 }
 
 /// Ce que le journal retient d'un appel, avec la réponse de l'utilisateur.
@@ -53,6 +55,7 @@ impl Agent {
             },
             confirmer: Arc::clone(&self.confirmer),
             events: link.events.clone(),
+            memory_source: link.memory_source,
         }
     }
 

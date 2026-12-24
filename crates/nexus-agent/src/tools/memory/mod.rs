@@ -68,7 +68,7 @@ pub(crate) mod tests {
         store
             .lock()
             .expect("verrou libre")
-            .remember(content, now())
+            .remember(content, nexus_storage::MemorySource::default(), now())
             .expect("souvenir retenu")
     }
 

@@ -5,6 +5,7 @@ import { useSettingsSetAside } from "../../hooks/useSettingsSetAside";
 import { errorMessage } from "../../i18n/errorMessage";
 import { t } from "../../i18n/translate";
 import type { ActiveProfile, ProfileSettings } from "../../types/Ipc.types";
+import { MemorySettings } from "../memories/MemorySettings";
 import { RoutineSettings } from "../routines/RoutineSettings";
 import { AllowedFolders } from "./AllowedFolders";
 import { BLOCKED_APPS, CONTROLLED_APPS } from "./appLists";
@@ -17,6 +18,16 @@ import { UsageSummary } from "./UsageSummary";
 import { useProfileSettingsData } from "./useProfileSettingsData";
 import { VoiceSettings } from "./VoiceSettings";
 import "./profileSettings.css";
+
+/** Ce que NEXUS retient, et ce qu'il fait tout seul. */
+function NexusSettings({ hasPin }: { readonly hasPin: boolean }) {
+  return (
+    <>
+      <MemorySettings />
+      <RoutineSettings hasPin={hasPin} />
+    </>
+  );
+}
 
 /** Ce que NEXUS peut atteindre sur le PC : dossiers, applications et sites. */
 function PcSettings({ hasPin }: { readonly hasPin: boolean }) {
@@ -79,7 +90,7 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
           <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
         ) : null}
         <VoiceSettings hasPin={profile.hasPin} />
-        <RoutineSettings hasPin={profile.hasPin} />
+        <NexusSettings hasPin={profile.hasPin} />
         <PcSettings hasPin={profile.hasPin} />
         <PinSettings profile={profile} />
       </div>

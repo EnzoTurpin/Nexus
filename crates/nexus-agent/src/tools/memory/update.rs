@@ -2,7 +2,7 @@
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
-use nexus_storage::{MemoryId, ProfileStore};
+use nexus_storage::{MemoryId, MemorySource, ProfileStore};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -24,6 +24,7 @@ struct Updating {
     content: String,
     /// Texte montré à l'utilisateur ; la modification n'a lieu que s'il est inchangé.
     shown: Option<String>,
+    source: MemorySource,
 }
 
 impl Tool for UpdateMemory {
@@ -64,6 +65,7 @@ impl Tool for UpdateMemory {
             id: MemoryId::from_raw(input.id),
             content,
             shown: None,
+            source: MemorySource::default(),
         }))
     }
 }
@@ -92,14 +94,21 @@ impl PreparedCall for Updating {
         })
     }
 
+    fn gather<'a>(&'a mut self, context: &'a ToolContext) -> BoxFuture<'a, Result<(), ToolError>> {
+        self.source = context.memory_source;
+        Box::pin(async { Ok(()) })
+    }
+
     fn execute(
         self: Box<Self>,
         store: &mut ProfileStore,
         now: Timestamp,
     ) -> Result<String, ToolError> {
         let result = match &self.shown {
-            Some(shown) => store.update_memory_if_unchanged(self.id, shown, &self.content, now),
-            None => store.update_memory(self.id, &self.content, now),
+            Some(shown) => {
+                store.update_memory_if_unchanged(self.id, shown, &self.content, self.source, now)
+            }
+            None => store.update_memory(self.id, &self.content, self.source, now),
         };
         result.map_err(storage_error)?;
         Ok("Souvenir modifié.".to_owned())
@@ -166,7 +175,12 @@ mod tests {
         store
             .lock()
             .expect("verrou libre")
-            .update_memory(id, "Le dentiste est lundi", now())
+            .update_memory(
+                id,
+                "Le dentiste est lundi",
+                nexus_storage::MemorySource::default(),
+                now(),
+            )
             .expect("modifié");
 
         // Act

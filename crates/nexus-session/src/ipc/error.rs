@@ -51,6 +51,9 @@ pub enum IpcErrorCode {
     UnknownApplication,
     InvalidSite,
     /// Demande, jours, heure ou plafond hors des bornes.
+    InvalidMemory,
+    MemoryNotFound,
+    MemoryChanged,
     InvalidRoutine,
     TooManyRoutines,
     /// Routine déjà exécutée, écartée ou suspendue.
@@ -159,6 +162,7 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::Autostart(_) => IpcErrorCode::AutostartUnavailable,
         SessionError::UnknownApplication => IpcErrorCode::UnknownApplication,
         SessionError::InvalidSite => IpcErrorCode::InvalidSite,
+        SessionError::InvalidMemory => IpcErrorCode::InvalidMemory,
         SessionError::InvalidRoutine => IpcErrorCode::InvalidRoutine,
         SessionError::TooManyRoutines => IpcErrorCode::TooManyRoutines,
         SessionError::RoutineNotDue => IpcErrorCode::RoutineNotDue,
@@ -205,6 +209,8 @@ fn storage(error: &StorageError) -> IpcError {
         StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
         StorageError::NoPinToReset => IpcErrorCode::NoPinToReset,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
+        StorageError::MemoryNotFound => IpcErrorCode::MemoryNotFound,
+        StorageError::MemoryChanged => IpcErrorCode::MemoryChanged,
         StorageError::RoutineNotFound => IpcErrorCode::RoutineNotFound,
         StorageError::DatabaseMissing => IpcErrorCode::ProfileDataMissing,
         StorageError::BackupMissing => IpcErrorCode::BackupMissing,
@@ -255,7 +261,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 62] = [
+    const ALL_CODES: [IpcErrorCode; 65] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -291,6 +297,9 @@ mod tests {
         IpcErrorCode::AutostartUnavailable,
         IpcErrorCode::UnknownApplication,
         IpcErrorCode::InvalidSite,
+        IpcErrorCode::InvalidMemory,
+        IpcErrorCode::MemoryNotFound,
+        IpcErrorCode::MemoryChanged,
         IpcErrorCode::InvalidRoutine,
         IpcErrorCode::TooManyRoutines,
         IpcErrorCode::RoutineNotDue,
@@ -358,6 +367,9 @@ mod tests {
             | IpcErrorCode::AutostartUnavailable
             | IpcErrorCode::UnknownApplication
             | IpcErrorCode::InvalidSite
+            | IpcErrorCode::InvalidMemory
+            | IpcErrorCode::MemoryNotFound
+            | IpcErrorCode::MemoryChanged
             | IpcErrorCode::InvalidRoutine
             | IpcErrorCode::TooManyRoutines
             | IpcErrorCode::RoutineNotDue

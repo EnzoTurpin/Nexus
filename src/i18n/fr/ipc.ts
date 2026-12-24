@@ -49,6 +49,9 @@ export const ipc = {
     "Cette routine n'est pas valable : vérifie la demande, les jours, l'heure et le plafond.",
   "ipc.error.TOO_MANY_ROUTINES": "Ce profil a déjà 10 routines : supprimes-en une d'abord.",
   "ipc.error.ROUTINE_NOT_DUE": "Cette routine a déjà été faite, ignorée ou suspendue.",
+  "ipc.error.INVALID_MEMORY": "Un souvenir tient sur une ligne, en 1 000 caractères au plus.",
+  "ipc.error.MEMORY_NOT_FOUND": "Ce souvenir n'existe plus. Relis la liste.",
+  "ipc.error.MEMORY_CHANGED": "Ce souvenir a changé entre-temps. Relis la liste.",
   "ipc.error.ROUTINE_NOT_FOUND": "Cette routine n'existe plus.",
   "ipc.error.APPLICATIONS_UNAVAILABLE": "Windows ne donne pas la liste des applications.",
   "ipc.error.FOLDER_REFUSED":

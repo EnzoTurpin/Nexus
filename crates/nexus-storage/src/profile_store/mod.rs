@@ -14,6 +14,7 @@ mod history;
 mod memory;
 mod memory_guarded;
 mod memory_search;
+mod memory_source;
 mod messages;
 mod missed_reminders;
 mod notes;
@@ -40,6 +41,7 @@ pub use chosen_apps::{AppList, ChosenApp};
 pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
+pub use memory_source::{MemorySource, MemoryWriter};
 pub use notes::{Note, NoteId};
 pub use outside_content::{OutsideContent, OutsideSource};
 pub use reminders::{MAX_PENDING_REMINDERS, Reminder, ReminderDraft, ReminderId, ReminderState};
@@ -69,6 +71,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v12.sql"),
     include_str!("../schema/profile_v13.sql"),
     include_str!("../schema/profile_v14.sql"),
+    include_str!("../schema/profile_v15.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -291,7 +294,7 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]

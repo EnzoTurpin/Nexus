@@ -5,6 +5,7 @@ use jiff::Timestamp;
 
 use super::ProfileStore;
 use super::memory::MemoryId;
+use super::memory_source::MemorySource;
 use crate::error::StorageError;
 
 impl ProfileStore {
@@ -19,10 +20,11 @@ impl ProfileStore {
         id: MemoryId,
         expected: &str,
         content: &str,
+        source: MemorySource,
         now: Timestamp,
     ) -> Result<(), StorageError> {
         self.ensure_unchanged(id, expected)?;
-        self.update_memory(id, content, now)
+        self.update_memory(id, content, source, now)
     }
 
     /// Oublie le souvenir `id`, s'il vaut encore `expected`.
@@ -65,6 +67,7 @@ mod tests {
             id,
             "Le dentiste est mardi",
             "Le dentiste est jeudi",
+            MemorySource::default(),
             now(),
         );
 
@@ -81,7 +84,7 @@ mod tests {
         // Arrange
         let (mut store, id) = store_remembering("Le dentiste est mardi");
         store
-            .update_memory(id, "Le dentiste est lundi", now())
+            .update_memory(id, "Le dentiste est lundi", MemorySource::default(), now())
             .expect("modifié");
 
         // Act
@@ -89,6 +92,7 @@ mod tests {
             id,
             "Le dentiste est mardi",
             "Le dentiste est jeudi",
+            MemorySource::default(),
             now(),
         );
 
@@ -134,7 +138,7 @@ mod tests {
         // Arrange
         let (mut store, id) = store_remembering("Code du portail : 1234");
         store
-            .update_memory(id, "Code du portail : 5678", now())
+            .update_memory(id, "Code du portail : 5678", MemorySource::default(), now())
             .expect("modifié");
 
         // Act

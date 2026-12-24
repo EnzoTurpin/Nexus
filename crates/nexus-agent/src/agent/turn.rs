@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anthropic::types::beta::messages::BetaMessage;
 use nexus_core::{Autonomy, CapabilitySet};
-use nexus_storage::{ConversationId, OutsideContent, OutsideSource};
+use nexus_storage::{ConversationId, MemorySource, MemoryWriter, OutsideContent, OutsideSource};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
@@ -77,6 +77,14 @@ impl TurnState {
             cancel,
             cap: self.routine,
             task_cap: self.task,
+            memory_source: MemorySource {
+                writer: if self.routine.is_some() {
+                    MemoryWriter::Routine
+                } else {
+                    MemoryWriter::Conversation
+                },
+                outside: self.outside,
+            },
         }
     }
 

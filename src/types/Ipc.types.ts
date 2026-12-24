@@ -68,6 +68,20 @@ export interface MissedReminders {
   readonly reminders: readonly MissedReminder[];
 }
 
+/** Souvenir du profil, avec sa provenance (ADR-0027). */
+export interface Memory {
+  readonly id: number;
+  readonly content: string;
+  /** Instant RFC 3339, en UTC. */
+  readonly updatedAt: string;
+  /** `null` pour un souvenir d'avant l'enregistrement des provenances. */
+  readonly writer: "conversation" | "routine" | "user" | null;
+  /** Contenus extérieurs reçus avant l'écriture : le texte a pu en venir. */
+  readonly outside: readonly ("file" | "web" | "screen")[];
+  /** Numéro partagé par les souvenirs qui se ressemblent. */
+  readonly group: number | null;
+}
+
 /** Routine saisie dans les réglages. */
 export interface RoutineInput {
   readonly text: string;
@@ -375,6 +389,9 @@ export type IpcErrorCode =
   | "AUTOSTART_UNAVAILABLE"
   | "UNKNOWN_APPLICATION"
   | "INVALID_SITE"
+  | "INVALID_MEMORY"
+  | "MEMORY_NOT_FOUND"
+  | "MEMORY_CHANGED"
   | "INVALID_ROUTINE"
   | "TOO_MANY_ROUTINES"
   | "ROUTINE_NOT_DUE"

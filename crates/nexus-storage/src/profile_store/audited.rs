@@ -111,7 +111,7 @@ mod tests {
 
     fn remember_then(store: &mut ProfileStore, fail: bool) -> Result<(), &'static str> {
         store
-            .remember("Maman aime le thé", now())
+            .remember("Maman aime le thé", crate::MemorySource::default(), now())
             .expect("souvenir retenu");
         if fail { Err("échec") } else { Ok(()) }
     }
@@ -174,7 +174,7 @@ mod tests {
         let undone = store.run_audited(now(), invalid, |store| remember_then(store, false));
 
         // Act
-        let next = store.remember("Melvyn joue au foot", now());
+        let next = store.remember("Melvyn joue au foot", crate::MemorySource::default(), now());
 
         // Assert
         assert!(undone.is_err());

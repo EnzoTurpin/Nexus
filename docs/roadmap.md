@@ -328,8 +328,9 @@ d'abord ce qui protège les données, puis ce qui sert chaque jour.
 14. **Tâches en plusieurs étapes**, fait. NEXUS écrit son plan, le montre, puis coche chaque étape. Règles
     dans l'[ADR-0026](adr/0026-taches-en-plusieurs-etapes.md). Confier une étape à un modèle moins cher est
     reporté : à mesurer d'abord sur des tâches réelles.
-15. **Écran des souvenirs.** Voir, corriger et oublier ce que NEXUS retient, avec sa provenance, puis lui faire
-    regrouper les souvenirs en double (reporté par l'[ADR-0015](adr/0015-interface.md), D8).
+15. **Écran des souvenirs**, fait. Voir, corriger et oublier ce que NEXUS retient, avec sa provenance ; les
+    souvenirs qui se ressemblent sont réunis sur le PC, sans appel à Claude
+    ([ADR-0027](adr/0027-souvenirs.md)).
 16. **Installateur signé.** Sans signature, Windows affiche un avertissement à l'installation. Le certificat est
     payant : à décider seulement si NEXUS s'installe sur d'autres PC.
 17. **Reconnaître qui parle** : abandonné le 2026-12-24. Il faudrait garder une empreinte vocale, donnée

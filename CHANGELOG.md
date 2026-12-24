@@ -7,6 +7,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Souvenirs : les réglages montrent ce que NEXUS retient, avec sa provenance. Chaque souvenir se corrige ou
+  s'oublie, et ceux qui se ressemblent sont réunis. La base du profil passe en version 15.
 - Tâches en plusieurs étapes : NEXUS montre son plan et l'état de chaque étape. Il peut enchaîner
   jusqu'à 30 séries d'actions, et rend la main après 0,50 $.
 - Routines : NEXUS fait une demande tout seul aux jours et à l'heure choisis dans les réglages, si le

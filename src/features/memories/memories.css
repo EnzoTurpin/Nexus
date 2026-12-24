@@ -1,0 +1,57 @@
+.memories {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.memories > .button {
+  align-self: flex-start;
+}
+
+.memories__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Souvenirs qui se ressemblent : un trait les réunit. */
+.memories__group {
+  padding-left: 16px;
+  border-left: 2px solid var(--color-accent);
+}
+
+.memories__heading {
+  margin: 12px 0 0;
+  font-size: 1rem;
+}
+
+.memory__text,
+.memory__source,
+.memory__question {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.memory__source {
+  color: var(--color-muted);
+}
+
+.memory__question {
+  flex: 1 1 240px;
+}
+
+.memory__field {
+  resize: vertical;
+}
+
+.memory__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
