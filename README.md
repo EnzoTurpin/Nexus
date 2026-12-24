@@ -3,14 +3,14 @@
 NEXUS est un assistant personnel pour Windows, dans l'esprit de JARVIS. Il converse en français, à
 l'écrit comme à la voix, gère notes, tâches et rappels, retient les préférences de chacun et, à
 terme, pilote le PC (applications, fichiers, souris et clavier) en demandant confirmation avant
-toute action sensible. Deux profils indépendants, Melvyn et Maman, partagent la même session
-Windows. Le raisonnement passe par l'API Claude ; la voix est traitée en local. L'application est
+toute action sensible. Plusieurs profils indépendants partagent la même session Windows. Le raisonnement passe par l'API Claude ; la voix est traitée en local. L'application est
 écrite en Rust avec Tauri 2, l'interface en React et TypeScript.
 
 NEXUS sait aujourd'hui tenir une conversation, se souvenir, gérer notes, tâches et rappels, ouvrir des
 applications, lire et ranger les fichiers des dossiers autorisés, chercher sur le web, écouter et
 répondre à voix haute, regarder l'écran quand on le lui demande, et mener une tâche au clavier et à la
-souris dans une application choisie. Dans Chrome et Edge, il demande un accord pour chaque site. Suite : voir la [feuille de route](docs/roadmap.md).
+souris dans une application choisie. Dans Chrome et Edge, il demande un accord pour chaque site.
+Il montre le plan d'une longue demande, lance des routines à heure fixe et sauvegarde les profils chaque jour. Suite : voir la [feuille de route](docs/roadmap.md).
 
 ## Prérequis
 
@@ -116,5 +116,5 @@ Les règles complètes sont dans [CLAUDE.md](CLAUDE.md). L'essentiel :
 
 ## Licence
 
-Logiciel privé, tous droits réservés. Aucune licence d'utilisation, de copie ou de distribution
+Le code est public pour consultation, tous droits réservés. Aucune licence d'utilisation, de copie ou de distribution
 n'est accordée.

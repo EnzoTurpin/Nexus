@@ -48,6 +48,11 @@ export function isPinRefusal(error: unknown): boolean {
   return error !== null && PIN_REFUSALS.includes(toIpcFailure(error).code);
 }
 
+/** Le cœur compare le PIN reçu à celui du profil, qui en a donc un. */
+export function isPinExpected(error: unknown): boolean {
+  return error !== null && ["PIN_REJECTED", "PIN_LOCKED"].includes(toIpcFailure(error).code);
+}
+
 /**
  * Envoi d'un formulaire du PIN, un seul à la fois dans la section : deux changements croisés
  * laisseraient l'interface en désaccord avec le cœur sur l'existence du PIN.

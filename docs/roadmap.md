@@ -184,13 +184,10 @@ Points reportés par le premier essai de l'application (2026-12-21) :
 
 Points reportés par l'étape 5f-3 :
 
-- après un succès, `hasPin` est mis à jour dans l'état de l'interface sans relire le cœur ;
-  relire `active_profile` et `list_profiles`, ou les relire après un `PIN_REJECTED` reçu alors
-  que l'interface croit le profil sans PIN (sinon chaque essai compte un échec) ;
+- fait : un `PIN_REJECTED` reçu alors que l'interface croit le profil sans PIN fait apparaître le champ ;
 - des essais faux dans les formulaires des réglages verrouillent le PIN comme à l'ouverture,
   jusqu'à 1 h ; fait : le message donne l'attente en minutes ou en heures ;
-- `PinField` met `autoComplete="off"`, que Chromium ignore souvent sur un champ mot de passe :
-  vérifier que WebView2 ne propose pas d'enregistrer le PIN, ou passer à `new-password` ;
+- vérifié : WebView2 n'enregistre pas les mots de passe par défaut, et Tauri ne change pas ce réglage ;
 - fait : les sept composants de plus de 50 lignes sont découpés, et la règle ESLint
   `max-lines-per-function` (50 lignes) protège désormais `src/`.
 
@@ -204,22 +201,18 @@ Points reportés par l'étape 5f-2 :
   (`UNAVAILABLE_CAPABILITY`) ;
 - fait : le cœur borne le budget entre 0,01 $ et 99 999,99 $ (`INVALID_BUDGET`) ; la borne ne vaut
   qu'à l'entrée IPC : la porter par un type `MonthlyBudget` dans `nexus-core` ;
-- le verrou de la session reste tenu sans délai pendant l'écriture de la clé au Gestionnaire
-  d'identifiants : un appel bloqué figerait l'écran des profils (borner par un `timeout`) ;
+- fait : l'écriture de la clé au Gestionnaire d'identifiants est bornée à 10 secondes ;
 - après un changement de clé, prévenir le profil à son prochain déverrouillage ;
-- `Session::close` pose `closed` sans prendre le verrou du stockage : une lecture
-  (`monthly_usage`, `conversation_history`) peut encore aboutir juste après le verrouillage ;
-  `update_profile_settings` peut aussi réécrire les réglages d'une session fermée, sans effet ;
-- la consommation affichée n'est relue qu'à l'ouverture des réglages et après un
-  enregistrement : un tour qui se termine pendant ce temps ne la met pas à jour.
+- fait : une lecture ne commence plus après un verrouillage ; `update_profile_settings` peut encore
+  réécrire les réglages d'une session fermée, sans effet ;
+- fait : la consommation affichée est relue toutes les 30 secondes tant que les réglages sont ouverts.
 
 Points reportés par l'étape 5f-1 :
 
 - fait : le cœur refuse `set_api_key` et `delete_api_key` quand un profil est ouvert
   (`PROFILE_OPEN`) ;
 - fait : « Retour aux profils » attend la fin d'un enregistrement ;
-- sans aucun profil, l'écran des profils montre la création et pas le bouton « Paramètres » :
-  une clé remise à plus tard se saisit après la création du premier profil.
+- fait : le bouton « Paramètres » est aussi sur la création du premier profil.
 
 Points reportés par l'étape 5e :
 
@@ -241,8 +234,7 @@ Points reportés par l'étape 5d :
   est marqué « non envoyé », d'après l'événement `messageStored` du tour ;
 - fait : après `conversationRestarted`, un trait et une phrase disent où commence la nouvelle
   conversation ;
-- coller plusieurs mégaoctets dans le champ recompte les caractères à chaque frappe (aucune
-  limite `maxLength`, le cœur comptant en caractères Unicode) ;
+- fait : un texte de plus de deux fois la limite est refusé sans recompter ses caractères ;
 - fait en 5e : texte du modèle et vraies confirmations restent séparés (boîte modale
   dédiée) ; `unicode-bidi: plaintext` aussi sur le détail d'une confirmation.
 

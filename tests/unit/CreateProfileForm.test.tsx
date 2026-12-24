@@ -142,6 +142,7 @@ describe("CreateProfileForm", () => {
     // Arrange
     let unlocks = 0;
     const calls = backendCreating({
+      [IPC_COMMANDS.createProfile]: answer({ ...HELENE, hasPin: false }),
       [IPC_COMMANDS.unlockProfile]: () =>
         unlocks++ === 0
           ? contractRejection({ code: "KEYRING_UNAVAILABLE" })
@@ -194,5 +195,51 @@ describe("CreateProfileForm", () => {
     // Assert
     expect(await screen.findByRole("heading", { name: "Crée ton profil" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Annuler" })).toBeNull();
+  });
+
+  it("should open the general settings when no profile exists yet", async () => {
+    // Arrange
+    mockBackend(appBackend({ [IPC_COMMANDS.listProfiles]: answer([]) }));
+    render(<App />);
+    const user = userEvent.setup();
+
+    // Act
+    await user.click(await screen.findByRole("button", { name: "Paramètres" }));
+
+    // Assert
+    expect(await screen.findByRole("heading", { name: "Paramètres" })).toBeTruthy();
+  });
+
+  it("should ask for the PIN again when the created profile could not be opened", async () => {
+    // Arrange
+    const calls = backendCreating({
+      [IPC_COMMANDS.unlockProfile]: reject({ code: "KEYRING_UNAVAILABLE" }),
+    });
+    const user = await openForm();
+    await user.type(screen.getByLabelText("Prénom ou nom affiché"), "Hélène");
+    await user.type(screen.getByLabelText("Code PIN (facultatif)"), "4826");
+    await user.type(screen.getByLabelText("Confirme le code PIN"), "4826");
+    await user.click(screen.getByRole("button", { name: "Créer le profil" }));
+    await screen.findByText("Le Gestionnaire d'identifiants Windows ne répond pas.");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Créer le profil" }));
+
+    // Assert
+    expect(document.activeElement).toBe(screen.getByLabelText("Code PIN (facultatif)"));
+    expect(calls.filter((call) => call.command === IPC_COMMANDS.unlockProfile)).toHaveLength(1);
+  });
+
+  it("should not cancel when the creation is under way", async () => {
+    // Arrange
+    backendCreating({ [IPC_COMMANDS.createProfile]: () => new Promise(() => undefined) });
+    const user = await openForm();
+    await user.type(screen.getByLabelText("Prénom ou nom affiché"), "Hélène");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Créer le profil" }));
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Annuler" })).toHaveProperty("disabled", true);
   });
 });

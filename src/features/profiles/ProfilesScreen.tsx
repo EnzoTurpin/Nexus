@@ -16,6 +16,10 @@ export function ProfilesScreen() {
   const [first] = useState(() => state.profiles.length === 0);
   const { unlocking, trackedUnlock } = useTrackedUnlock();
 
+  const openSettings = () => {
+    dispatch({ type: "generalSettingsOpened" });
+  };
+
   if (first || creating) {
     return (
       <CreateProfileForm
@@ -23,6 +27,7 @@ export function ProfilesScreen() {
         onCancel={() => {
           setCreating(false);
         }}
+        onSettings={openSettings}
       />
     );
   }
@@ -43,9 +48,7 @@ export function ProfilesScreen() {
         onCreate={() => {
           setCreating(true);
         }}
-        onSettings={() => {
-          dispatch({ type: "generalSettingsOpened" });
-        }}
+        onSettings={openSettings}
       />
       <p className="profiles__note">{t("profiles.screen.sharedFiles")}</p>
     </section>

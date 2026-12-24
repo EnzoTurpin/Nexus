@@ -15,6 +15,9 @@ export interface ProfileSettingsData {
   readonly reloadUsage: () => void;
 }
 
+/** Une réponse en cours ou une routine dépense pendant que les réglages sont affichés. */
+const USAGE_REFRESH_MS = 30_000;
+
 /** Réglages et consommation du mois du profil ouvert, lus à l'ouverture de l'écran. */
 export function useProfileSettingsData(): ProfileSettingsData {
   const setAside = useSettingsSetAside();
@@ -34,6 +37,13 @@ export function useProfileSettingsData(): ProfileSettingsData {
   const reloadUsage = useCallback(() => {
     setUsageAttempt((count) => count + 1);
   }, []);
+
+  useEffect(() => {
+    const timer = setInterval(reloadUsage, USAGE_REFRESH_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [reloadUsage]);
 
   return { settings, usage, reloadSettings, reloadUsage };
 }

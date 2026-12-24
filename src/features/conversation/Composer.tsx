@@ -21,8 +21,9 @@ interface ComposerProps {
 
 /** Trop long pour le cœur, qui compte en caractères Unicode, pas en unités UTF-16. */
 function isTooLong(text: string): boolean {
-  // `text.length` majore le nombre de caractères : le décompte exact ne sert qu'au-delà.
-  return text.length > MAX_MESSAGE_CHARS && Array.from(text).length > MAX_MESSAGE_CHARS;
+  // Un caractère prend une ou deux unités : le décompte exact, lent, ne sert qu'entre les deux bornes.
+  if (text.length <= MAX_MESSAGE_CHARS) return false;
+  return text.length > 2 * MAX_MESSAGE_CHARS || Array.from(text).length > MAX_MESSAGE_CHARS;
 }
 
 /** Brouillon, envoi et voix : un texte entendu part comme un message écrit. */

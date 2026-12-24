@@ -22,6 +22,7 @@ import {
   draftFrom,
   draftInput,
 } from "./settingsDraft";
+import { useUnknownPin } from "./useUnknownPin";
 
 const FIELDS = ["displayName", "budget", "pin"] as const;
 
@@ -106,6 +107,9 @@ function useSettingsSave(
     [onSaved, setDraft],
   );
   const action = useAsyncAction(save);
+  useUnknownPin(action.error, () => {
+    pinInput.current?.focus();
+  });
   useEffect(() => {
     if (isPinRefusal(action.error)) pinInput.current?.focus();
   }, [action.error, pinInput]);

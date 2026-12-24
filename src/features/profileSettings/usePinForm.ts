@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { type AsyncAction, useAsyncAction } from "../../hooks/useAsyncAction";
 import type { ExclusiveRun } from "./pinDraft";
 import { useRefusalFocus } from "./useRefusalFocus";
+import { useUnknownPin } from "./useUnknownPin";
 
 interface PinForm<A extends unknown[]> {
   readonly form: React.RefObject<HTMLFormElement | null>;
@@ -30,6 +31,9 @@ export function usePinForm<A extends unknown[]>(
     [exclusive, send, onDone],
   );
   const action = useAsyncAction(run);
+  useUnknownPin(action.error, () => {
+    form.current?.querySelector<HTMLElement>("input[type='password']")?.focus();
+  });
   useRefusalFocus(form, attempt, action.error);
   const tried = useCallback(() => {
     setAttempt((count) => count + 1);

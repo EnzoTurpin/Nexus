@@ -344,4 +344,25 @@ describe("PinSettings exclusivity", () => {
       screen.getByRole("button", { name: "Retirer mon code PIN" }).getAttribute("aria-disabled"),
     ).toBe("true");
   });
+
+  it("should not ask for a removed PIN when another form was refused before", async () => {
+    // Arrange
+    const { user } = await pinShown({
+      ...WITH_PIN,
+      [IPC_COMMANDS.setPin]: reject({ code: "PIN_REJECTED" }),
+    });
+    await user.type(field("Code PIN actuel"), "0000");
+    await user.type(field("Nouveau code PIN"), "4826");
+    await user.type(field("Confirme le nouveau code PIN"), "4826");
+    await user.click(screen.getByRole("button", { name: "Changer le code PIN" }));
+    await screen.findByText("Code PIN incorrect.");
+    await user.type(field("Ton code PIN, pour le retirer"), "1357");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Retirer mon code PIN" }));
+
+    // Assert
+    await screen.findByText("Code PIN retiré.");
+    expect(screen.queryByLabelText("Code PIN actuel")).toBeNull();
+  });
 });
