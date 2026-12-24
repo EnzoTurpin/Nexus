@@ -116,7 +116,7 @@ impl Backups {
         })
     }
 
-    fn folder_of(&self, day: Date) -> PathBuf {
+    pub(crate) fn folder_of(&self, day: Date) -> PathBuf {
         self.root.join(day.to_string())
     }
 
@@ -180,7 +180,7 @@ fn databases(folder: &Path) -> Result<Vec<(String, PathBuf)>, StorageError> {
 }
 
 /// Copie une base, même ouverte ailleurs, journal WAL compris, puis relit la copie.
-fn snapshot(database: &Path, target: &Path) -> Result<(), StorageError> {
+pub(crate) fn snapshot(database: &Path, target: &Path) -> Result<(), StorageError> {
     // Sans la création : une base absente est une erreur, pas une base vide à sauvegarder.
     let connection = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     connection.busy_timeout(BUSY_TIMEOUT)?;
@@ -191,7 +191,8 @@ fn snapshot(database: &Path, target: &Path) -> Result<(), StorageError> {
     check(target)
 }
 
-fn copy_file(from: &Path, target: &Path) -> Result<(), StorageError> {
+/// Recopie une base fermée, puis relit la copie.
+pub(crate) fn copy_file(from: &Path, target: &Path) -> Result<(), StorageError> {
     fs::copy(from, target)?;
     // Une clé USB se retire sans prévenir : les octets sont sur le disque avant le nom définitif.
     File::options().write(true).open(target)?.sync_all()?;

@@ -1,5 +1,6 @@
 import {
   AUTONOMIES,
+  BACKUP_PLACES,
   BUDGET_STATUSES,
   CAPABILITIES,
   HISTORY_ROLES,
@@ -11,6 +12,7 @@ import type {
   ApiKeyStatus,
   Application,
   AutostartStatus,
+  BackupCopy,
   BackupStatus,
   DaySummary,
   EmergencyShortcutStatus,
@@ -117,6 +119,10 @@ export function isApiKeyStatus(value: unknown): value is ApiKeyStatus {
 
 export function isAutostartStatus(value: unknown): value is AutostartStatus {
   return hasFields(value, { available: isBoolean, enabled: isBoolean });
+}
+
+export function isBackupCopy(value: unknown): value is BackupCopy {
+  return hasFields(value, { place: isOneOf(BACKUP_PLACES), day: isString });
 }
 
 export function isBackupStatus(value: unknown): value is BackupStatus {

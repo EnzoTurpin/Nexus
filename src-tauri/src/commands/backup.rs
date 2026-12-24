@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use nexus_session::AppCore;
-use nexus_session::ipc::{BackupStatusDto, IpcError};
+use nexus_session::ipc::{BackupCopyDto, BackupStatusDto, IpcError};
+use secrecy::SecretString;
 use tauri::State;
 
 use crate::folders::SharedFolders;
@@ -26,4 +27,22 @@ pub async fn choose_backup_folder(
 #[tauri::command]
 pub async fn forget_backup_folder(core: State<'_, AppCore>) -> Result<BackupStatusDto, IpcError> {
     Ok(core.forget_backup_folder().await?)
+}
+
+#[tauri::command]
+pub async fn profile_backups(
+    core: State<'_, AppCore>,
+    id: String,
+) -> Result<Vec<BackupCopyDto>, IpcError> {
+    Ok(core.profile_backups(&id).await?)
+}
+
+#[tauri::command]
+pub async fn restore_profile(
+    core: State<'_, AppCore>,
+    id: String,
+    copy: BackupCopyDto,
+    pin: Option<SecretString>,
+) -> Result<(), IpcError> {
+    Ok(core.restore_profile(&id, copy, pin).await?)
 }

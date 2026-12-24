@@ -54,6 +54,10 @@ pub enum IpcErrorCode {
     FolderRefused,
     /// Dossier de Windows, de NEXUS ou du réseau, choisi pour les sauvegardes.
     BackupFolderRefused,
+    /// Aucune copie du profil ce jour-là, ou disque débranché.
+    BackupMissing,
+    /// La copie choisie ne se relit pas.
+    BackupDamaged,
     FolderAlreadyAllowed,
     FolderChoiceExpired,
     TooManyFolders,
@@ -190,6 +194,8 @@ fn storage(error: &StorageError) -> IpcError {
         StorageError::OwnPinReset => IpcErrorCode::CannotResetOwnPin,
         StorageError::NoPinToReset => IpcErrorCode::NoPinToReset,
         StorageError::SchemaTooNew => IpcErrorCode::DataTooNew,
+        StorageError::BackupMissing => IpcErrorCode::BackupMissing,
+        StorageError::DamagedBackup => IpcErrorCode::BackupDamaged,
         _ => IpcErrorCode::Storage,
     })
 }
@@ -236,7 +242,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 55] = [
+    const ALL_CODES: [IpcErrorCode; 57] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -275,6 +281,8 @@ mod tests {
         IpcErrorCode::ApplicationsUnavailable,
         IpcErrorCode::FolderRefused,
         IpcErrorCode::BackupFolderRefused,
+        IpcErrorCode::BackupMissing,
+        IpcErrorCode::BackupDamaged,
         IpcErrorCode::FolderAlreadyAllowed,
         IpcErrorCode::FolderChoiceExpired,
         IpcErrorCode::TooManyFolders,
@@ -335,6 +343,8 @@ mod tests {
             | IpcErrorCode::ApplicationsUnavailable
             | IpcErrorCode::FolderRefused
             | IpcErrorCode::BackupFolderRefused
+            | IpcErrorCode::BackupMissing
+            | IpcErrorCode::BackupDamaged
             | IpcErrorCode::FolderAlreadyAllowed
             | IpcErrorCode::FolderChoiceExpired
             | IpcErrorCode::TooManyFolders

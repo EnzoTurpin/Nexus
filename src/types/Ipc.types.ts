@@ -150,6 +150,12 @@ export interface BackupStatus {
   readonly lastInFolder: string | null;
 }
 
+/** Copie d'un profil : sur ce PC ou dans le dossier choisi, au jour `2026-12-24`. */
+export interface BackupCopy {
+  readonly place: "computer" | "folder";
+  readonly day: string;
+}
+
 export interface VoiceStatus {
   /** Le profil a activé la voix. */
   readonly enabled: boolean;
@@ -332,6 +338,8 @@ export type IpcErrorCode =
   | "APPLICATIONS_UNAVAILABLE"
   | "FOLDER_REFUSED"
   | "BACKUP_FOLDER_REFUSED"
+  | "BACKUP_MISSING"
+  | "BACKUP_DAMAGED"
   | "FOLDER_ALREADY_ALLOWED"
   | "FOLDER_CHOICE_EXPIRED"
   | "TOO_MANY_FOLDERS"

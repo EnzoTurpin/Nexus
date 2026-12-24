@@ -95,7 +95,7 @@ impl AppCore {
         Ok(())
     }
 
-    async fn backup_folder(&self) -> Result<Option<String>, SessionError> {
+    pub(crate) async fn backup_folder(&self) -> Result<Option<String>, SessionError> {
         self.with_registry(|registry| Ok(registry.backup_folder()?))
             .await
     }

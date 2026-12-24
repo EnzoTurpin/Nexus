@@ -13,6 +13,7 @@ mod paths;
 mod pin_hash;
 mod profile_store;
 mod registry;
+mod restore;
 mod safety_copy;
 
 pub use backup::{BACKUP_FOLDER_NAME, Backups};

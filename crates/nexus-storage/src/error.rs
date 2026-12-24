@@ -62,6 +62,8 @@ pub enum StorageError {
     ReminderChanged,
     #[error("trop de rappels en attente")]
     TooManyReminders,
+    #[error("aucune sauvegarde de ce profil ce jour-là")]
+    BackupMissing,
     #[error("base créée par une version plus récente de NEXUS")]
     SchemaTooNew,
     // Erreurs système : inattendues.
