@@ -12,7 +12,7 @@ use crate::test_support::{Harness, now, unlocked_harness};
 /// Notificateur de test : garde les notifications et les effacements, ou refuse tout.
 #[derive(Default)]
 pub(crate) struct Recorder {
-    shown: Mutex<Vec<Notice>>,
+    pub(crate) shown: Mutex<Vec<Notice>>,
     cleared: Mutex<Vec<ProfileId>>,
     refuse: bool,
 }

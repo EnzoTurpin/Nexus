@@ -1,12 +1,12 @@
 -- Version 14 (ADR-0025) : routines, des demandes faites à heure fixe.
 CREATE TABLE routines (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    text             TEXT    NOT NULL CHECK (length(trim(text)) > 0),
+    text             TEXT    NOT NULL CHECK (length(trim(text)) > 0 AND length(text) <= 500),
     -- Un bit par jour, lundi au bit 0.
     days             INTEGER NOT NULL CHECK (days BETWEEN 1 AND 127),
     minute           INTEGER NOT NULL CHECK (minute BETWEEN 0 AND 1439),
-    -- Plafond de dépense d'une exécution.
-    cap_micros       INTEGER NOT NULL CHECK (cap_micros > 0),
+    -- Plafond de dépense d'une exécution, de 0,05 à 1 $.
+    cap_micros       INTEGER NOT NULL CHECK (cap_micros BETWEEN 50000 AND 1000000),
     active           INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     -- Une échéance jusqu'à cet instant est faite, écartée ou antérieure à la routine.
     handled_until_ms INTEGER NOT NULL

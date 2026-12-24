@@ -47,7 +47,9 @@ pub const CONTROL_HINT: &str = "Réponds dans NEXUS sous 2 minutes, sinon la tâ
 pub const ROUTINE_TITLE: &str = "NEXUS — Routine";
 /// `routines.notification.done`
 pub const ROUTINE_DONE: &str = "Ta routine est prête";
+/// `routines.notification.stopped`
+pub const ROUTINE_STOPPED: &str = "Ta routine s'est arrêtée avant la fin";
 /// `routines.notification.hint`
-pub const ROUTINE_HINT: &str = "Ouvre NEXUS pour lire la réponse";
+pub const ROUTINE_HINT: &str = "Ouvre NEXUS pour en savoir plus";
 /// `profileSettings.folders.pickerTitle`
 pub const PICK_FOLDER_TITLE: &str = "Dossier à autoriser pour NEXUS";

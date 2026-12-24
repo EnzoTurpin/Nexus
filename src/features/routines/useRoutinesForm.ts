@@ -30,7 +30,7 @@ function perform(work: Work): Promise<readonly Routine[]> {
 export function useRoutinesForm(initial: readonly Routine[], hasPin: boolean) {
   const [routines, setRoutines] = useState(initial);
   const [draft, setDraft] = useState<RoutineDraft>(EMPTY_DRAFT);
-  const [invalid, setInvalid] = useState<DraftField | null>(null);
+  const [invalid, setInvalid] = useState<{ readonly field: DraftField } | null>(null);
   const [change, setChange] = useState<RoutineChange | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,8 @@ export function useRoutinesForm(initial: readonly Routine[], hasPin: boolean) {
     if (action.pending) return;
     const checked = validateDraft(draft);
     if (!checked.valid) {
-      setInvalid(checked.field);
+      // Un objet neuf à chaque essai : le focus revient au champ, même refusé deux fois.
+      setInvalid({ field: checked.field });
       return;
     }
     if (pin.isMissing()) return;
@@ -73,5 +74,16 @@ export function useRoutinesForm(initial: readonly Routine[], hasPin: boolean) {
     action.run({ kind: "added", routine: checked.routine, pin: ownPin(pin.value, hasPin) });
   };
 
-  return { routines, draft, edit, invalid, change, form, addButton, pin, action, submit };
+  return {
+    routines,
+    draft,
+    edit,
+    invalid: invalid?.field ?? null,
+    change,
+    form,
+    addButton,
+    pin,
+    action,
+    submit,
+  };
 }

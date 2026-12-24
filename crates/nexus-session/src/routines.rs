@@ -4,7 +4,8 @@
 
 use std::sync::Arc;
 
-use nexus_storage::RoutineId;
+use nexus_agent::TurnOutcome;
+use nexus_storage::{RoutineId, StorageError};
 use secrecy::SecretString;
 
 use crate::broker::EventSink;
@@ -98,7 +99,11 @@ impl AppCore {
         let now = self.clock.now();
         with_store(Arc::clone(&session), move |store| {
             for id in ids {
-                store.claim_routine(RoutineId::from_raw(id), now)?;
+                match store.claim_routine(RoutineId::from_raw(id), now) {
+                    // Supprimée entre-temps : elle n'attend plus.
+                    Ok(_) | Err(StorageError::RoutineNotFound) => {}
+                    Err(error) => return Err(error.into()),
+                }
             }
             Ok(())
         })
@@ -119,21 +124,28 @@ impl AppCore {
         sink: EventSink,
     ) -> Result<TurnOutcomeDto, SessionError> {
         let session = self.active().await?;
-        let id = RoutineId::from_raw(id);
-        let outcome = self.lead(&session, Asked::Routine(id), sink).await?;
-        if outcome != TurnOutcomeDto::Cancelled {
-            self.announce_routine(&session, id).await;
-        }
-        Ok(outcome)
+        self.lead(&session, Asked::Routine(RoutineId::from_raw(id)), sink)
+            .await
     }
 
-    /// La notification ne dit rien de la réponse. Un refus de Windows ne fait pas échouer la routine.
-    async fn announce_routine(&self, session: &Session, id: RoutineId) {
+    /// Annonce la fin d'une routine, sauf si la personne l'a arrêtée. La notification ne dit rien de la
+    /// réponse. Un refus de Windows ne fait pas échouer la routine.
+    pub(crate) async fn announce_routine(
+        &self,
+        session: &Session,
+        id: RoutineId,
+        outcome: &Result<TurnOutcome, SessionError>,
+    ) {
+        let notice = match outcome {
+            Ok(TurnOutcome::Cancelled) => return,
+            Ok(TurnOutcome::Completed | TurnOutcome::Truncated) => Notice::RoutineDone,
+            Ok(_) | Err(_) => Notice::RoutineStopped,
+        };
         let Some(notifier) = self.notifier.get() else {
             return;
         };
         let tag = NoticeTag::routine(&session.profile, id);
-        if let Err(error) = show(notifier, Notice::RoutineDone, tag).await {
+        if let Err(error) = show(notifier, notice, tag).await {
             tracing::warn!(%error, "fin d'une routine non annoncée");
         }
     }

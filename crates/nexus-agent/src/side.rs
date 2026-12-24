@@ -11,7 +11,7 @@ use nexus_storage::UsageRecord;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
 
-use crate::budget::is_exhausted;
+use crate::budget::{SpendCap, is_exhausted, is_spent};
 use crate::client::{ModelClient, StreamOutcome};
 use crate::error::AgentError;
 use crate::store::SharedStore;
@@ -28,14 +28,18 @@ pub(crate) struct SideRequests {
     pub(crate) store: SharedStore,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) monthly_budget: Option<MicroUsd>,
+    /// Plafond de la routine en cours, s'il y en a une.
+    pub(crate) cap: Option<SpendCap>,
     /// Arrêt d'urgence.
     pub(crate) cancel: CancellationToken,
 }
 
 impl SideRequests {
-    /// Refuse une requête quand le budget du mois est épuisé.
+    /// Refuse une requête quand le budget du mois ou le plafond de la routine est épuisé.
     pub(crate) async fn check_budget(&self) -> Result<(), AgentError> {
-        if is_exhausted(&self.store, self.clock.now(), self.monthly_budget).await? {
+        if is_spent(&self.store, self.cap).await?
+            || is_exhausted(&self.store, self.clock.now(), self.monthly_budget).await?
+        {
             return Err(AgentError::BudgetExhausted);
         }
         Ok(())

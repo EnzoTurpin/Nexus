@@ -15,6 +15,7 @@ use super::repair::INTERRUPTED_CALL;
 use super::series::Stop;
 use super::tool_call::CallAnswer;
 use super::turn::TurnState;
+use crate::budget::SpendCap;
 use crate::error::AgentError;
 use crate::events::TurnEvent;
 use crate::side::SideRequests;
@@ -25,6 +26,8 @@ use crate::tools::{PreparedCall, ToolContext, ToolError};
 pub(super) struct TurnLink<'a> {
     pub(super) events: &'a UnboundedSender<TurnEvent>,
     pub(super) cancel: &'a CancellationToken,
+    /// Plafond de la routine en cours, s'il y en a une.
+    pub(super) cap: Option<SpendCap>,
 }
 
 /// Ce que le journal retient d'un appel, avec la réponse de l'utilisateur.
@@ -42,6 +45,7 @@ impl Agent {
                 store: self.store.clone(),
                 clock: Arc::clone(&self.clock),
                 monthly_budget: self.settings().monthly_budget,
+                cap: link.cap,
                 cancel: link.cancel.clone(),
             },
             confirmer: Arc::clone(&self.confirmer),

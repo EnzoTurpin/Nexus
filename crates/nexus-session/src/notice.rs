@@ -19,6 +19,8 @@ pub enum Notice {
     Locked { name: String, due_at: Timestamp },
     /// Une routine a fini : rien de sa demande ni de sa réponse.
     RoutineDone,
+    /// Une routine s'est arrêtée avant la fin.
+    RoutineStopped,
     /// Rappels manqués d'un profil : leur nombre seulement, même si le profil est ouvert.
     Missed { name: String, count: u32 },
 }
@@ -29,6 +31,7 @@ impl fmt::Debug for Notice {
             Self::Open { due_at, .. } => write!(formatter, "Open({due_at})"),
             Self::Locked { due_at, .. } => write!(formatter, "Locked({due_at})"),
             Self::RoutineDone => formatter.write_str("RoutineDone"),
+            Self::RoutineStopped => formatter.write_str("RoutineStopped"),
             Self::Missed { count, .. } => write!(formatter, "Missed({count})"),
         }
     }

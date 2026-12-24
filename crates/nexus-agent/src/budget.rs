@@ -8,6 +8,34 @@ use crate::error::AgentError;
 use crate::events::{TurnEvent, emit};
 use crate::store::SharedStore;
 
+/// Plafond d'une exécution, compté depuis un repère de la table des dépenses (ADR-0025).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SpendCap {
+    pub(crate) cap: MicroUsd,
+    pub(crate) mark: i64,
+}
+
+/// Plafond de `cap` pour ce qui sera dépensé à partir de maintenant.
+pub(crate) async fn cap_from_now(
+    store: &SharedStore,
+    cap: MicroUsd,
+) -> Result<SpendCap, AgentError> {
+    let mark = store.run(|store| store.usage_mark()).await?;
+    Ok(SpendCap { cap, mark })
+}
+
+/// Vrai si le plafond est atteint ; toujours faux sans plafond.
+pub(crate) async fn is_spent(
+    store: &SharedStore,
+    cap: Option<SpendCap>,
+) -> Result<bool, AgentError> {
+    let Some(SpendCap { cap, mark }) = cap else {
+        return Ok(false);
+    };
+    let spent = store.run(move |store| store.spend_since(mark)).await?;
+    Ok(spent >= cap)
+}
+
 /// Dit si le budget est atteint, sans prévenir l'utilisateur ni réserver l'alerte du mois.
 pub(crate) async fn is_exhausted(
     store: &SharedStore,

@@ -223,7 +223,7 @@ fn agent_error(error: AgentError) -> ToolError {
     }
 }
 
-const NO_BUDGET: &str = "Le budget du mois est épuisé : rien n'a été envoyé.";
+const NO_BUDGET: &str = "Le budget est épuisé : rien n'a été envoyé.";
 
 /// Erreur d'outil pour une requête à part qui n'a pas abouti.
 fn sending_error(error: AgentError) -> ToolError {

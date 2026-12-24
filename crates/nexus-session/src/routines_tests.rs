@@ -3,11 +3,14 @@
 use std::sync::{Arc, Mutex};
 
 use jiff::{SignedDuration, Timestamp};
+use nexus_agent::test_util::ErrorType;
 use nexus_core::Clock;
 use secrecy::SecretString;
 
 use crate::error::SessionError;
 use crate::ipc::{PendingRoutine, RoutineInput, TurnOutcomeDto};
+use crate::notice::{Notice, Notifier};
+use crate::scheduler_tests::Recorder;
 use crate::test_support::{Harness, pin, recording_sink, reply, unlocked_harness_at};
 
 /// Horloge que le test avance.
@@ -44,6 +47,13 @@ async fn with_routine(later: SignedDuration) -> (Harness, i64) {
     let id = routines.expect("routine ajoutée")[0].id;
     *clock.0.lock().expect("horloge") = eight() + later;
     (harness, id)
+}
+
+async fn notified(harness: &Harness) -> Arc<Recorder> {
+    let recorder = Arc::new(Recorder::default());
+    let notifier: Arc<dyn Notifier> = recorder.clone();
+    harness.core.attach_notifier(notifier).await;
+    recorder
 }
 
 async fn pending(harness: &Harness) -> Option<PendingRoutine> {
@@ -88,6 +98,93 @@ async fn should_run_once_when_asked_twice() {
     assert_eq!(first.expect("exécutée"), TurnOutcomeDto::Completed);
     assert!(matches!(second, Err(SessionError::RoutineNotDue)));
     assert_eq!(harness.mock.requests().len(), 1);
+}
+
+#[tokio::test]
+async fn should_say_routine_is_ready_when_it_completes() {
+    // Arrange
+    let (harness, id) = with_routine(SignedDuration::ZERO).await;
+    let recorder = notified(&harness).await;
+    harness.mock.push_message_stream(reply("Rien de prévu."));
+
+    // Act
+    let outcome = harness.core.run_routine(id, recording_sink().0).await;
+
+    // Assert
+    outcome.expect("exécutée");
+    assert_eq!(
+        *recorder.shown.lock().expect("verrou"),
+        [Notice::RoutineDone]
+    );
+}
+
+#[tokio::test]
+async fn should_say_routine_stopped_when_it_fails() {
+    // Arrange
+    let (harness, id) = with_routine(SignedDuration::ZERO).await;
+    let recorder = notified(&harness).await;
+    harness
+        .mock
+        .push_api_error(400, ErrorType::InvalidRequest, "refus");
+
+    // Act
+    let outcome = harness.core.run_routine(id, recording_sink().0).await;
+
+    // Assert
+    assert!(outcome.is_err());
+    assert_eq!(
+        *recorder.shown.lock().expect("verrou"),
+        [Notice::RoutineStopped]
+    );
+}
+
+#[tokio::test]
+async fn should_leave_routine_waiting_when_api_key_is_missing() {
+    // Arrange
+    let (harness, id) = with_routine(SignedDuration::ZERO).await;
+    harness
+        .core
+        .lock_profile()
+        .await
+        .expect("profil verrouillé");
+    harness.core.delete_api_key().await.expect("clé effacée");
+    let unlocked = harness.core.unlock_profile("melvyn", pin()).await;
+    unlocked.expect("profil ouvert");
+
+    // Act
+    let outcome = harness.core.run_routine(id, recording_sink().0).await;
+
+    // Assert
+    assert!(outcome.is_err());
+    assert_eq!(pending(&harness).await, Some(PendingRoutine::Due));
+}
+
+#[tokio::test]
+async fn should_refuse_routine_when_profile_has_ten() {
+    // Arrange
+    let (harness, _id) = with_routine(SignedDuration::ZERO).await;
+    for _ in 1..10 {
+        let added = harness.core.add_routine(pin(), morning()).await;
+        added.expect("routine ajoutée");
+    }
+
+    // Act
+    let added = harness.core.add_routine(pin(), morning()).await;
+
+    // Assert
+    assert!(matches!(added, Err(SessionError::TooManyRoutines)));
+}
+
+#[tokio::test]
+async fn should_dismiss_the_others_when_one_routine_was_deleted() {
+    // Arrange
+    let (harness, id) = with_routine(SignedDuration::from_hours(2)).await;
+
+    // Act
+    let routines = harness.core.dismiss_routines(vec![id + 1, id]).await;
+
+    // Assert
+    assert_eq!(routines.expect("écartée")[0].pending, None);
 }
 
 #[tokio::test]

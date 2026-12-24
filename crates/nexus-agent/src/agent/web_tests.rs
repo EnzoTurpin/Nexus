@@ -17,7 +17,7 @@ use crate::tools::test_files::FakeFiles;
 
 const URL: &str = "https://example.com/a";
 
-fn settings(autonomy: Autonomy) -> TurnSettings {
+pub(super) fn settings(autonomy: Autonomy) -> TurnSettings {
     TurnSettings {
         autonomy,
         capabilities: free().capabilities.with(Capability::Web),
@@ -56,7 +56,7 @@ fn push_call(mock: &MockHttpClient, (name, input): (&str, Value)) {
 }
 
 /// Demande d'une recherche, puis sa réponse.
-fn push_search(mock: &MockHttpClient) {
+pub(super) fn push_search(mock: &MockHttpClient) {
     push_call(mock, search_call());
     push_found(mock);
 }

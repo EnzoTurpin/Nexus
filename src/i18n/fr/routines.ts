@@ -1,9 +1,8 @@
 /** Routines : des demandes faites à heure fixe (ADR-0025). */
 export const routines = {
   "routines.message": "Routine : {text}",
-  "routines.missed.one": "Une routine n'est pas partie à l'heure : ton profil n'était pas ouvert.",
-  "routines.missed.many":
-    "{count} routines ne sont pas parties à l'heure : ton profil n'était pas ouvert.",
+  "routines.missed.one": "Une routine n'est pas partie à l'heure.",
+  "routines.missed.many": "{count} routines ne sont pas parties à l'heure.",
   "routines.missed.run": "Lancer",
   "routines.missed.runNamed": "Lancer la routine : {text}",
   "routines.missed.dismiss": "Ignorer",

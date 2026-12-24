@@ -1,14 +1,14 @@
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
-import { commandsSent, NEVER, openProfile, texts } from "./support/conversationScreen";
+import { commandsSent, NEVER, openProfile, texts, typeMessage } from "./support/conversationScreen";
 import { answer, reject } from "./support/mockBackend";
 import { argsOf, openSettings, showSettings, WITH_PIN } from "./support/profileSettingsScreen";
-import { streaming } from "./support/turnStream";
+import { heldTurn, streaming } from "./support/turnStream";
 
 afterEach(() => {
   cleanup();
@@ -84,6 +84,63 @@ describe("Routines in the conversation", () => {
       expect(commandsSent(calls, IPC_COMMANDS.runRoutine)).toBe(1);
     });
     expect(screen.queryByRole("button", { name: "Ignorer" })).toBeNull();
+    expect(document.activeElement?.className).toBe("conversation-area");
+  });
+
+  it("should try only once when the routine fails before it starts", async () => {
+    // Arrange
+    const turn = heldTurn();
+    const calls = openProfile({
+      [IPC_COMMANDS.routines]: answer([DUE]),
+      [IPC_COMMANDS.runRoutine]: turn.handler,
+    });
+    render(<App />);
+    await screen.findByRole("button", { name: "Arrêter" });
+
+    // Act
+    act(() => {
+      turn.fail({ code: "STORAGE" });
+    });
+
+    // Assert
+    await screen.findByText("Erreur d'enregistrement des données.");
+    await waitFor(() => {
+      expect(commandsSent(calls, IPC_COMMANDS.routines)).toBe(2);
+    });
+    expect(commandsSent(calls, IPC_COMMANDS.runRoutine)).toBe(1);
+  });
+
+  it("should keep the banner when NEXUS is answering", async () => {
+    // Arrange
+    openProfile({
+      [IPC_COMMANDS.routines]: answer([MISSED]),
+      [IPC_COMMANDS.sendMessage]: NEVER,
+    });
+    render(<App />);
+    const { user } = await typeMessage("Bonjour");
+    const banner = await screen.findByText(/n'est pas partie/u);
+
+    // Act
+    await user.keyboard("{Enter}");
+
+    // Assert
+    await screen.findByRole("button", { name: "Arrêter" });
+    expect(banner.isConnected).toBe(true);
+  });
+
+  it("should ignore a click on Stop when the routine has just started", async () => {
+    // Arrange
+    const calls = openProfile({
+      [IPC_COMMANDS.routines]: answer([DUE]),
+      [IPC_COMMANDS.runRoutine]: NEVER,
+    });
+    render(<App />);
+
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter" }));
+
+    // Assert
+    expect(commandsSent(calls, IPC_COMMANDS.cancelTurn)).toBe(0);
   });
 
   it("should forget the missed routine when it is dismissed", async () => {

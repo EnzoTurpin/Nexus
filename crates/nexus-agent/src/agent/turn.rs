@@ -11,9 +11,10 @@ use tokio_util::sync::CancellationToken;
 use super::Agent;
 use super::call_audit::Rules;
 use super::outcome::Step;
-use super::routine::{CLOSED, RoutineLimits};
+use super::outside_call::TurnLink;
+use super::routine::CLOSED;
 use super::unexecuted::Skip;
-use crate::budget::check_budget;
+use crate::budget::{SpendCap, check_budget, is_spent};
 use crate::client::StreamOutcome;
 use crate::compaction::context_tokens;
 use crate::error::AgentError;
@@ -35,21 +36,35 @@ pub(super) struct TurnState {
     /// tour ou un tour précédent.
     outside: OutsideContent,
     last_context_tokens: u64,
-    /// Limites de la routine, si c'en est une.
-    routine: Option<RoutineLimits>,
+    /// Plafond de la routine, si c'en est une.
+    routine: Option<SpendCap>,
 }
 
 impl TurnState {
     /// État d'une routine, dans une conversation neuve.
-    pub(super) fn routine(limits: RoutineLimits) -> Self {
+    pub(super) fn routine(limits: SpendCap) -> Self {
         Self {
             routine: Some(limits),
             ..Self::default()
         }
     }
 
-    pub(super) const fn limits(&self) -> Option<RoutineLimits> {
+    /// Plafond de la routine, si c'en est une.
+    pub(super) const fn routine_cap(&self) -> Option<SpendCap> {
         self.routine
+    }
+
+    /// Ce qui relie un appel de ce tour à l'extérieur.
+    pub(super) const fn link<'a>(
+        &self,
+        events: &'a UnboundedSender<TurnEvent>,
+        cancel: &'a CancellationToken,
+    ) -> TurnLink<'a> {
+        TurnLink {
+            events,
+            cancel,
+            cap: self.routine,
+        }
     }
 
     /// État d'un tour qui commence dans une conversation qui a reçu `outside`.
@@ -132,6 +147,10 @@ impl Agent {
     ) -> Result<TurnOutcome, AgentError> {
         loop {
             if state.iterations > 0 {
+                // Les outils web dépensent aussi : le plafond est revérifié après eux.
+                if is_spent(&self.store, state.routine_cap()).await? {
+                    return Ok(TurnOutcome::RoutineCapReached);
+                }
                 // Chaque requête coûte : le budget est revérifié avant chacune.
                 let now = self.clock.now();
                 check_budget(&self.store, now, self.settings().monthly_budget, events).await?;
@@ -144,7 +163,7 @@ impl Agent {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
             };
-            if self.is_routine_spent(state).await? {
+            if is_spent(&self.store, state.routine_cap()).await? {
                 tracing::info!("plafond de la routine atteint");
                 self.answer_unexecuted(conversation, &calls, Skip::RoutineCap, state)
                     .await?;
