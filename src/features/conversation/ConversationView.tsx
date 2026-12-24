@@ -60,7 +60,7 @@ export function ConversationView() {
         <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
         <MissedRoutines routines={routines} busy={!idle} />
         <HistoryContent state={state} onRetry={retry} />
-        {state.plan.length === 0 ? null : <PlanSteps steps={state.plan} />}
+        <PlanSteps steps={state.plan} running={busy} />
         {state.confirmation === null || !shown ? null : (
           <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
         )}

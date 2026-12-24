@@ -51,7 +51,7 @@ impl Agent {
         events: &UnboundedSender<TurnEvent>,
         cancel: &CancellationToken,
     ) -> Series {
-        let (kept, extra) = calls.split_at(calls.len().min(MAX_CALLS_PER_REPLY));
+        let (kept, extra) = calls.split_at(kept_calls(calls));
         let mut series = self.answer_in_order(kept, state, events, cancel).await;
         // Une seule lecture des réglages : tous les appels laissés de côté par un même arrêt
         // reçoivent la même décision.
@@ -138,6 +138,17 @@ impl Agent {
             }
         }
     }
+}
+
+/// Nombre des premiers appels traités : ceux du plan, sans effet, ne comptent pas dans la limite.
+fn kept_calls(calls: &[BetaToolUseBlock]) -> usize {
+    let mut actions = calls
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.name != PLAN_TOOL);
+    actions
+        .nth(MAX_CALLS_PER_REPLY)
+        .map_or(calls.len(), |(first_extra, _)| first_extra)
 }
 
 #[cfg(test)]
@@ -245,6 +256,21 @@ mod tests {
         // Assert
         assert!(matches!(outcome, Err(AgentError::InvalidResponse)));
         assert_eq!(stored_roles(&store).last(), Some(&Role::Assistant));
+    }
+
+    #[test]
+    fn should_keep_eight_actions_when_reply_also_updates_plan() {
+        // Arrange
+        let mut inputs = vec![("toolu_0", PLAN_TOOL, json!({}))];
+        inputs.extend((0..=MAX_CALLS_PER_REPLY).map(|_| ("toolu_1", "remember", json!({}))));
+        let calls: Vec<BetaToolUseBlock> =
+            calling(&inputs, "tool_use").tool_uses().cloned().collect();
+
+        // Act
+        let kept = kept_calls(&calls);
+
+        // Assert
+        assert_eq!(kept, MAX_CALLS_PER_REPLY + 1);
     }
 
     #[tokio::test]

@@ -239,6 +239,8 @@ impl<'a> Task<'a> {
         // Le budget a pu baisser depuis le début de la tâche.
         let side = SideRequests {
             monthly_budget: current(&self.context.settings).monthly_budget,
+            // Ici, la personne a son propre plafond, qu'elle prolonge elle-même (ADR-0023).
+            task_cap: None,
             ..self.context.side.clone()
         };
         let asked = side.ask_priced(request(messages), &MODEL).await;

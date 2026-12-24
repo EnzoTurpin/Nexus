@@ -28,6 +28,8 @@ pub(super) struct TurnLink<'a> {
     pub(super) cancel: &'a CancellationToken,
     /// Plafond de la routine en cours, s'il y en a une.
     pub(super) cap: Option<SpendCap>,
+    /// Plafond de la tâche suivie par un plan, s'il y en a une.
+    pub(super) task_cap: Option<SpendCap>,
 }
 
 /// Ce que le journal retient d'un appel, avec la réponse de l'utilisateur.
@@ -46,6 +48,7 @@ impl Agent {
                 clock: Arc::clone(&self.clock),
                 monthly_budget: self.settings().monthly_budget,
                 cap: link.cap,
+                task_cap: link.task_cap,
                 cancel: link.cancel.clone(),
             },
             confirmer: Arc::clone(&self.confirmer),

@@ -17,7 +17,8 @@ const MAX_STEP_CHARS: usize = 120;
 
 const DESCRIPTION: &str = "Montre à la personne ton plan pour une demande qui a au moins trois étapes \
 d'action, et tiens-le à jour. Appelle-le d'abord avec toutes les étapes, puis chaque fois qu'une étape \
-commence ou finit, dans la même réponse que l'action suivante. Envoie toujours la liste complète, avec \
+commence ou finit, dans la même réponse que l'action suivante. \
+Mets-le à jour une dernière fois avant ta réponse finale. Envoie toujours la liste complète, avec \
 une seule étape en cours. N'annonce « done » qu'une fois l'étape vraiment faite ; « dropped » pour une \
 étape abandonnée. Pas de plan pour une question ou une action simple. Le plan ne remplace aucun accord.";
 
