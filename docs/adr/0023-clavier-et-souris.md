@@ -51,9 +51,9 @@ dit pas d'avance ce qu'il déclenche.
   - L'accord vaut pour la page et ce qu'elle affiche, cadres d'autres sites compris. Agir dans un tel cadre
     demande un accord qui nomme son site. Dans le cadre d'un site refusé, tout geste est refusé, mais ce cadre
     reste visible dans l'image de la page.
-  - Dans un champ, les flèches haut et bas sont refusées : elles choisissent une suggestion du navigateur, qui
-    remplirait le formulaire avec les données de l'utilisateur. Ctrl avec une touche de page change d'onglet, et
-    est refusé.
+  - La page défile à la molette. Hors d'une liste, les flèches haut et bas sont refusées : dans un champ, elles
+    choisissent une suggestion du navigateur, qui remplirait le formulaire avec les données de l'utilisateur.
+    Ctrl avec une touche de page change d'onglet, et est refusé.
 - **D8. Dépense.** Une tâche dispose de 0,50 $ et de 30 actions. Arrivée à l'une des deux limites, elle se met en
   pause : une notification Windows et une boîte proposent une nouvelle tranche. Sans réponse en 2 minutes, elle
   s'arrête. Le budget du mois ([ADR-0012](0012-budget-par-profil.md)) reste infranchissable.
