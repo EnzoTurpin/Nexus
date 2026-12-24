@@ -2,11 +2,17 @@ import { useAppContext } from "../../app/AppContext";
 import { t } from "../../i18n/translate";
 import { ApiKeySettings } from "./ApiKeySettings";
 import { AutostartSettings } from "./AutostartSettings";
+import { useApiKeySettings } from "./useApiKeySettings";
+import { useAutostart } from "./useAutostart";
 import "./settings.css";
 
 /** Paramètres communs à tous les profils, ouverts depuis le choix du profil. */
 export function GeneralSettings() {
   const { dispatch } = useAppContext();
+  const apiKey = useApiKeySettings();
+  const autostart = useAutostart();
+  // Quitter l'écran cacherait la fin de l'enregistrement, réussie ou non.
+  const busy = apiKey.busy || autostart.change.pending;
 
   return (
     <section className="settings" aria-labelledby="settings-title">
@@ -14,13 +20,14 @@ export function GeneralSettings() {
         {t("settings.general.title")}
       </h2>
       <p className="settings__intro">{t("settings.general.intro")}</p>
-      <ApiKeySettings />
-      <AutostartSettings />
+      <ApiKeySettings settings={apiKey} />
+      <AutostartSettings autostart={autostart} />
       <button
         type="button"
         className="button button--quiet"
+        aria-disabled={busy}
         onClick={() => {
-          dispatch({ type: "generalSettingsClosed" });
+          if (!busy) dispatch({ type: "generalSettingsClosed" });
         }}
       >
         {t("settings.general.back")}

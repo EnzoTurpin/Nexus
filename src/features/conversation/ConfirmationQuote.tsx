@@ -55,12 +55,16 @@ function Changes({ parts }: PartsProps) {
   if (passages.length === 0) return null;
   const isRewritten = passages.length === parts.length;
   const names = passages.map((passage) =>
-    isBlank(passage) ? t("confirmation.dialog.blank") : `« ${passage} »`,
+    isBlank(passage)
+      ? t("confirmation.dialog.blank")
+      : t("confirmation.dialog.passage", { text: passage }),
   );
   return (
     <>
       <p className="confirmation__label">{summary(passages.length, isRewritten)}</p>
-      {isRewritten ? null : <p className="visually-hidden">{names.join(" ; ")}</p>}
+      {isRewritten ? null : (
+        <p className="visually-hidden">{names.join(t("confirmation.dialog.separator"))}</p>
+      )}
     </>
   );
 }

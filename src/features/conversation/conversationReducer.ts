@@ -18,6 +18,8 @@ export interface ChatEntry {
   readonly interrupted: boolean;
   /** Message que le cœur n'a pas enregistré : NEXUS ne le connaît pas. */
   readonly unsent: boolean;
+  /** Premier message d'une conversation repartie de zéro : NEXUS ne lit plus ce qui précède. */
+  readonly fresh: boolean;
 }
 
 /** Ce que NEXUS fait pendant que la réponse se prépare. */
@@ -61,6 +63,8 @@ export interface ConversationState {
   readonly replied: boolean;
   /** Le cœur a enregistré le message du dernier tour. */
   readonly stored: boolean;
+  /** La conversation est repartie après l'enregistrement du message : le prochain sera le premier. */
+  readonly restarted: boolean;
   /** Compteur des clés des messages ajoutés pendant la session. */
   readonly added: number;
 }
@@ -85,6 +89,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   turnError: null,
   replied: false,
   stored: false,
+  restarted: false,
   added: 0,
 };
 
@@ -112,7 +117,14 @@ export function conversationReducer(
     case "conversationCleared":
       // Un tour parti entre-temps garde son message : le cœur l'a reçu dans la nouvelle.
       if (state.live !== null) return state;
-      return { ...state, entries: [], notices: [], turnError: null, replied: false };
+      return {
+        ...state,
+        entries: [],
+        notices: [],
+        turnError: null,
+        replied: false,
+        restarted: false,
+      };
   }
 }
 
@@ -125,6 +137,7 @@ function fromHistory(entry: HistoryEntry): ChatEntry {
     truncated: entry.truncated,
     interrupted: false,
     unsent: false,
+    fresh: false,
   };
 }
 
@@ -137,6 +150,7 @@ function startTurn(state: ConversationState, text: string, at: string): Conversa
     truncated: false,
     interrupted: false,
     unsent: false,
+    fresh: state.restarted,
   };
   return {
     ...state,
@@ -148,6 +162,7 @@ function startTurn(state: ConversationState, text: string, at: string): Conversa
     // Remis à faux pour que la réponse suivante soit annoncée à nouveau.
     replied: false,
     stored: false,
+    restarted: false,
   };
 }
 
@@ -156,11 +171,26 @@ function markUnsent(state: ConversationState): ConversationState {
   return state.stored ? state : withUnsent(state, true);
 }
 
-/** Change la marque du dernier message de l'utilisateur, celui du tour. */
 function withUnsent(state: ConversationState, unsent: boolean): ConversationState {
+  return withTurnMessage(state, { unsent });
+}
+
+/**
+ * Note où commence la nouvelle conversation : au message du tour, ou au suivant si le cœur l'avait
+ * déjà enregistré dans l'ancienne.
+ */
+function withRestart(state: ConversationState): ConversationState {
+  return state.stored ? { ...state, restarted: true } : withTurnMessage(state, { fresh: true });
+}
+
+/** Change les marques du dernier message de l'utilisateur, celui du tour. */
+function withTurnMessage(
+  state: ConversationState,
+  marks: Partial<Pick<ChatEntry, "unsent" | "fresh">>,
+): ConversationState {
   const index = state.entries.map((entry) => entry.role).lastIndexOf("user");
   const entries = state.entries.map((entry, rank) =>
-    rank === index ? { ...entry, unsent } : entry,
+    rank === index ? { ...entry, ...marks } : entry,
   );
   return { ...state, entries };
 }
@@ -184,7 +214,7 @@ function applyEvent(state: ConversationState, event: TurnEvent): ConversationSta
       return withNotice(state, "budgetAlert");
     case "conversationRestarted":
       return withNotice(
-        state,
+        withRestart(state),
         event.reason === "compactionFailed"
           ? "restartedCompactionFailed"
           : "restartedHistoryUnreadable",
@@ -233,6 +263,7 @@ function closeReply(state: ConversationState, interrupted: boolean, at: string):
     truncated: false,
     interrupted,
     unsent: false,
+    fresh: false,
   };
   return {
     ...state,

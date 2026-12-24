@@ -17,6 +17,10 @@ export const confirmation = {
   "confirmation.dialog.oneChange": "1 passage changé, surligné :",
   "confirmation.dialog.changes": "{count} passages changés, surlignés :",
   "confirmation.dialog.rewritten": "Tout change dans ce texte : relis-le en entier.",
+  "confirmation.dialog.invisible":
+    "Les deux textes se lisent pareil : seuls des signes invisibles changent (tabulations, fins de ligne).",
+  "confirmation.dialog.passage": "« {text} »",
+  "confirmation.dialog.separator": " ; ",
   "confirmation.dialog.blank": "espace ou retour à la ligne",
   "confirmation.dialog.empty": "(vide)",
   "confirmation.dialog.replaced": "Texte actuel :",

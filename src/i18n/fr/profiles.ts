@@ -11,7 +11,7 @@ export const profiles = {
   "profiles.card.pinLabel": "Code PIN de {name}",
   "profiles.card.unlock": "Valider",
   "profiles.card.unlocking": "Vérification…",
-  "profiles.card.lockedButton": "Réessayer dans {seconds} s",
+  "profiles.card.lockedButton": "Réessayer dans {delay}",
   "profiles.create.open": "Créer un profil",
   "profiles.screen.settings": "Paramètres",
   "profiles.create.title": "Nouveau profil",

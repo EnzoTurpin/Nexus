@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
 import { AutostartSettings } from "../../src/features/settings/AutostartSettings";
+import { useAutostart } from "../../src/features/settings/useAutostart";
 import {
   answer,
   contractRejection,
@@ -23,9 +24,14 @@ const DISABLED = { available: true, enabled: false };
 const UNAVAILABLE = { available: false, enabled: false };
 const NOT_INSTALLED = "Ce réglage n'existe que dans la version installée de NEXUS.";
 
+/** Le réglage, avec l'état que tient l'écran des paramètres. */
+function Autostart() {
+  return <AutostartSettings autostart={useAutostart()} />;
+}
+
 function renderWith(handlers: Readonly<Record<string, Handler>>) {
   const calls = mockBackend(handlers);
-  render(<AutostartSettings />);
+  render(<Autostart />);
   return { calls, user: userEvent.setup() };
 }
 

@@ -196,6 +196,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   le nomme ; l'autre profil en est prévenu à sa prochaine ouverture.
 
 ### Fixed
+- Une conversation qui repart de zéro montre où elle commence ; « Retour aux profils » attend la fin
+  d'un enregistrement ; un seul profil s'ouvre à la fois ; un blocage du code PIN s'affiche en minutes.
 - Les réponses de NEXUS affichent leur heure dès la fin du tour, comme les messages envoyés.
 - NEXUS tutoie toujours la personne qui lui parle, au lieu de passer parfois au vouvoiement.
 - NEXUS retente de prendre Ctrl+Alt+Échap à chaque déverrouillage quand une autre application

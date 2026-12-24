@@ -4,6 +4,7 @@ import { FormError } from "../../components/FormError";
 import { PinField } from "../../components/PinField";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { useCountdown } from "../../hooks/useCountdown";
+import { delayText } from "../../i18n/delayText";
 import { t } from "../../i18n/translate";
 import { toIpcFailure } from "../../services/ipc/IpcFailure";
 import type { ProfileSummary } from "../../types/Ipc.types";
@@ -22,9 +23,12 @@ interface Lock {
 export function ProfileCard({
   profile,
   unlock,
+  busy,
 }: {
   readonly profile: ProfileSummary;
   readonly unlock: Unlock;
+  /** Un profil s'ouvre déjà, celui-ci ou un autre. */
+  readonly busy: boolean;
 }) {
   const [pin, setPin] = useState("");
   const pinInput = useRef<HTMLInputElement>(null);
@@ -58,7 +62,7 @@ export function ProfileCard({
             inputRef={pinInput}
           />
         ) : null}
-        <button type="submit" className="button" disabled={action.pending || locked}>
+        <button type="submit" className="button" disabled={busy || action.pending || locked}>
           {submitLabel(profile, action.pending, remaining)}
         </button>
         <UnlockError error={action.error} lock={locked ? lock : null} />
@@ -104,7 +108,7 @@ function useUnlockAttempt(
 
 function submitLabel(profile: ProfileSummary, pending: boolean, remaining: number): string {
   if (pending) return t("profiles.card.unlocking");
-  if (remaining > 0) return t("profiles.card.lockedButton", { seconds: String(remaining) });
+  if (remaining > 0) return t("profiles.card.lockedButton", { delay: delayText(remaining) });
   if (profile.hasPin) return t("profiles.card.unlock");
   return t("profiles.card.continue", { name: profile.displayName });
 }
@@ -125,7 +129,7 @@ function UnlockError({ error, lock }: UnlockErrorProps) {
   if (lock === null) return null;
   return (
     <p className="form-error" role="alert">
-      {t("ipc.error.PIN_LOCKED", { seconds: String(lock.seconds) })}
+      {t("ipc.error.PIN_LOCKED", { delay: delayText(lock.seconds) })}
     </p>
   );
 }

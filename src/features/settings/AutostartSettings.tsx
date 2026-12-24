@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useId } from "react";
 
 import { FormError } from "../../components/FormError";
-import { trackAsync } from "../../hooks/trackAsync";
-import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
-import { fetchAutostartStatus, setAutostart } from "../../services/autostartService";
-import type { AsyncValue } from "../../types/AsyncValue.types";
-import type { AutostartStatus } from "../../types/Ipc.types";
+import type { useAutostart } from "./useAutostart";
+
+interface AutostartSettingsProps {
+  /** Tenu par l'écran, qui ne se quitte pas pendant un enregistrement. */
+  readonly autostart: ReturnType<typeof useAutostart>;
+}
 
 /**
  * Démarrage de NEXUS avec Windows. La case montre l'état réel de Windows : elle ne change
  * qu'après la réponse du cœur, et suit une désactivation faite dans le Gestionnaire des tâches.
  */
-export function AutostartSettings() {
-  const { status, change } = useAutostart();
+export function AutostartSettings({ autostart }: AutostartSettingsProps) {
+  const { status, change } = autostart;
   const titleId = useId();
   const hintId = useId();
   const value = status.status === "ready" ? status.value : null;
@@ -43,21 +44,4 @@ export function AutostartSettings() {
       <FormError error={status.status === "error" ? status.error : change.error} />
     </section>
   );
-}
-
-/** État lu à l'ouverture de l'écran, puis remplacé par celui que rend chaque changement. */
-function useAutostart() {
-  const [status, setStatus] = useState<AsyncValue<AutostartStatus>>({ status: "loading" });
-  useEffect(() => trackAsync(fetchAutostartStatus, setStatus), []);
-
-  const save = useCallback(async (enabled: boolean) => {
-    try {
-      setStatus({ status: "ready", value: await setAutostart(enabled) });
-    } catch (error) {
-      // Windows a pu changer malgré l'échec : la case montre l'état relu, avec l'erreur.
-      trackAsync(fetchAutostartStatus, setStatus);
-      throw error;
-    }
-  }, []);
-  return { status, change: useAsyncAction(save) };
 }

@@ -1,28 +1,28 @@
-import { type SubmitEvent, useCallback, useId, useRef, useState } from "react";
+import { type SubmitEvent, useId } from "react";
 
-import { useAppContext } from "../../app/AppContext";
 import { FormError } from "../../components/FormError";
 import { TextField } from "../../components/TextField";
-import { useAsyncAction } from "../../hooks/useAsyncAction";
 import { t } from "../../i18n/translate";
-import { deleteApiKey } from "../../services/apiKeyService";
-import { useApiKeyEntry } from "../onboarding/useApiKeyEntry";
 import { DeleteApiKey } from "./DeleteApiKey";
+import type { useApiKeySettings } from "./useApiKeySettings";
 
 const NOTICES = {
   saved: "settings.apiKey.saved",
   deleted: "settings.apiKey.deleted",
 } as const;
 
-type Notice = keyof typeof NOTICES | null;
+interface ApiKeySettingsProps {
+  /** Tenu par l'écran, qui ne se quitte pas pendant un enregistrement. */
+  readonly settings: ReturnType<typeof useApiKeySettings>;
+}
 
 /**
  * Clé d'API commune aux profils : enregistrée, remplacée ou supprimée sans PIN (amendement de
  * l'ADR-0014). Le cœur ne la renvoie jamais : l'écran ne sait que si elle existe. Une seule
  * action à la fois, pour que l'état affiché suive le dernier changement du trousseau.
  */
-export function ApiKeySettings() {
-  const { configured, notice, setNotice, entry, removal, busy, input } = useApiKeySettings();
+export function ApiKeySettings({ settings }: ApiKeySettingsProps) {
+  const { configured, notice, setNotice, entry, removal, busy, input } = settings;
   const titleId = useId();
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     if (busy) {
@@ -69,29 +69,4 @@ export function ApiKeySettings() {
       {configured ? <DeleteApiKey removal={removal} busy={busy} /> : null}
     </section>
   );
-}
-
-/** Enregistrement et suppression de la clé, la notice qui annonce le dernier, et leur état. */
-function useApiKeySettings() {
-  const { state, dispatch } = useAppContext();
-  const [notice, setNotice] = useState<Notice>(null);
-  const input = useRef<HTMLInputElement>(null);
-
-  const saved = useCallback(() => {
-    setNotice("saved");
-    dispatch({ type: "apiKeySaved" });
-  }, [dispatch]);
-  const entry = useApiKeyEntry(saved);
-
-  const remove = useCallback(async () => {
-    await deleteApiKey();
-    setNotice("deleted");
-    dispatch({ type: "apiKeyDeleted" });
-    // Le bouton de suppression disparaît avec la clé : le focus va au champ de la suivante.
-    input.current?.focus();
-  }, [dispatch]);
-  const removal = useAsyncAction(remove);
-
-  const busy = entry.action.pending || removal.pending;
-  return { configured: state.apiKeyConfigured, notice, setNotice, entry, removal, busy, input };
 }

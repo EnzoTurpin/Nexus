@@ -188,7 +188,7 @@ Points reportés par l'étape 5f-3 :
   relire `active_profile` et `list_profiles`, ou les relire après un `PIN_REJECTED` reçu alors
   que l'interface croit le profil sans PIN (sinon chaque essai compte un échec) ;
 - des essais faux dans les formulaires des réglages verrouillent le PIN comme à l'ouverture,
-  jusqu'à 1 h : le message `PIN_LOCKED` pourrait le dire ;
+  jusqu'à 1 h ; fait : le message donne l'attente en minutes ou en heures ;
 - `PinField` met `autoComplete="off"`, que Chromium ignore souvent sur un champ mot de passe :
   vérifier que WebView2 ne propose pas d'enregistrer le PIN, ou passer à `new-password` ;
 - fait : les sept composants de plus de 50 lignes sont découpés, et la règle ESLint
@@ -217,8 +217,7 @@ Points reportés par l'étape 5f-1 :
 
 - fait : le cœur refuse `set_api_key` et `delete_api_key` quand un profil est ouvert
   (`PROFILE_OPEN`) ;
-- « Retour aux profils » reste actif pendant un enregistrement : l'utilisateur ne voit alors ni
-  la confirmation ni l'échec ;
+- fait : « Retour aux profils » attend la fin d'un enregistrement ;
 - sans aucun profil, l'écran des profils montre la création et pas le bouton « Paramètres » :
   une clé remise à plus tard se saisit après la création du premier profil.
 
@@ -240,8 +239,8 @@ Points reportés par l'étape 5d :
 
 - fait : un message que le cœur refuse avant de l'enregistrer (`TURN_IN_PROGRESS`, budget épuisé…)
   est marqué « non envoyé », d'après l'événement `messageStored` du tour ;
-- après `conversationRestarted`, l'écran garde les messages de l'ancienne conversation sous
-  l'avis ;
+- fait : après `conversationRestarted`, un trait et une phrase disent où commence la nouvelle
+  conversation ;
 - coller plusieurs mégaoctets dans le champ recompte les caractères à chaque frappe (aucune
   limite `maxLength`, le cœur comptant en caractères Unicode) ;
 - fait en 5e : texte du modèle et vraies confirmations restent séparés (boîte modale
@@ -256,8 +255,7 @@ Points reportés par l'étape 5b :
   menu « Paramètres » en bas de l'écran des profils, avec la clé d'API ;
 - le cœur garde tout l'historique des réinitialisations de PIN sans acquittement : l'interface
   montre la dernière et le total à chaque déverrouillage ;
-- deux cartes de profil peuvent lancer un déverrouillage en même temps ; le cœur sérialise la
-  session, mais l'interface pourrait désactiver les autres cartes pendant un envoi.
+- fait : les autres cartes de profil sont désactivées pendant un déverrouillage.
 
 Points reportés par l'étape 4c :
 

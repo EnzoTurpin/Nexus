@@ -7,6 +7,8 @@ export const conversation = {
   "conversation.history.truncated": "Message trop long, coupé ici.",
   "conversation.author.user": "Toi",
   "conversation.author.assistant": "NEXUS",
+  "conversation.message.restart":
+    "Nouvelle conversation : NEXUS ne lit plus les messages au-dessus.",
   "conversation.message.unsent": "Message non envoyé : NEXUS ne l'a pas reçu.",
   "conversation.message.interrupted": "Réponse interrompue.",
   "conversation.activity.thinking": "NEXUS réfléchit…",

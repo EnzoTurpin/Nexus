@@ -217,6 +217,9 @@ function RequestText({ request }: { readonly request: ConfirmationRequest }) {
         text={detail}
         other={rewritten ? replaced : undefined}
       />
+      {rewritten && replaced === detail && (
+        <p className="confirmation__label">{t("confirmation.dialog.invisible")}</p>
+      )}
     </>
   );
 }

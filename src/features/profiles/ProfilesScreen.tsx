@@ -35,7 +35,7 @@ export function ProfilesScreen() {
       <p className="profiles__subtitle">{t("profiles.screen.subtitle")}</p>
       <ul className="profiles__list">
         {state.profiles.map((profile) => (
-          <ProfileCard key={profile.id} profile={profile} unlock={trackedUnlock} />
+          <ProfileCard key={profile.id} profile={profile} unlock={trackedUnlock} busy={unlocking} />
         ))}
       </ul>
       <ProfilesActions

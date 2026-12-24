@@ -16,6 +16,7 @@ import { voice } from "./fr/voice";
 /**
  * Textes de l'interface, regroupés par module dans `src/i18n/fr/`. Le français est la langue de
  * référence (addendum Rust de CLAUDE.md).
+ * Version 36 du 2026-12-24 : début d'une nouvelle conversation, attentes en minutes ou en heures.
  * Version 35 du 2026-12-24 : ce qui change dans une demande d'accord.
  * Version 34 du 2026-12-24 : message non envoyé.
  * Version 33 du 2026-12-24 : sites interdits au clavier et à la souris, accord pour un site.
