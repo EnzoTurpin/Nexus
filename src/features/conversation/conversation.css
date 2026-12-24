@@ -288,7 +288,11 @@
 
 .confirmation__panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   min-width: 0;
+  max-height: 90vh;
   padding: 28px;
   border: 1px solid rgb(255 181 71 / 35%);
   background: #120d05;
@@ -331,6 +335,12 @@
   line-height: 1.2;
 }
 
+/* Seuls les textes défilent : le titre, le délai et les boutons restent à l'écran. */
+.confirmation__body {
+  min-height: 0;
+  overflow: auto;
+}
+
 .confirmation__action {
   margin: 0;
   font-weight: 600;
@@ -362,6 +372,8 @@
 }
 
 .confirmation__text {
+  /* Origine de la position du passage qui change. */
+  position: relative;
   max-height: 30vh;
   margin: 0;
   padding: 8px 12px;
@@ -372,6 +384,29 @@
   overflow-wrap: anywhere;
   /* Texte venu du modèle : aucun caractère de sens d'écriture ne déborde sur la boîte. */
   unicode-bidi: plaintext;
+}
+
+/* Deux textes l'un sous l'autre : les boutons restent à l'écran. */
+.confirmation__quote:has(+ .confirmation__quote) .confirmation__text,
+.confirmation__quote + .confirmation__quote .confirmation__text {
+  max-height: 16vh;
+}
+
+/* Souligné aussi : la couleur seule ne porte pas l'information. */
+.confirmation__changed {
+  background: rgb(255 181 71 / 22%);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-warning);
+  text-underline-offset: 3px;
+}
+
+.confirmation__changed--space::before {
+  content: "␣";
+}
+
+.confirmation__changed--break::before {
+  content: "↵";
 }
 
 .confirmation__expiry {
@@ -434,6 +469,7 @@
   }
 
   .confirmation__panel {
+    max-height: calc(90vh - 120px);
     padding: 16px 20px;
   }
 }

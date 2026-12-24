@@ -73,9 +73,8 @@ Ordre choisi le 2026-12-21 : organisation, puis applications, puis fichiers, pui
 
 Points reportés par la revue de 6a :
 
-- la boîte de confirmation d'une modification montre l'ancien et le nouveau texte en entier :
-  mettre en évidence ce qui change, et garder les boutons visibles quand les deux textes sont
-  longs ;
+- fait : la boîte de confirmation d'une modification surligne ce qui change entre l'ancien et le
+  nouveau texte, et garde les boutons visibles quand les deux sont longs ;
 - avant les outils web et fichiers : toute création (note, tâche, rappel) faite dans un tour qui a
   lu un contenu extérieur demande confirmation, comme un souvenir ;
 - l'audit pourrait consigner l'identifiant de l'élément visé, sans son texte ;
