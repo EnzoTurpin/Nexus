@@ -2,6 +2,8 @@
 //! demande un accord de plus, et ce qu'il ne fait jamais : au moindre doute, un accord. La tâche elle-même se
 //! mène hors de la conversation, avec des images de la seule fenêtre choisie.
 
+#[cfg(test)]
+mod agree_tests;
 mod exchange;
 mod gesture;
 mod pilot;

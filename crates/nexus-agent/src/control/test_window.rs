@@ -34,6 +34,8 @@ impl FakeWindow {
                 names: vec![name.to_owned()],
                 kind,
                 is_password: false,
+                is_adjustable: false,
+                value: None,
                 in_browser: false,
             },
             failure: None,
@@ -97,6 +99,10 @@ impl PilotedWindow for FakeWindow {
     }
 
     fn target(&self, _act: &WindowAct) -> Result<Target, PilotError> {
+        Ok(self.target.clone())
+    }
+
+    fn focused(&self) -> Result<Target, PilotError> {
         Ok(self.target.clone())
     }
 

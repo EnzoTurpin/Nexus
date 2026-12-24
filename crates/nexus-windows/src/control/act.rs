@@ -75,7 +75,8 @@ impl ControlledWindow {
         input::click(button, times)
     }
 
-    /// Tourne la molette au-dessus de `point`, vers la droite et vers le bas.
+    /// Tourne la molette au-dessus de `point`, vers la droite et vers le bas. Un élément dont elle change la
+    /// valeur doit être celui que l'on attend, `expected`.
     ///
     /// # Errors
     ///
@@ -85,9 +86,15 @@ impl ControlledWindow {
         point: ScreenPoint,
         right: i32,
         down: i32,
+        expected: &Element,
         watch: &UserWatch,
     ) -> Result<(), ControlError> {
         self.hover(point, watch)?;
+        // Ailleurs, ce qui défile change sans cesse et ne se compare pas.
+        let found = element_at(point)?;
+        if found.is_adjustable && !found.is_unchanged(expected) {
+            return Err(ControlError::Changed);
+        }
         self.still_at(point, watch)?;
         let bounded = |notches: i32| notches.clamp(-MAX_NOTCHES, MAX_NOTCHES);
         input::scroll(bounded(right), bounded(down))

@@ -131,6 +131,8 @@ pub(crate) struct Task<'a> {
     images_bytes: usize,
     /// Texte écrit depuis le dernier accord, à montrer au suivant.
     pub(super) written: String,
+    /// Un champ d'une ligne a été modifié, et son contenu n'est pas encore jugé.
+    pub(super) has_open_line: bool,
     /// Un geste vient d'être fait : l'application y réagit peut-être encore.
     pub(super) is_settling: bool,
 }
@@ -162,6 +164,7 @@ impl<'a> Task<'a> {
             steps: 0,
             images_bytes: 0,
             written: String::new(),
+            has_open_line: false,
             is_settling: false,
         }
     }

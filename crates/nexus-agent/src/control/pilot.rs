@@ -148,6 +148,13 @@ pub trait PilotedWindow: Send + Sync {
     /// [`PilotError`] si l'élément ne se lit pas.
     fn target(&self, act: &WindowAct) -> Result<Target, PilotError>;
 
+    /// Élément qui a le clavier.
+    ///
+    /// # Errors
+    ///
+    /// [`PilotError`] si l'élément ne se lit pas.
+    fn focused(&self) -> Result<Target, PilotError>;
+
     /// Fait `act`, seulement si [`Self::target`] vient d'en lire l'élément et qu'il n'a pas changé.
     ///
     /// # Errors

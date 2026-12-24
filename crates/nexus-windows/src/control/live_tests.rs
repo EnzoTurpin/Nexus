@@ -304,3 +304,25 @@ fn should_reach_the_button_when_aimed_from_the_picture() {
     assert_eq!(element.names, ["Suivant"]);
     assert!(image.rgb.iter().any(|&value| value != 0));
 }
+
+#[test]
+#[ignore = "prend la souris et le clavier"]
+fn should_read_whole_field_when_written_in_pieces() {
+    // Arrange
+    let test = TestWindow::open();
+    let watch = UserWatch::start().expect("surveillance");
+    test.click(100, 50, &watch).expect("champ choisi");
+    let field = test.window.focused(&watch).expect("champ lu");
+    for piece in ["x.b", "at"] {
+        test.window
+            .write(piece, &field, &watch)
+            .expect("texte écrit");
+    }
+    std::thread::sleep(Duration::from_millis(300));
+
+    // Act
+    let read = test.window.focused(&watch).expect("champ relu");
+
+    // Assert
+    assert_eq!(read.value.as_deref(), Some("x.bat"));
+}

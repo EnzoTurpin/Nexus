@@ -28,7 +28,7 @@ dit pas d'avance ce qu'il déclenche.
   conversation. Les touches et boutons enfoncés sont relâchés.
 - **D5. Ce qui n'est jamais fait.** Écrire dans un champ signalé comme mot de passe ; la touche Windows, Alt+Tab
   et les raccourcis qui changent de fenêtre ; ouvrir un fichier téléchargé ; copier et coller, car le
-  presse-papiers de l'utilisateur peut contenir un mot de passe, ni au clavier, ni par un bouton ou un menu ; écrire un nom de programme dans un champ d'une ligne. Un retour à la ligne ne s'écrit que dans une
+  presse-papiers de l'utilisateur peut contenir un mot de passe, ni au clavier, ni par un bouton ou un menu ; écrire un nom de programme dans un champ d'une ligne, même dans une phrase (« Node.js ») : NEXUS ne sait pas reconnaître un champ de nom de fichier. Le contenu du champ est relu avant de le quitter. Un retour à la ligne ne s'écrit que dans une
   zone à plusieurs lignes : ailleurs, il peut mener à un champ de mot de passe.
 - **D6. Second accord.** Avant un clic, le code lit le nom de l'élément visé. S'il évoque un envoi, une
   suppression, un achat ou une publication, s'il affiche un prix ou s'il est illisible, NEXUS redemande un

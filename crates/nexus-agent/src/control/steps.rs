@@ -5,7 +5,8 @@ use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
 
 use super::pilot::{CallReason, PilotError, WindowAct};
 use super::rules::{
-    ControlKey, KeyPress, Permission, Target, for_click, for_key, for_scroll, for_text,
+    ControlKey, KeyPress, Permission, Target, TargetKind, edits, for_click, for_key, for_line,
+    for_scroll, for_text, keeps_editing,
 };
 use super::task::{Stop, Task, Told};
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest, ConfirmationText};
@@ -19,6 +20,8 @@ const MAX_UNSEEN_CHARS: usize = 6_000;
 const NEVER: &str = "NEXUS ne fait jamais cela : mot de passe, programme à lancer, copier-coller ou \
      raccourci inconnu. Fais autrement, ou termine la tâche en l'expliquant.";
 const REJECTED: &str = "L'utilisateur a refusé une action de la tâche, ou n'a pas répondu.";
+const BAD_LINE: &str = "Le champ contient le nom d'un programme : NEXUS ne le valide pas. Efface-le ou \
+     remplace-le, sans quitter le champ.";
 const PARTLY_WRITTEN: &str = "L'écriture s'est arrêtée en route, et le début du texte est peut-être déjà là. \
      Vérifie avec une capture avant de réécrire.";
 const UNNAMED: &str = "(élément que l'application ne nomme pas)";
@@ -62,6 +65,25 @@ fn permission(act: &WindowAct, target: &Target) -> Permission {
         WindowAct::Click { times, .. } => for_click(target, *times),
         WindowAct::Press(press) => for_key(target, *press),
         WindowAct::Write(text) => for_text(target, text),
+    }
+}
+
+/// Vrai si `act` change le contenu d'un champ d'une ligne.
+fn edits_line(act: &WindowAct, target: &Target) -> bool {
+    let is_edit = match act {
+        WindowAct::Write(_) => true,
+        WindowAct::Press(press) => edits(*press),
+        WindowAct::Click { .. } | WindowAct::Scroll { .. } => false,
+    };
+    is_edit && target.kind == (TargetKind::Text { multiline: false })
+}
+
+/// Vrai si `act` laisse un champ en cours de rédaction.
+fn keeps_line(act: &WindowAct) -> bool {
+    match act {
+        WindowAct::Write(_) => true,
+        WindowAct::Press(press) => keeps_editing(*press),
+        WindowAct::Click { .. } | WindowAct::Scroll { .. } => false,
     }
 }
 
@@ -121,7 +143,20 @@ impl Task<'_> {
             Ok(target) => target,
             Err(message) => return Ok(Err(message)),
         };
-        let response = match self.permission(act, &target) {
+        let line = match self.open_line(act).await? {
+            Ok(line) => line,
+            Err(message) => return Ok(Err(message)),
+        };
+        if line == Permission::Refused {
+            self.record(act, Decision::Deny, None, ActionOutcome::NotRun)
+                .await?;
+            return Ok(Err(BAD_LINE));
+        }
+        let judged = match self.permission(act, &target) {
+            Permission::Granted => line,
+            judged => judged,
+        };
+        let response = match judged {
             Permission::Granted => None,
             Permission::Ask => {
                 self.agree(act, &target).await?;
@@ -133,7 +168,31 @@ impl Task<'_> {
                 return Ok(Err(NEVER));
             }
         };
+        self.has_open_line = edits_line(act, &target) || (self.has_open_line && keeps_line(act));
         self.act(act, response).await
+    }
+
+    /// Juge le contenu d'un champ d'une ligne au moment de le quitter ou de le valider : écrit en plusieurs
+    /// fois, puis corrigé, il peut dire autre chose que chacun de ses morceaux.
+    async fn open_line(
+        &mut self,
+        act: &WindowAct,
+    ) -> Result<Result<Permission, &'static str>, Stop> {
+        if !self.has_open_line || keeps_line(act) {
+            return Ok(Ok(Permission::Granted));
+        }
+        let field = match self.on_window(|window| window.focused()).await? {
+            Ok(field) => field,
+            Err(message) => return Ok(Err(message)),
+        };
+        let (TargetKind::Text { multiline: false }, Some(value)) = (field.kind, field.value) else {
+            return Ok(Ok(Permission::Ask));
+        };
+        if !self.written.trim_end().ends_with(value.trim_end()) {
+            self.written.push_str(&value);
+            self.written.push('\n');
+        }
+        Ok(Ok(for_line(&value)))
     }
 
     /// Accord que demandent les règles, ou le texte déjà écrit s'il devient trop long pour être montré.
@@ -274,6 +333,8 @@ mod tests {
             names: names.iter().map(|&name| name.to_owned()).collect(),
             kind: TargetKind::Control,
             is_password: false,
+            is_adjustable: false,
+            value: None,
             in_browser: false,
         }
     }
