@@ -7,5 +7,6 @@ export const SETTINGS_SECTIONS = {
   voice: "voice-settings-title",
   folders: "folders-settings-title",
   apps: "apps-settings-title",
+  control: "control-settings-title",
   pin: "pin-settings-title",
 } as const;

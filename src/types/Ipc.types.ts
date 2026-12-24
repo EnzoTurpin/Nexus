@@ -31,12 +31,13 @@ export interface HistoryEntry {
   readonly truncated: boolean;
 }
 
-/** Application que NEXUS peut ouvrir, sauf si le profil la bloque. */
+/** Application d'une liste à cocher : bloquée, ou pilotable au clavier et à la souris. */
 export interface Application {
   readonly id: string;
   readonly name: string;
-  readonly blocked: boolean;
-  /** Faux si l'application bloquée n'est plus installée ou n'est plus proposée. */
+  /** Cochée dans cette liste. */
+  readonly selected: boolean;
+  /** Faux si l'application cochée n'est plus installée ou n'est plus proposée. */
   readonly available: boolean;
   /** Fichier du programme ouvert ; `null` pour une application du Store. */
   readonly program: string | null;

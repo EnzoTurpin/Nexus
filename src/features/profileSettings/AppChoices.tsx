@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { t } from "../../i18n/translate";
 import type { Application } from "../../types/Ipc.types";
+import type { AppList } from "./appLists";
 import { APPS_PAGE } from "./appSearch";
 
 interface AppChoicesProps {
+  readonly texts: AppList["texts"];
   readonly apps: readonly Application[];
   readonly selected: ReadonlySet<string>;
   readonly onToggle: (id: string, checked: boolean) => void;
@@ -28,7 +30,7 @@ function AppLabel({ app }: { readonly app: Application }) {
 }
 
 /** Cases à cocher des applications, montrées par pages. */
-export function AppChoices({ apps, selected, onToggle }: AppChoicesProps) {
+export function AppChoices({ texts, apps, selected, onToggle }: AppChoicesProps) {
   const [limit, setLimit] = useState(APPS_PAGE);
   const list = useRef<HTMLDivElement>(null);
 
@@ -40,9 +42,7 @@ export function AppChoices({ apps, selected, onToggle }: AppChoicesProps) {
   return (
     <>
       <fieldset className="choices">
-        <legend className="field__label">
-          {t("profileSettings.apps.count", { count: String(selected.size) })}
-        </legend>
+        <legend className="field__label">{t(texts.count, { count: String(selected.size) })}</legend>
         <div ref={list} className="app-choices">
           {apps.slice(0, limit).map((app) => (
             <label key={app.id} className="choice__label">
@@ -66,7 +66,7 @@ export function AppChoices({ apps, selected, onToggle }: AppChoicesProps) {
             setLimit((current) => current + APPS_PAGE);
           }}
         >
-          {t("profileSettings.apps.more", { count: String(apps.length - limit) })}
+          {t(texts.more, { count: String(apps.length - limit) })}
         </button>
       ) : null}
     </>

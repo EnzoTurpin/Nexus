@@ -20,6 +20,8 @@ export const IPC_COMMANDS = {
   deleteApiKey: "delete_api_key",
   applications: "applications",
   setBlockedApplications: "set_blocked_applications",
+  controllableApplications: "controllable_applications",
+  setControlledApplications: "set_controlled_applications",
   allowedFolders: "allowed_folders",
   addFolder: "add_folder",
   removeFolder: "remove_folder",

@@ -1,29 +1,32 @@
 import { type SubmitEvent, useCallback, useState } from "react";
 
 import { useAsyncAction } from "../../hooks/useAsyncAction";
-import { setBlockedApplications } from "../../services/applicationService";
 import { toIpcFailure } from "../../services/ipc/IpcFailure";
 import type { Application } from "../../types/Ipc.types";
+import type { AppList } from "./appLists";
 import { sortApps } from "./appSearch";
 import { ownPin } from "./pinDraft";
 import { usePinEntry } from "./usePinEntry";
 
-function blockedIds(apps: readonly Application[]): ReadonlySet<string> {
-  return new Set(apps.filter((app) => app.blocked).map((app) => app.id));
+function selectedIds(apps: readonly Application[]): ReadonlySet<string> {
+  return new Set(apps.filter((app) => app.selected).map((app) => app.id));
 }
 
-/** Choix des applications bloquées et leur envoi, PIN redemandé si le profil en a un. */
-export function useBlockedAppsForm(initial: readonly Application[], hasPin: boolean) {
+/** Choix des applications de `list` et leur envoi, PIN redemandé si le profil en a un. */
+export function useAppsForm(list: AppList, initial: readonly Application[], hasPin: boolean) {
   const [apps, setApps] = useState(() => sortApps(initial));
-  const [selected, setSelected] = useState(() => blockedIds(initial));
+  const [selected, setSelected] = useState(() => selectedIds(initial));
   const [done, setDone] = useState(false);
 
-  const save = useCallback(async (ids: readonly string[], pin: string | null) => {
-    const updated = await setBlockedApplications(ids, pin);
-    setApps(sortApps(updated));
-    setSelected(blockedIds(updated));
-    setDone(true);
-  }, []);
+  const save = useCallback(
+    async (ids: readonly string[], pin: string | null) => {
+      const updated = await list.save(ids, pin);
+      setApps(sortApps(updated));
+      setSelected(selectedIds(updated));
+      setDone(true);
+    },
+    [list],
+  );
   const action = useAsyncAction(save);
   const pin = usePinEntry(hasPin, action.error);
   const outdated =
