@@ -11,6 +11,7 @@ import type {
   ApiKeyStatus,
   Application,
   AutostartStatus,
+  BackupStatus,
   DaySummary,
   EmergencyShortcutStatus,
   HistoryEntry,
@@ -116,6 +117,15 @@ export function isApiKeyStatus(value: unknown): value is ApiKeyStatus {
 
 export function isAutostartStatus(value: unknown): value is AutostartStatus {
   return hasFields(value, { available: isBoolean, enabled: isBoolean });
+}
+
+export function isBackupStatus(value: unknown): value is BackupStatus {
+  return hasFields(value, {
+    lastLocal: isNullable(isString),
+    folder: isNullable(isString),
+    folderAvailable: isBoolean,
+    lastInFolder: isNullable(isString),
+  });
 }
 
 export function isEmergencyShortcutStatus(value: unknown): value is EmergencyShortcutStatus {

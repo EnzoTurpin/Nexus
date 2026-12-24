@@ -4,6 +4,7 @@
 //! synchrone : l'appelant l'exécute hors du fil de l'interface (`spawn_blocking`). Les instants
 //! sont fournis par l'appelant, qui lit son horloge injectée.
 
+mod backup;
 mod connection;
 mod convert;
 mod error;
@@ -14,6 +15,7 @@ mod profile_store;
 mod registry;
 mod safety_copy;
 
+pub use backup::{BACKUP_FOLDER_NAME, Backups};
 pub use error::StorageError;
 pub use profile_store::{
     ActionOutcome, AllowedFolder, AppList, AuditEntry, AuditRecord, ChosenApp, Configuration,

@@ -6,6 +6,7 @@
 pub mod api_key;
 pub mod apps;
 pub mod autostart;
+pub mod backup;
 pub mod day;
 pub mod folders;
 pub mod links;
@@ -60,6 +61,9 @@ pub const NAMES: &[&str] = &[
     "open_link",
     "autostart_status",
     "set_autostart",
+    "backup_status",
+    "choose_backup_folder",
+    "forget_backup_folder",
     "voice_status",
     "set_voice_enabled",
     "install_voice",

@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use nexus_agent::confirmation::is_hidden_character;
+use nexus_storage::BACKUP_FOLDER_NAME;
 
 /// Longueur maximale d'un chemin de dossier, en caractères.
 const MAX_PATH_CHARS: usize = 1_000;
@@ -85,6 +86,8 @@ fn is_system(folders: &[String]) -> bool {
                 || SYSTEM_FOLDERS.contains(first)
                 // Partout, même dans une sauvegarde : il garde des mots de passe et des sessions.
                 || names.contains(&"appdata")
+                // Les conversations de tous les profils.
+                || names.contains(&BACKUP_FOLDER_NAME.to_lowercase().as_str())
         }
         [] => true,
     }
@@ -145,6 +148,8 @@ mod tests {
             r"C:\Users\Melvyn",
             r"C:\Users\Melvyn\AppData\Roaming\x",
             r"D:\Sauvegarde\Melvyn\AppData\Local",
+            r"E:\Sauvegardes NEXUS",
+            r"E:\Sauvegardes NEXUS\2026-12-24",
         ];
 
         // Act

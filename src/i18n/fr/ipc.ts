@@ -20,7 +20,7 @@ export const ipc = {
   "ipc.error.UNAVAILABLE_CAPABILITY": "Cette capacité n'est pas encore disponible.",
   "ipc.error.INVALID_BUDGET": "Le budget doit être compris entre 0,01 $ et 99 999,99 $.",
   "ipc.error.PROFILE_OPEN":
-    "La clé d'API ne se règle qu'à l'écran des profils, quand aucun profil n'est ouvert.",
+    "Ce réglage ne se change qu'à l'écran des profils, quand aucun profil n'est ouvert.",
   "ipc.error.UNKNOWN_AUTONOMY": "Niveau d'autonomie inconnu.",
   "ipc.error.PROFILE_NOT_FOUND": "Ce profil n'existe pas.",
   "ipc.error.PROFILE_ALREADY_EXISTS": "Ce profil existe déjà.",
@@ -48,6 +48,8 @@ export const ipc = {
   "ipc.error.APPLICATIONS_UNAVAILABLE": "Windows ne donne pas la liste des applications.",
   "ipc.error.FOLDER_REFUSED":
     "NEXUS ne peut pas utiliser ce dossier : choisis plutôt un dossier personnel précis, comme Documents ou Images. Un disque entier, ton dossier utilisateur, un partage réseau et les dossiers de Windows, des programmes ou de configuration sont refusés.",
+  "ipc.error.BACKUP_FOLDER_REFUSED":
+    "NEXUS ne peut pas sauvegarder ici : choisis une clé USB, un autre disque ou un dossier personnel. Un partage réseau et les dossiers de Windows, des programmes ou de NEXUS sont refusés.",
   "ipc.error.FOLDER_ALREADY_ALLOWED":
     "Ce dossier est déjà autorisé, ou se trouve dans un dossier qui l'est.",
   "ipc.error.FOLDER_CHOICE_EXPIRED": "Le choix a pris plus de 5 minutes : recommence.",

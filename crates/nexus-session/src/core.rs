@@ -55,6 +55,8 @@ pub struct AppCore {
     pub(crate) autostart_lock: tokio::sync::Mutex<()>,
     /// Pris pendant le choix d'un dossier : une seule fenêtre de choix à la fois.
     pub(crate) folder_choice: tokio::sync::Mutex<()>,
+    /// Une seule sauvegarde à la fois : deux passages écriraient dans le même dossier.
+    pub(crate) backup_lock: tokio::sync::Mutex<()>,
     /// Téléchargement des modèles de voix, commun aux profils.
     pub(crate) voice_installation: Arc<Mutex<Installation>>,
     /// Numéros des écoutes, jamais réutilisés d'une session à l'autre.
@@ -133,6 +135,7 @@ impl AppCore {
             alarms_changed: tokio::sync::Notify::new(),
             autostart_lock: tokio::sync::Mutex::new(()),
             folder_choice: tokio::sync::Mutex::new(()),
+            backup_lock: tokio::sync::Mutex::new(()),
             voice_installation: Arc::default(),
             listening_ids: Arc::default(),
             notifier: std::sync::OnceLock::new(),

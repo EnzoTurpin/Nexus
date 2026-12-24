@@ -1,5 +1,5 @@
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -35,7 +35,8 @@ function sent(calls: ReturnType<typeof mockBackend>, command: string) {
 }
 
 function status() {
-  return screen.getByRole("status").textContent;
+  const section = screen.getByRole("region", { name: "Clé d'API Anthropic" });
+  return within(section).getByRole("status").textContent;
 }
 
 describe("GeneralSettings", () => {

@@ -9,6 +9,7 @@ mod api_key;
 mod app_filter;
 mod apps;
 mod autostart;
+mod backups;
 mod broker;
 mod control_filter;
 mod core;
@@ -42,6 +43,8 @@ mod api_key_tests;
 mod apps_tests;
 #[cfg(test)]
 mod autostart_tests;
+#[cfg(test)]
+mod backups_tests;
 #[cfg(test)]
 mod day_tests;
 #[cfg(test)]

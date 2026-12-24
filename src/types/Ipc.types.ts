@@ -140,6 +140,16 @@ export interface AutostartStatus {
   readonly enabled: boolean;
 }
 
+/** Dernières sauvegardes ; les jours sont au format `2026-12-24`. */
+export interface BackupStatus {
+  readonly lastLocal: string | null;
+  /** Dossier choisi pour la seconde copie. */
+  readonly folder: string | null;
+  /** Faux si le disque est débranché ou si le dossier des sauvegardes n'y est plus. */
+  readonly folderAvailable: boolean;
+  readonly lastInFolder: string | null;
+}
+
 export interface VoiceStatus {
   /** Le profil a activé la voix. */
   readonly enabled: boolean;
@@ -321,6 +331,7 @@ export type IpcErrorCode =
   | "INVALID_SITE"
   | "APPLICATIONS_UNAVAILABLE"
   | "FOLDER_REFUSED"
+  | "BACKUP_FOLDER_REFUSED"
   | "FOLDER_ALREADY_ALLOWED"
   | "FOLDER_CHOICE_EXPIRED"
   | "TOO_MANY_FOLDERS"
