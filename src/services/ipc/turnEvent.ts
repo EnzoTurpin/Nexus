@@ -4,6 +4,7 @@ import {
   CONFIRMATION_ACTIONS,
   RESTART_REASONS,
   RISK_LEVELS,
+  WINDOW_GESTURES,
 } from "../../constants/IPC_VALUES";
 import type { TurnEvent } from "../../types/Ipc.types";
 import { type Guard, hasFields, isCount, isOneOf, isOptional, isRecord, isString } from "./guards";
@@ -28,6 +29,7 @@ const EVENT_FIELDS: Readonly<Record<TurnEvent["kind"], Readonly<Record<string, G
       expiresInSeconds: isCount,
     },
     confirmationClosed: { id: isCount, reason: isOneOf(CLOSED_REASONS) },
+    acting: { application: isString, gesture: isOneOf(WINDOW_GESTURES) },
     compacting: {},
     conversationRestarted: { reason: isOneOf(RESTART_REASONS) },
   };

@@ -11,6 +11,7 @@ import type {
   TurnOutcome,
   VoiceStopReason,
   WakeState,
+  WindowGesture,
 } from "../types/Ipc.types";
 
 // Valeurs énumérées du contrat IPC, pour valider à l'exécution ce qui arrive du cœur Rust.
@@ -76,6 +77,13 @@ export const WAKE_STATES = [
   "paused",
 ] as const satisfies readonly WakeState[];
 
+export const WINDOW_GESTURES = [
+  "click",
+  "scroll",
+  "press",
+  "write",
+] as const satisfies readonly WindowGesture[];
+
 export const CONFIRMATION_ACTIONS = [
   "tools.memory.remember",
   "tools.memory.forget",
@@ -110,6 +118,11 @@ export const CONFIRMATION_ACTIONS = [
   "tools.web.search",
   "tools.web.readPage",
   "tools.screen.look",
+  "tools.control.use",
+  "tools.control.click",
+  "tools.control.press",
+  "tools.control.write",
+  "tools.control.extend",
 ] as const satisfies readonly ConfirmationAction[];
 
 export const IPC_ERROR_CODES = [

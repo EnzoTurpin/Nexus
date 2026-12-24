@@ -33,4 +33,11 @@ export const tools = {
   "tools.web.search": "Chercher ces mots sur le web",
   "tools.web.readPage": "Lire cette page web",
   "tools.screen.look": "Prendre une image de ton écran et l'envoyer à Anthropic pour y chercher",
+  "tools.control.use":
+    "Prendre la souris et le clavier pour cette tâche, dans cette application. Ses images sont envoyées à Anthropic, jusqu'à 0,50 $.",
+  "tools.control.click": "Cliquer sur cet élément",
+  "tools.control.press": "Appuyer sur cette touche",
+  "tools.control.write": "Écrire ce texte",
+  "tools.control.extend":
+    "Continuer cette tâche, qui a atteint sa limite : jusqu'à 0,50 $ et 30 actions de plus",
 } as const;

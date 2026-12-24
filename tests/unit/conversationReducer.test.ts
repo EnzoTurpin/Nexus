@@ -250,6 +250,17 @@ describe("conversationReducer", () => {
     expect(state.notices).toEqual(["restartedHistoryUnreadable"]);
   });
 
+  it("should show the gesture when NEXUS acts in an application", () => {
+    // Arrange
+    const event = { kind: "acting", application: "Bloc-notes", gesture: "click" } as const;
+
+    // Act
+    const state = after(LOADED, STARTED, { type: "turnEvent", event });
+
+    // Assert
+    expect(state.live?.activity).toEqual(event);
+  });
+
   it("should show the summary at work when the conversation is compacted", () => {
     // Act
     const state = after(LOADED, STARTED, { type: "turnEvent", event: { kind: "compacting" } });

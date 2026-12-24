@@ -155,7 +155,11 @@ describe("ConfirmationDialog content", () => {
   it.each([
     ["tools.files.createFile", "Contenu :"],
     ["tools.files.append", "Texte ajouté :"],
-  ])("should name the written text when the action is %s", async (action, label) => {
+    ["tools.control.use", "Tâche :"],
+    ["tools.control.write", "Texte à écrire :"],
+    ["tools.control.press", "Touche :"],
+    ["tools.control.click", "Application :"],
+  ])("should name each text when the action is %s", async (action, label) => {
     // Arrange
     const { turn } = await runningTurn();
 

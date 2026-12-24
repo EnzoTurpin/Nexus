@@ -5,16 +5,6 @@ import { t } from "../../i18n/translate";
 import type { Autonomy, Capability } from "../../types/Ipc.types";
 import { SETTINGS_SECTIONS } from "./settingsSections";
 
-/** Capacités qui ont déjà un outil ; les autres sont grisées « bientôt » (décision D2). */
-export const AVAILABLE_CAPABILITIES: readonly Capability[] = [
-  "memory",
-  "organization",
-  "files",
-  "applications",
-  "web",
-  "screen",
-];
-
 const AUTONOMY_KEYS = {
   cautious: ["profileSettings.autonomy.cautious", "profileSettings.autonomy.cautiousHint"],
   free: ["profileSettings.autonomy.free", "profileSettings.autonomy.freeHint"],
@@ -35,6 +25,7 @@ const CAPABILITY_HINTS = [
   ["files", "profileSettings.capabilities.filesHint"],
   ["web", "profileSettings.capabilities.webHint"],
   ["screen", "profileSettings.capabilities.screenHint"],
+  ["input", "profileSettings.capabilities.inputHint"],
 ] as const;
 
 interface AutonomyFieldsetProps {
@@ -83,14 +74,7 @@ interface CapabilitiesFieldsetProps {
   readonly onChange: (value: readonly Capability[]) => void;
 }
 
-function capabilityLabel(capability: Capability): string {
-  const label = t(CAPABILITY_KEYS[capability]);
-  return AVAILABLE_CAPABILITIES.includes(capability)
-    ? label
-    : t("profileSettings.capabilities.soon", { label });
-}
-
-/** Capacités consenties ; une capacité sans outil garde sa valeur et ne se coche pas encore. */
+/** Capacités consenties. */
 export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetProps) {
   const id = useId();
   const hintId = (capability: Capability) =>
@@ -110,13 +94,12 @@ export function CapabilitiesFieldset({ value, onChange }: CapabilitiesFieldsetPr
           <input
             type="checkbox"
             checked={value.includes(capability)}
-            disabled={!AVAILABLE_CAPABILITIES.includes(capability)}
             aria-describedby={hintId(capability)}
             onChange={(event) => {
               toggle(capability, event.target.checked);
             }}
           />
-          {capabilityLabel(capability)}
+          {t(CAPABILITY_KEYS[capability])}
         </label>
       ))}
       {CAPABILITY_HINTS.map(([capability, hint]) => (

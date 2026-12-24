@@ -50,7 +50,8 @@ export const profileSettings = {
   "profileSettings.capabilities.screenHint":
     "Regarder l'écran : quand tu le demandes, NEXUS envoie à Anthropic une seule image de l'écran où tu travailles, avec tout ce qui y est affiché, pour environ trois centimes. L'image n'est pas gardée sur le PC, et NEXUS ne touche à rien. Après la lecture d'un fichier ou du web, il demande ton accord avant chaque image.",
   "profileSettings.capabilities.input": "Clavier et souris",
-  "profileSettings.capabilities.soon": "{label} (bientôt)",
+  "profileSettings.capabilities.inputHint":
+    "Clavier et souris : quand tu le demandes, NEXUS clique et écrit à ta place dans une application cochée plus bas. « Regarder l'écran » doit être coché aussi. Il demande ton accord pour chaque tâche, puis avant un geste sensible comme envoyer ou supprimer. Des images de cette seule fenêtre sont envoyées à Anthropic ; à 0,50 $ ou 30 actions, il s'arrête et te demande s'il continue. Touche la souris ou le clavier, ou fais Ctrl+Alt+Échap, pour l'arrêter.",
   "profileSettings.apps.title": "Bloquer des applications",
   "profileSettings.apps.note":
     "Si « Ouvrir des applications » est coché plus haut, NEXUS peut ouvrir toutes celles de cette liste. Coche celles qu'il ne doit pas ouvrir pour ce profil. Les invites de commandes, les outils d'administration et les désinstalleurs connus sont exclus.",
@@ -67,7 +68,7 @@ export const profileSettings = {
   "profileSettings.apps.saved": "Blocages enregistrés.",
   "profileSettings.control.title": "Clavier et souris",
   "profileSettings.control.note":
-    "Coche les applications où NEXUS pourra cliquer et écrire pour ce profil. Aucune ne l'est au départ, et rien ne se passe tant que « Clavier et souris » n'est pas coché plus haut (bientôt). NEXUS écarte ce qu'il reconnaît comme terminal, gestionnaire de mots de passe, jeu ou réglage de Windows, les navigateurs autres que Chrome et Edge, et les raccourcis avec options. Cette liste peut en oublier : ne coche que ce que tu veux vraiment lui confier.",
+    "Coche les applications où NEXUS pourra cliquer et écrire pour ce profil. Aucune ne l'est au départ, et rien ne se passe tant que « Clavier et souris » n'est pas coché plus haut. NEXUS écarte ce qu'il reconnaît comme terminal, gestionnaire de mots de passe, jeu ou réglage de Windows, les navigateurs, et les raccourcis avec options. Cette liste peut en oublier : ne coche que ce que tu veux vraiment lui confier.",
   "profileSettings.control.retry": "Relire les applications à autoriser",
   "profileSettings.control.more": "Afficher plus d'applications à autoriser (restantes : {count})",
   "profileSettings.control.search": "Chercher une application à autoriser",

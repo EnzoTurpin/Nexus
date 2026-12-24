@@ -105,6 +105,7 @@ describe("isTurnEvent", () => {
   it.each([
     ["a text delta", { kind: "textDelta", text: "Bonjour" }],
     ["an event without fields", { kind: "compacting" }],
+    ["a gesture", { kind: "acting", application: "Bloc-notes", gesture: "click" }],
     ["a confirmation without replaced text", CONFIRMATION],
     ["a confirmation with replaced text", { ...CONFIRMATION, replaced: "ancien" }],
     ["a confirmation with a place", { ...CONFIRMATION, place: "C:\\Documents\\a.txt" }],

@@ -41,6 +41,14 @@ export const conversation = {
   "conversation.activity.searchWeb": "NEXUS cherche sur le web…",
   "conversation.activity.readWebPage": "NEXUS lit une page web…",
   "conversation.activity.lookAtScreen": "NEXUS regarde ton écran…",
+  "conversation.activity.useApplication":
+    "NEXUS mène une tâche dans une application. Touche la souris pour l'arrêter.",
+  "conversation.acting.click": "NEXUS clique dans {application}. Touche la souris pour l'arrêter.",
+  "conversation.acting.scroll":
+    "NEXUS fait défiler {application}. Touche la souris pour l'arrêter.",
+  "conversation.acting.press":
+    "NEXUS utilise le clavier dans {application}. Touche la souris pour l'arrêter.",
+  "conversation.acting.write": "NEXUS écrit dans {application}. Touche la souris pour l'arrêter.",
   "conversation.live.replied": "NEXUS a répondu.",
   "conversation.composer.label": "Ton message",
   "conversation.composer.send": "Envoyer",
