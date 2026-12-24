@@ -90,10 +90,13 @@ impl ProfileStore {
     /// # Errors
     ///
     /// [`StorageError`] si le dossier ou la base est inaccessible, ou si son schéma est trop
-    /// récent ; [`StorageError::DatabaseMissing`] si elle a disparu alors qu'une sauvegarde existe.
+    /// récent ; [`StorageError::DatabaseMissing`] si elle a disparu, ou a été
+    /// vidée, alors qu'une sauvegarde existe.
     pub fn open(data_dir: &Path, unlocked: &UnlockedProfile) -> Result<Self, StorageError> {
         let path = profile_path(data_dir, unlocked.id());
-        if !path.exists() && !Backups::local(data_dir).days_of(unlocked.id())?.is_empty() {
+        if connection::is_blank(&path)?
+            && !Backups::local(data_dir).days_of(unlocked.id())?.is_empty()
+        {
             return Err(StorageError::DatabaseMissing);
         }
         let connection = connection::open_file(&path, MIGRATIONS)?;

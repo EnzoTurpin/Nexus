@@ -18,8 +18,8 @@ PC, et une seconde dans un dossier choisi. Cet ADR en fixe les détails.
 - **D3. Copie sûre.** SQLite écrit chaque copie (`VACUUM INTO`), même quand le profil est ouvert. Elle est relue
   (`quick_check`), puis le dossier prend sa date : ce qu'il contient est toujours sain. Un profil dont la base
   est abîmée ou disparue n'empêche pas de copier les autres ; l'écran le nomme.
-- **D4. Durée.** Les 7 derniers jours sauvegardés sont gardés dans chaque emplacement, plus le jour qui porte la
-  dernière bonne copie d'un profil qui ne se copie plus. Une date à venir, laissée par une horloge fausse, ne
+- **D4. Durée.** Les 7 derniers jours sauvegardés sont gardés dans chaque emplacement, plus la dernière bonne
+  copie d'un profil qui ne se copie plus. Une date à venir, laissée par une horloge fausse, ne
   compte pas. Si la base d'un profil déjà sauvegardé disparaît, NEXUS refuse de l'ouvrir vide et propose de
   la restaurer.
 - **D5. Second emplacement.** Choisi dans les paramètres généraux par la fenêtre de Windows, quand aucun profil
@@ -30,13 +30,16 @@ PC, et une seconde dans un dossier choisi. Cet ADR en fixe les détails.
   rien.
 - **D6. Hors de portée de l'agent.** « Sauvegardes NEXUS » ne s'autorise pas comme dossier d'un profil et ses
   fichiers sont refusés à l'agent : ils contiennent les conversations de tous.
-
 - **D7. Restaurer.** À l'écran des profils, dans les paramètres : un profil, une copie du PC ou du dossier
-  choisi, y compris celle d'une autre installation, et le PIN du profil. La copie est relue avant l'échange, et une copie abîmée ou écrite par une
-  version plus récente est refusée sans rien changer. Seule la base du profil revient en arrière : son PIN et
-  ses réglages, tenus par le registre, restent ceux d'aujourd'hui.
+  choisi, y compris celle d'une autre installation, et le PIN du profil. La copie est relue avant l'échange, et
+  une copie abîmée ou écrite par une version plus récente est refusée sans rien changer. Seule la base du profil revient en arrière : son PIN et
+  ses réglages restent ceux d'aujourd'hui, dossiers et applications permis compris ; les refus de la copie et
+  d'aujourd'hui s'ajoutent. Sans état actuel lisible, plus aucun dossier ni application n'est permis. Une copie
+  dont le schéma n'est pas exactement celui de NEXUS est refusée. Sur une nouvelle installation, c'est le PIN
+  du profil recréé qui compte.
 - **D8. État remplacé.** Il est gardé 7 jours à côté de la base (`….avant-restauration`), un fichier par
-  restauration. Pour y revenir : quitter NEXUS, puis le renommer en `<profil>.sqlite`.
+  restauration. Pour y revenir : quitter NEXUS, puis le renommer en `<profil>.sqlite`,
+  avec son `-wal` s'il en a un.
 
 ## Conséquences
 
