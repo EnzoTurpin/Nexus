@@ -71,6 +71,7 @@ function Message({ entry }: { readonly entry: ChatEntry }) {
       {entry.truncated ? (
         <p className="message__note">{t("conversation.history.truncated")}</p>
       ) : null}
+      {entry.unsent ? <p className="message__note">{t("conversation.message.unsent")}</p> : null}
       {entry.interrupted ? (
         <p className="message__note">{t("conversation.message.interrupted")}</p>
       ) : null}

@@ -325,6 +325,11 @@ async fn should_relay_events_in_order_when_user_approves() {
         .collect();
     assert_eq!(
         kinds,
-        ["confirmationRequested", "confirmationClosed", "toolCall"]
+        [
+            "messageStored",
+            "confirmationRequested",
+            "confirmationClosed",
+            "toolCall"
+        ]
     );
 }

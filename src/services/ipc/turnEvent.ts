@@ -14,6 +14,7 @@ import { type Guard, hasFields, isCount, isOneOf, isOptional, isRecord, isString
 
 const EVENT_FIELDS: Readonly<Record<TurnEvent["kind"], Readonly<Record<string, Guard<unknown>>>>> =
   {
+    messageStored: {},
     textDelta: { text: isString },
     budgetAlert: {},
     toolCall: { tool: isString },

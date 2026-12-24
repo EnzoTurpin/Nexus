@@ -14,6 +14,8 @@ use super::display_text;
     rename_all_fields = "camelCase"
 )]
 pub enum TurnEventDto {
+    /// Le message de l'utilisateur est enregistré.
+    MessageStored,
     TextDelta {
         text: String,
     },
@@ -72,6 +74,7 @@ impl TurnEventDto {
     /// Événement à transmettre à l'interface, `None` pour un signal interne à la session.
     pub(crate) fn from_agent(event: TurnEvent) -> Option<Self> {
         Some(match event {
+            TurnEvent::MessageStored => Self::MessageStored,
             TurnEvent::TextDelta(text) => Self::TextDelta { text },
             TurnEvent::BudgetAlert => Self::BudgetAlert,
             TurnEvent::ToolCall(tool) => Self::ToolCall { tool },
@@ -111,6 +114,18 @@ mod tests {
 
         // Assert
         assert!(event.is_none());
+    }
+
+    #[test]
+    fn should_send_only_kind_when_message_stored() {
+        // Arrange
+        let event = TurnEventDto::from_agent(TurnEvent::MessageStored).expect("événement transmis");
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(sent, json!({ "kind": "messageStored" }));
     }
 
     #[test]

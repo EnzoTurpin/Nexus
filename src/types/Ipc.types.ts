@@ -251,6 +251,8 @@ export type ConfirmationAction =
 export type WindowGesture = "click" | "scroll" | "press" | "write";
 
 export type TurnEvent =
+  /** Le message de l'utilisateur est enregistré : un échec qui suit ne le perd plus. */
+  | { readonly kind: "messageStored" }
   | { readonly kind: "textDelta"; readonly text: string }
   | { readonly kind: "budgetAlert" }
   | { readonly kind: "toolCall"; readonly tool: string }

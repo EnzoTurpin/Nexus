@@ -31,9 +31,10 @@ l'interface parle au cœur Rust, et qui a le droit de faire quoi au premier lanc
 
 ### Streaming et confirmations
 
-- Un tour envoie ses événements par un `tauri::ipc::Channel`, propre à l'appel : texte, alerte de
-  budget, appel d'outil, demande et fermeture de confirmation, compaction, redémarrage de
-  conversation. Aucun événement global, sauf `emergency-stop`, sans contenu.
+- Un tour envoie ses événements par un `tauri::ipc::Channel`, propre à l'appel : message
+  enregistré, texte, alerte de budget, appel d'outil, demande et fermeture de confirmation,
+  compaction, redémarrage de conversation. Aucun événement global, sauf `emergency-stop`, sans
+  contenu.
 - Chaque demande de confirmation porte un identifiant à usage unique (compteur de la session) et
   expire en refus au bout de 2 minutes. Une réponse à un identifiant inconnu, expiré ou déjà
   utilisé est refusée. L'expiration est consignée « refusée » dans le journal d'audit
