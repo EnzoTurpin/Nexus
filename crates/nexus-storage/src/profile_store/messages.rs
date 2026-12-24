@@ -26,21 +26,31 @@ impl ProfileStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         ensure_open(&transaction, conversation)?;
-        let seq = next_seq(&transaction, conversation)?;
-        transaction.execute(
-            "INSERT INTO messages (conversation_id, seq, kind, role, created_at_ms, body, \
-             search_text) VALUES (?1, ?2, 'message', ?3, ?4, ?5, ?6)",
-            params![
-                conversation.0,
-                seq,
-                message.role.as_str(),
-                to_millis(now),
-                message.body,
-                message.search_text,
-            ],
-        )?;
+        let seq = insert_message(&transaction, conversation, message, now)?;
         transaction.commit()?;
         Ok(Seq(seq))
+    }
+
+    /// Ajoute `messages` à la suite de la conversation ouverte : tous, ou aucun.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::ConversationNotOpen`] si la conversation est absente ou archivée.
+    pub fn append_messages(
+        &mut self,
+        conversation: ConversationId,
+        messages: &[NewMessage],
+        now: Timestamp,
+    ) -> Result<(), StorageError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        ensure_open(&transaction, conversation)?;
+        for message in messages {
+            insert_message(&transaction, conversation, message, now)?;
+        }
+        transaction.commit()?;
+        Ok(())
     }
 
     /// Ajoute un bloc de compaction à la suite de la conversation ouverte.
@@ -64,6 +74,28 @@ impl ProfileStore {
         transaction.commit()?;
         Ok(Seq(seq))
     }
+}
+
+fn insert_message(
+    connection: &Connection,
+    conversation: ConversationId,
+    message: &NewMessage,
+    now: Timestamp,
+) -> Result<i64, StorageError> {
+    let seq = next_seq(connection, conversation)?;
+    connection.execute(
+        "INSERT INTO messages (conversation_id, seq, kind, role, created_at_ms, body, \
+         search_text) VALUES (?1, ?2, 'message', ?3, ?4, ?5, ?6)",
+        params![
+            conversation.0,
+            seq,
+            message.role.as_str(),
+            to_millis(now),
+            message.body,
+            message.search_text,
+        ],
+    )?;
+    Ok(seq)
 }
 
 /// Insère un bloc de compaction dans une transaction déjà ouverte et renvoie son rang.
@@ -309,5 +341,49 @@ mod tests {
 
         // Assert
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn should_keep_no_message_when_one_of_them_is_refused() {
+        // Arrange
+        let (mut store, conversation) = store_with_conversation();
+        let unreadable = NewMessage {
+            role: Role::System,
+            body: "pas du JSON".to_owned(),
+            search_text: String::new(),
+        };
+
+        // Act
+        let result = store.append_messages(
+            conversation,
+            &[message(Role::User, "Bonjour"), unreadable],
+            now(),
+        );
+
+        // Assert
+        assert!(result.is_err());
+        let history = store
+            .conversation_history(conversation, 10, 1_000)
+            .expect("historique lu");
+        assert!(history.is_empty());
+    }
+
+    #[test]
+    fn should_keep_messages_in_order_when_added_together() {
+        // Arrange
+        let (mut store, conversation) = store_with_conversation();
+        let turn = ["Un", "Deux"].map(|text| message(Role::User, text));
+
+        // Act
+        store
+            .append_messages(conversation, &turn, now())
+            .expect("messages ajoutés");
+
+        // Assert
+        let history = store
+            .conversation_history(conversation, 10, 1_000)
+            .expect("historique lu");
+        let texts: Vec<&str> = history.iter().map(|entry| entry.text.as_str()).collect();
+        assert_eq!(texts, ["Un", "Deux"]);
     }
 }
