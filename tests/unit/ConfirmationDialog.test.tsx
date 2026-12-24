@@ -159,12 +159,13 @@ describe("ConfirmationDialog content", () => {
     ["tools.control.write", "Texte à écrire :"],
     ["tools.control.press", "Touche :"],
     ["tools.control.click", "Application :"],
+    ["tools.control.scroll", "Déjà écrit par NEXUS dans cette tâche :"],
   ])("should name each text when the action is %s", async (action, label) => {
     // Arrange
     const { turn } = await runningTurn();
 
     // Act
-    const dialog = ask(turn, { ...FORGET, action, place: "C:\\Documents\\a.txt" });
+    const dialog = ask(turn, { ...UPDATE, action, place: "C:\\Documents\\a.txt" });
 
     // Assert
     expect(within(dialog).getByText(label)).toBeTruthy();

@@ -115,6 +115,13 @@ pub trait PilotedWindow: Send + Sync {
     /// [`PilotError`] si la fenêtre a disparu ou si l'utilisateur se sert du PC.
     fn take_over(&self, cancel: &CancellationToken) -> Result<(), PilotError>;
 
+    /// Vérifie que la fenêtre est toujours devant et que l'utilisateur n'a touché à rien.
+    ///
+    /// # Errors
+    ///
+    /// [`PilotError`], ce qui a changé.
+    fn check(&self) -> Result<(), PilotError>;
+
     /// Image de la fenêtre, et d'elle seule, à la taille que donne `fit`. Les points des actions qui suivent
     /// s'y rapportent.
     ///
@@ -134,12 +141,12 @@ pub trait PilotedWindow: Send + Sync {
         fit: fn(u32, u32) -> (u32, u32),
     ) -> Result<Screenshot, PilotError>;
 
-    /// Élément que `act` toucherait, à montrer aux règles. Rien pour la molette, qui n'agit sur aucun.
+    /// Élément que `act` toucherait, à montrer aux règles.
     ///
     /// # Errors
     ///
     /// [`PilotError`] si l'élément ne se lit pas.
-    fn target(&self, act: &WindowAct) -> Result<Option<Target>, PilotError>;
+    fn target(&self, act: &WindowAct) -> Result<Target, PilotError>;
 
     /// Fait `act`, seulement si [`Self::target`] vient d'en lire l'élément et qu'il n'a pas changé.
     ///

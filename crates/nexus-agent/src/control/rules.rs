@@ -1,6 +1,6 @@
 //! Accord demandé pour une action, d'après l'élément qu'elle touche.
 
-use super::words::{names_harmless_action, names_program};
+use super::words::{holds_place, names_clipboard, names_harmless_action, names_program};
 
 /// Ce qu'une action demande.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,8 +28,12 @@ pub struct Target {
 pub enum TargetKind {
     /// Champ où l'on peut écrire.
     Text { multiline: bool },
-    /// Bouton, lien ou case.
+    /// Bouton ou case.
     Control,
+    /// Lien : il peut ouvrir une page dans le navigateur.
+    Link,
+    /// Liste déroulante, curseur ou nombre : la molette et les flèches en changent la valeur.
+    Adjustable,
     /// Élément d'une liste, d'un arbre ou d'un tableau : un double-clic peut ouvrir un fichier.
     Item,
     /// L'application ne décrit pas ce qu'il y a là.
@@ -69,13 +73,25 @@ pub fn for_click(target: &Target, times: usize) -> Permission {
     match target.kind {
         // Cliquer dans un champ n'y place que le curseur.
         TargetKind::Text { .. } => Permission::Granted,
-        _ if names_program(&target.names) => Permission::Refused,
-        TargetKind::Control | TargetKind::Item
-            if times == 1 && names_harmless_action(&target.names) =>
+        _ if names_program(&target.names) || names_clipboard(&target.names) => Permission::Refused,
+        TargetKind::Control | TargetKind::Item | TargetKind::Adjustable
+            if times == 1
+                && names_harmless_action(&target.names)
+                && !target.names.iter().any(|name| holds_place(name)) =>
         {
             Permission::Granted
         }
-        TargetKind::Control | TargetKind::Item | TargetKind::Unknown => Permission::Ask,
+        _ => Permission::Ask,
+    }
+}
+
+/// Accord pour tourner la molette au-dessus de `target`.
+#[must_use]
+pub fn for_scroll(target: &Target) -> Permission {
+    if target.kind == TargetKind::Adjustable {
+        Permission::Ask
+    } else {
+        Permission::Granted
     }
 }
 
@@ -87,7 +103,8 @@ pub fn for_text(target: &Target, text: &str) -> Permission {
     }
     match target.kind {
         TargetKind::Text { multiline } => match (text.contains('\n'), multiline) {
-            (false, _) => Permission::Granted,
+            (false, false) => for_line(text),
+            (false, true) => Permission::Granted,
             (true, true) => for_new_line(target),
             // Entrée y valide ou change de champ, peut-être vers un mot de passe : elle se demande à part.
             (true, false) => Permission::Refused,
@@ -96,7 +113,20 @@ pub fn for_text(target: &Target, text: &str) -> Permission {
         // Un navigateur décrit ses champs. S'il ne le fait pas encore, ce peut être un mot de passe.
         TargetKind::Unknown if target.in_browser => Permission::Refused,
         // Hors d'un champ, une lettre peut être un raccourci : « e » archive un message dans Gmail.
-        TargetKind::Control | TargetKind::Item | TargetKind::Unknown => Permission::Ask,
+        _ => Permission::Ask,
+    }
+}
+
+/// Un champ d'une ligne peut nommer un fichier à enregistrer, ou contenir une formule de tableur, qui sait
+/// envoyer des données.
+fn for_line(text: &str) -> Permission {
+    if names_program(&[text.to_owned()]) {
+        return Permission::Refused;
+    }
+    if holds_place(text) || text.trim_start().starts_with(['=', '+', '-', '@']) {
+        Permission::Ask
+    } else {
+        Permission::Granted
     }
 }
 
@@ -116,6 +146,8 @@ pub fn for_key(target: &Target, press: KeyPress) -> Permission {
         ControlKey::Escape if press.ctrl || press.shift => Permission::Refused,
         ControlKey::Tab if press.ctrl => Permission::Refused,
         ControlKey::Escape | ControlKey::Tab => Permission::Granted,
+        // Maj+Suppr coupe : le presse-papiers est à l'utilisateur.
+        ControlKey::Delete if press.shift => Permission::Refused,
         ControlKey::Space | ControlKey::Backspace | ControlKey::Delete if in_text => {
             Permission::Granted
         }
@@ -127,7 +159,7 @@ pub fn for_key(target: &Target, press: KeyPress) -> Permission {
         | ControlKey::Left
         | ControlKey::Right
         | ControlKey::Up
-        | ControlKey::Down => Permission::Granted,
+        | ControlKey::Down => for_scroll(target),
     }
 }
 
@@ -345,6 +377,85 @@ mod tests {
 
         // Assert
         assert_eq!(judged, cases.map(|(_, expected)| expected));
+    }
+
+    #[test]
+    fn should_judge_line_when_it_may_name_a_file_or_a_formula() {
+        // Arrange
+        let field = target(LINE, "Nom du fichier");
+        let texts = [
+            r"C:\Users\a\note.txt",
+            "=WEBSERVICE(A1)",
+            "x.bat",
+            "note.txt",
+        ];
+
+        // Act
+        let judged = texts.map(|text| for_text(&field, text));
+
+        // Assert
+        assert_eq!(
+            judged,
+            [
+                Permission::Ask,
+                Permission::Ask,
+                Permission::Refused,
+                Permission::Granted
+            ]
+        );
+    }
+
+    #[test]
+    fn should_ask_when_link_may_open_a_page() {
+        // Arrange
+        let targets = [
+            target(TargetKind::Link, "Suivant"),
+            target(TargetKind::Control, "exemple https://exemple.com"),
+        ];
+
+        // Act
+        let judged = targets.map(|target| for_click(&target, 1));
+
+        // Assert
+        assert_eq!(judged, [Permission::Ask; 2]);
+    }
+
+    #[test]
+    fn should_never_touch_clipboard_when_asked_by_click_or_key() {
+        // Arrange
+        let cut = KeyPress {
+            key: ControlKey::Delete,
+            ctrl: false,
+            shift: true,
+        };
+
+        // Act
+        let judged = [
+            for_click(&target(TargetKind::Control, "Coller"), 1),
+            for_key(&target(PAGE, ""), cut),
+        ];
+
+        // Assert
+        assert_eq!(judged, [Permission::Refused; 2]);
+    }
+
+    #[test]
+    fn should_ask_when_wheel_or_arrow_changes_a_value() {
+        // Arrange
+        let quantity = target(TargetKind::Adjustable, "Quantité");
+
+        // Act
+        let judged = [
+            for_scroll(&quantity),
+            for_key(&quantity, alone(ControlKey::Down)),
+            for_scroll(&target(PAGE, "")),
+        ];
+
+        // Assert
+        assert_eq!(
+            judged,
+            [Permission::Ask, Permission::Ask, Permission::Granted]
+        );
     }
 
     #[test]

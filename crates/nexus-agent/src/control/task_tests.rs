@@ -2,62 +2,19 @@
 
 use std::sync::Arc;
 
-use anthropic::types::beta::messages::BetaMessage;
 use nexus_core::MicroUsd;
 use nexus_storage::{ActionOutcome, AppList};
-use serde_json::{Value, json};
+use serde_json::json;
 
-use super::test_scene::{PAGE, Scene, choose, use_settings};
+use super::test_scene::{
+    PAGE, Scene, asking, asking_for, choose, click, done, editor, looking, send_button, typing,
+    use_settings, with_input,
+};
 use super::test_window::FakeWindow;
-use super::{CallReason, PilotError, TargetKind};
+use super::{CallReason, PilotError};
 use crate::confirmation::ConfirmationAnswer;
-use crate::test_support::{reply, settings};
-
-/// Réponse de Claude qui demande `gestures`, dans l'ordre, pour `input_tokens` jetons lus.
-fn asking_for(gestures: &[(&str, Value)], input_tokens: u64) -> BetaMessage {
-    let calls: Vec<Value> = gestures
-        .iter()
-        .enumerate()
-        .map(|(index, (name, input))| {
-            json!({ "type": "tool_use", "id": format!("toolu_{index}"), "name": name,
-                    "toolset_name": "computer", "input": input })
-        })
-        .collect();
-    serde_json::from_value(json!({
-        "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
-        "content": calls, "stop_reason": "tool_use", "stop_sequence": null,
-        "usage": { "input_tokens": input_tokens, "output_tokens": 100 }
-    }))
-    .expect("message valide")
-}
-
-fn asking(gestures: &[(&str, Value)]) -> BetaMessage {
-    asking_for(gestures, 1_000)
-}
-
-fn done() -> BetaMessage {
-    reply("C'est écrit.", "end_turn")
-}
-
-fn typing(text: &str) -> (&'static str, Value) {
-    ("type", json!({ "text": text }))
-}
-
-fn looking() -> (&'static str, Value) {
-    ("screenshot", json!({}))
-}
-
-fn editor() -> FakeWindow {
-    FakeWindow::showing(PAGE, "Éditeur")
-}
-
-fn send_button() -> FakeWindow {
-    FakeWindow::showing(TargetKind::Control, "Envoyer")
-}
-
-fn click() -> (&'static str, Value) {
-    ("left_click", json!({ "coordinate": [0, 0] }))
-}
+use crate::settings::TurnSettings;
+use crate::test_support::settings;
 
 #[tokio::test]
 async fn should_do_gestures_in_order_when_claude_asks() {
@@ -347,7 +304,14 @@ async fn should_stop_when_user_does_not_extend() {
 async fn should_send_nothing_when_monthly_budget_is_spent() {
     // Arrange
     let mut scene = Scene::new(editor(), ConfirmationAnswer::Approved, vec![]);
-    scene.context.side.monthly_budget = Some(MicroUsd::from_micros(0));
+    // Baissé pendant la tâche : seuls les réglages le savent.
+    use_settings(
+        &mut scene.context,
+        TurnSettings {
+            monthly_budget: Some(MicroUsd::from_micros(0)),
+            ..with_input()
+        },
+    );
 
     // Act
     let report = scene.run().await.expect("tâche finie");
@@ -406,4 +370,125 @@ async fn should_press_each_time_when_key_repeats() {
 
     // Assert
     assert_eq!(report.steps, 3);
+}
+
+#[tokio::test]
+async fn should_show_what_was_written_when_a_key_is_sensitive() {
+    // Arrange
+    let save = ("key", json!({ "text": "ctrl+s" }));
+    let scene = Scene::new(
+        editor(),
+        ConfirmationAnswer::Approved,
+        vec![asking(&[typing("Bonjour"), save.clone(), save]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert : montré une fois, il n'est plus à revoir.
+    let shown: Vec<_> = scene
+        .confirmer
+        .requests()
+        .into_iter()
+        .map(|asked| asked.text.replaced)
+        .collect();
+    assert_eq!(shown, [Some("Bonjour".to_owned()), None]);
+}
+
+#[tokio::test]
+async fn should_ask_when_unseen_text_would_not_fit_in_the_box() {
+    // Arrange
+    let page = "a".repeat(1_000);
+    let scene = Scene::new(
+        editor(),
+        ConfirmationAnswer::Approved,
+        vec![asking(&vec![typing(&page); 6]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(scene.confirmer.requests().len(), 1);
+}
+
+#[tokio::test]
+async fn should_not_ask_when_user_already_moved() {
+    // Arrange
+    let mut window = send_button();
+    window.moved = Some(PilotError::UserActive);
+    let scene = Scene::new(
+        window,
+        ConfirmationAnswer::Approved,
+        vec![asking(&[click()])],
+    );
+
+    // Act
+    let report = scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert!(
+        report
+            .stopped
+            .is_some_and(|reason| reason.contains("touché"))
+    );
+    assert!(scene.confirmer.requests().is_empty());
+}
+
+#[tokio::test]
+async fn should_send_nothing_when_window_cannot_be_taken_over() {
+    // Arrange
+    let mut window = editor();
+    window.refusal = Some(PilotError::Covered);
+    let scene = Scene::new(window, ConfirmationAnswer::Approved, vec![]);
+
+    // Act
+    let report = scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert!(
+        report
+            .stopped
+            .is_some_and(|reason| reason.contains("devant"))
+    );
+    assert!(scene.mock.requests().is_empty());
+}
+
+#[tokio::test]
+async fn should_say_gesture_is_done_when_only_the_picture_fails() {
+    // Arrange
+    let mut window = editor();
+    window.blind = Some(PilotError::Unavailable);
+    let scene = Scene::new(
+        window,
+        ConfirmationAnswer::Approved,
+        vec![asking(&[typing("Bonjour")]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert!(
+        scene.results(1)[0]
+            .to_string()
+            .contains("OK, mais sans image")
+    );
+}
+
+#[tokio::test]
+async fn should_count_each_press_when_keys_repeat() {
+    // Arrange : 40 appuis en deux gestes.
+    let down = ("key", json!({ "text": "Down", "repeat": 20 }));
+    let scene = Scene::new(
+        editor(),
+        ConfirmationAnswer::Rejected,
+        vec![asking(&[down.clone(), down])],
+    );
+
+    // Act
+    let report = scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(report.steps, 30);
 }

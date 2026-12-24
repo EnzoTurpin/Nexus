@@ -25,6 +25,12 @@ const SENSITIVE_WORDS: &str = "
     bid bin cut don donner format formater formatter go log login logoff logon logout ok oui run vide vider
     vire yes";
 
+/// Premiers mots d'un bouton qui touche au presse-papiers : il est à l'utilisateur.
+const CLIPBOARD: &str = "coller collez paste copier copiez copy couper coupez cut";
+
+/// Marques d'une adresse ou d'un chemin, qui mènent un texte hors du champ où il est écrit.
+const PLACES: [&str; 5] = ["\\", ":/", "../", "shell:", "www."];
+
 /// Codes et noms de monnaies : un bouton qui affiche un prix achète souvent.
 const CURRENCIES: &str = "cad chf dollar dollars eur euro euros gbp usd";
 
@@ -57,6 +63,21 @@ pub(super) fn names_program(names: &[String]) -> bool {
             .filter_map(|word| word.trim_end_matches('.').rsplit_once('.'))
             .any(|(_, extension)| holds(PROGRAMS, extension))
     })
+}
+
+/// Vrai si l'un des `names` commence par coller, copier ou couper.
+pub(super) fn names_clipboard(names: &[String]) -> bool {
+    names.iter().any(|name| {
+        words(name)
+            .next()
+            .is_some_and(|word| holds(CLIPBOARD, &word))
+    })
+}
+
+/// Vrai si `text` contient une adresse, un chemin ou une variable de Windows.
+pub(super) fn holds_place(text: &str) -> bool {
+    let text = folded(text);
+    PLACES.iter().any(|mark| text.contains(mark)) || text.matches('%').count() > 1
 }
 
 fn words(name: &str) -> impl Iterator<Item = String> {
@@ -247,6 +268,44 @@ mod tests {
 
         // Assert
         assert_eq!(programs, [true, true, true, false, false]);
+    }
+
+    #[test]
+    fn should_recognise_clipboard_when_button_starts_with_it() {
+        // Arrange
+        let names = [
+            "Coller\tCtrl+V",
+            "Cut",
+            "Copier l'image",
+            "Collection",
+            "Coupe du monde",
+        ];
+
+        // Act
+        let found = names.map(|name| names_clipboard(&[name.to_owned()]));
+
+        // Assert
+        assert_eq!(found, [true, true, true, false, false]);
+    }
+
+    #[test]
+    fn should_recognise_place_when_text_is_a_path_or_an_address() {
+        // Arrange
+        let texts = [
+            r"C:\Users",
+            "c:/temp",
+            "%appdata%",
+            "shell:startup",
+            "https://exemple.com",
+            "24/12 à 50 %",
+            "Bonjour...",
+        ];
+
+        // Act
+        let found = texts.map(holds_place);
+
+        // Assert
+        assert_eq!(found, [true, true, true, true, true, false, false]);
     }
 
     #[test]

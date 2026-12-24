@@ -147,10 +147,10 @@ async fn should_refuse_before_asking_when_budget_is_spent() {
     context.side.monthly_budget = Some(MicroUsd::from_micros(0));
 
     // Act
-    let checked = call(open_window(), "Bloc-notes").check(&context).await;
+    let shown = call(open_window(), "Bloc-notes").summary(&context).await;
 
     // Assert
-    assert!(checked.is_err());
+    assert!(shown.is_err());
 }
 
 #[tokio::test]

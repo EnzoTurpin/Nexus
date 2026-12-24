@@ -5,7 +5,7 @@ use std::time::Duration;
 use windows::Win32::Foundation::{HWND, LPARAM, POINT};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, FindWindowExW, GA_ROOT, GA_ROOTOWNER, GUITHREADINFO, GetAncestor,
-    GetForegroundWindow, GetGUIThreadInfo, GetLastActivePopup, GetWindowThreadProcessId,
+    GetForegroundWindow, GetGUIThreadInfo, GetLastActivePopup, GetWindowThreadProcessId, IsWindow,
     SetForegroundWindow, WindowFromPoint,
 };
 use windows::core::{BOOL, w};
@@ -182,6 +182,10 @@ impl ControlledWindow {
         }
         if watch.has_moved() {
             return Err(ControlError::UserActive);
+        }
+        // SAFETY: Windows accepte une fenêtre disparue, et le dit.
+        if !unsafe { IsWindow(Some(self.handle())) }.as_bool() {
+            return Err(ControlError::NoWindow);
         }
         // SAFETY: aucun argument ; la fenêtre peut être nulle, et n'est alors pas à la tâche.
         if self.owns(unsafe { GetForegroundWindow() }) {

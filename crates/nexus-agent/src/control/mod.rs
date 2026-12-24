@@ -21,5 +21,5 @@ pub use pilot::{
     WindowAct, WindowPilot,
 };
 pub use rules::{
-    ControlKey, KeyPress, Permission, Target, TargetKind, for_click, for_key, for_text,
+    ControlKey, KeyPress, Permission, Target, TargetKind, for_click, for_key, for_scroll, for_text,
 };

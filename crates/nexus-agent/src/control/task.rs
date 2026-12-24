@@ -2,6 +2,7 @@
 //! NEXUS les fait un par un. Tout se passe dans des requêtes à part ; les images disparaissent à la fin.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use anthropic::types::beta::messages::{
     BetaBase64ImageSourceMediaType, BetaContentBlockParam, BetaImageBlockParam, BetaMessage,
@@ -18,6 +19,7 @@ use crate::error::AgentError;
 use crate::model::MODEL;
 use crate::screen::{Screenshot, encode, fitted_within};
 use crate::settings::current;
+use crate::side::SideRequests;
 use crate::tools::ToolContext;
 
 /// Nom de l'outil qui lance une tâche.
@@ -35,6 +37,9 @@ const MAX_IMAGES_BYTES: usize = 18_000_000;
 /// Une partie de la fenêtre est agrandie jusque-là pour rendre lisible un petit texte.
 const MAX_ZOOM: u32 = 3;
 
+/// Temps laissé à l'application pour réagir avant une image : trop tôt, Claude croirait le geste manqué.
+const SETTLING: Duration = Duration::from_millis(400);
+
 /// Texte exact attendu par l'API pour les gestes qui suivent un échec.
 const HALTED: &str = "Not executed: an earlier computer action in this turn failed.";
 const DONE: &str = "OK";
@@ -48,6 +53,7 @@ const PASSWORD: &str = "NEXUS n'écrit jamais dans un champ de mot de passe.";
 const CHANGED: &str = "La cible a changé juste avant l'action. Reprends une capture.";
 const UNSUPPORTED: &str = "Point hors de la dernière capture, ou touche impossible à taper.";
 const UNAVAILABLE: &str = "L'application n'a pas répondu. Reprends une capture.";
+const SILENT: &str = "Windows ou l'application n'a pas répondu : la tâche s'est arrêtée.";
 const NOT_ALLOWED: &str =
     "L'autorisation a été retirée dans les réglages : la tâche s'est arrêtée.";
 const NOT_EXTENDED: &str =
@@ -92,6 +98,14 @@ impl PilotError {
             Self::NoWindow | Self::Elevated => CLOSED,
         }))
     }
+
+    /// Fin de la tâche, quand rien d'autre ne peut être essayé.
+    pub(super) const fn ending(self) -> Stop {
+        match self.told() {
+            Err(stop) => stop,
+            Ok(_) => Stop::Ended(SILENT),
+        }
+    }
 }
 
 /// Application de la tâche.
@@ -115,6 +129,10 @@ pub(crate) struct Task<'a> {
     /// Gestes faits depuis le début.
     pub(super) steps: u32,
     images_bytes: usize,
+    /// Texte écrit depuis le dernier accord, à montrer au suivant.
+    pub(super) written: String,
+    /// Un geste vient d'être fait : l'application y réagit peut-être encore.
+    pub(super) is_settling: bool,
 }
 
 /// Ce que la tâche a donné. Le texte vient de Claude, qui a lu la fenêtre : c'est un contenu extérieur.
@@ -143,6 +161,8 @@ impl<'a> Task<'a> {
             actions: 0,
             steps: 0,
             images_bytes: 0,
+            written: String::new(),
+            is_settling: false,
         }
     }
 
@@ -194,11 +214,12 @@ impl<'a> Task<'a> {
     }
 
     async fn ask(&mut self, messages: Vec<BetaMessageParam>) -> Result<BetaMessage, Stop> {
-        let asked = self
-            .context
-            .side
-            .ask_priced(request(messages), &MODEL)
-            .await;
+        // Le budget a pu baisser depuis le début de la tâche.
+        let side = SideRequests {
+            monthly_budget: current(&self.context.settings).monthly_budget,
+            ..self.context.side.clone()
+        };
+        let asked = side.ask_priced(request(messages), &MODEL).await;
         if self.context.side.cancel.is_cancelled() {
             return Err(Stop::Cancelled);
         }
@@ -246,10 +267,12 @@ impl<'a> Task<'a> {
             }
         }
         if let Some(last) = last_done.filter(|_| !is_seen)
-            && let Ok(image) = self.look().await?
-            && let Some(result) = results.get_mut(last)
+            && let (Some(call), Some(result)) = (calls.get(last), results.get_mut(last))
         {
-            *result = result.clone().add_block(image);
+            *result = match self.look().await? {
+                Ok(image) => result.clone().add_block(image),
+                Err(message) => call.result(format!("{DONE}, mais sans image. {message}")),
+            };
         }
         Ok(results.into_iter().map(Into::into).collect())
     }
@@ -268,6 +291,7 @@ impl<'a> Task<'a> {
         match gesture {
             Gesture::Look => Ok(self.look().await?.map(|image| Some(Seen::Window(image)))),
             Gesture::Zoom(area) => {
+                self.settle().await?;
                 let part = self
                     .on_window(move |window| window.enlarged(area, enlarged_size))
                     .await?;
@@ -277,19 +301,16 @@ impl<'a> Task<'a> {
                 }
             }
             Gesture::Wait(wait) => {
-                tokio::select! {
-                    biased;
-                    () = self.context.side.cancel.cancelled() => Err(Stop::Cancelled),
-                    () = tokio::time::sleep(wait) => Ok(Ok(None)),
-                }
+                self.pause(wait).await?;
+                Ok(Ok(None))
             }
             Gesture::Act { act, repeat } => {
-                self.renew().await?;
-                self.actions += 1;
                 for _ in 0..repeat {
                     if self.context.side.cancel.is_cancelled() {
                         return Err(Stop::Cancelled);
                     }
+                    self.renew().await?;
+                    self.actions += 1;
                     if let Err(message) = self.step(&act).await? {
                         return Ok(Err(message));
                     }
@@ -299,7 +320,24 @@ impl<'a> Task<'a> {
         }
     }
 
+    /// Attend `wait`, sauf arrêt d'urgence.
+    async fn pause(&self, wait: Duration) -> Result<(), Stop> {
+        tokio::select! {
+            biased;
+            () = self.context.side.cancel.cancelled() => Err(Stop::Cancelled),
+            () = tokio::time::sleep(wait) => Ok(()),
+        }
+    }
+
+    async fn settle(&mut self) -> Result<(), Stop> {
+        if std::mem::take(&mut self.is_settling) {
+            self.pause(SETTLING).await?;
+        }
+        Ok(())
+    }
+
     async fn look(&mut self) -> Result<Result<BetaImageBlockParam, &'static str>, Stop> {
+        self.settle().await?;
         match self.on_window(|window| window.picture(window_size)).await? {
             Ok(image) => Ok(Ok(self.image(image).await?)),
             Err(message) => Ok(Err(message)),
@@ -309,7 +347,7 @@ impl<'a> Task<'a> {
     async fn image(&mut self, image: Screenshot) -> Result<BetaImageBlockParam, Stop> {
         let encoded = tokio::task::spawn_blocking(move || encode(&image))
             .await
-            .map_err(|_| Stop::Ended(INTERNAL))?
+            .map_err(|error| lost(&error))?
             .map_err(|_| Stop::Ended(INTERNAL))?;
         self.images_bytes += encoded.0.len();
         if self.images_bytes > MAX_IMAGES_BYTES {
@@ -379,14 +417,8 @@ impl<'a> Task<'a> {
         if self.context.side.cancel.is_cancelled() {
             return Err(Stop::Cancelled);
         }
-        match taken {
-            Ok(()) => Ok(()),
-            // Rien à essayer autrement : sans la main, la tâche s'arrête.
-            Err(error) => Err(match error.told() {
-                Err(stop) => stop,
-                Ok(_) => Stop::Ended(COVERED),
-            }),
-        }
+        // Rien à essayer autrement : sans la main, la tâche s'arrête.
+        taken.map_err(PilotError::ending)
     }
 
     /// Appelle la fenêtre ; un échec devient une raison pour Claude, ou la fin de la tâche.
@@ -410,7 +442,7 @@ impl<'a> Task<'a> {
     ) -> Result<Result<T, PilotError>, Stop> {
         let window = Arc::clone(&self.window);
         let called = tokio::task::spawn_blocking(move || call(window.as_ref())).await;
-        called.map_err(|_| Stop::Ended(INTERNAL))
+        called.map_err(|error| lost(&error))
     }
 
     pub(super) async fn on_pilot(
@@ -419,8 +451,14 @@ impl<'a> Task<'a> {
     ) -> Result<(), Stop> {
         let pilot = Arc::clone(&self.pilot);
         let called = tokio::task::spawn_blocking(move || call(pilot.as_ref())).await;
-        called.map_err(|_| Stop::Ended(INTERNAL))
+        called.map_err(|error| lost(&error))
     }
+}
+
+/// Appel à Windows interrompu par une panique.
+fn lost(error: &tokio::task::JoinError) -> Stop {
+    tracing::error!(%error, "appel à la fenêtre de la tâche interrompu");
+    Stop::Ended(INTERNAL)
 }
 
 /// Image rendue par un geste.

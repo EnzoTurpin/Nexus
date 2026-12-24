@@ -119,6 +119,10 @@ impl PilotedWindow for TaskWindow {
         Ok(())
     }
 
+    fn check(&self) -> Result<(), PilotError> {
+        self.window.ready(self.hold()?.watch()?).map_err(refused)
+    }
+
     fn picture(&self, fit: fn(u32, u32) -> (u32, u32)) -> Result<Screenshot, PilotError> {
         let mut hold = self.hold()?;
         let (image, frame) = self.window.picture(fit, hold.watch()?).map_err(refused)?;
@@ -143,12 +147,14 @@ impl PilotedWindow for TaskWindow {
         enlarged.map(screenshot).map_err(refused)
     }
 
-    fn target(&self, act: &WindowAct) -> Result<Option<Target>, PilotError> {
+    fn target(&self, act: &WindowAct) -> Result<Target, PilotError> {
         let mut hold = self.hold()?;
         hold.aimed = None;
         let element = match act {
-            WindowAct::Scroll { .. } => return Ok(None),
-            WindowAct::Click { at, .. } => self.window.element_at(hold.at(*at)?),
+            WindowAct::Scroll { at, .. } | WindowAct::Click { at, .. } => {
+                self.window.ready(hold.watch()?).map_err(refused)?;
+                self.window.element_at(hold.at(*at)?)
+            }
             WindowAct::Press(_) | WindowAct::Write(_) => self.window.focused(hold.watch()?),
         }
         .map_err(refused)?;
@@ -159,17 +165,13 @@ impl PilotedWindow for TaskWindow {
             in_browser: self.window.shows_web(),
         };
         hold.aimed = Some((act.clone(), element));
-        Ok(Some(target))
+        Ok(target)
     }
 
     fn perform(&self, act: &WindowAct) -> Result<(), PilotError> {
         let mut hold = self.hold()?;
         let aimed = hold.aimed.take();
         let watch = hold.watch()?;
-        if let WindowAct::Scroll { at, right, down } = act {
-            let scrolled = self.window.scroll(hold.at(*at)?, *right, *down, watch);
-            return scrolled.map_err(refused);
-        }
         // Les règles ont jugé cet élément pour cette action, et pour elle seule.
         let element = match &aimed {
             Some((judged, element)) if judged == act => element,
@@ -182,7 +184,9 @@ impl PilotedWindow for TaskWindow {
             }
             WindowAct::Press(press) => self.window.press(stroke(*press), element, watch),
             WindowAct::Write(text) => self.window.write(text, element, watch),
-            WindowAct::Scroll { .. } => return Err(PilotError::Unsupported),
+            WindowAct::Scroll { at, right, down } => {
+                self.window.scroll(hold.at(*at)?, *right, *down, watch)
+            }
         }
         .map_err(refused)
     }
@@ -200,6 +204,8 @@ const fn kind(kind: ElementKind) -> TargetKind {
     match kind {
         ElementKind::Text { multiline } => TargetKind::Text { multiline },
         ElementKind::Control => TargetKind::Control,
+        ElementKind::Link => TargetKind::Link,
+        ElementKind::Adjustable => TargetKind::Adjustable,
         ElementKind::Item => TargetKind::Item,
         ElementKind::Unknown => TargetKind::Unknown,
     }

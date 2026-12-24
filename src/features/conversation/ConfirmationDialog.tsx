@@ -176,14 +176,17 @@ const DETAIL_LABELS: Readonly<Partial<Record<ConfirmationAction, TranslationKey>
   "tools.files.append": "confirmation.dialog.added",
   "tools.control.use": "confirmation.dialog.task",
   "tools.control.extend": "confirmation.dialog.task",
+  "tools.control.click": "confirmation.dialog.detail",
+  "tools.control.scroll": "confirmation.dialog.detail",
   "tools.control.press": "confirmation.dialog.key",
   "tools.control.write": "confirmation.dialog.written",
 };
 
-function placeLabel(action: ConfirmationAction): TranslationKey {
+/** Une tâche dans une application montre où elle agit, et ce que NEXUS y a déjà écrit. */
+function contextLabels(action: ConfirmationAction): Record<"place" | "replaced", TranslationKey> {
   return action.startsWith("tools.control.")
-    ? "confirmation.dialog.application"
-    : "confirmation.dialog.place";
+    ? { place: "confirmation.dialog.application", replaced: "confirmation.dialog.alreadyWritten" }
+    : { place: "confirmation.dialog.place", replaced: "confirmation.dialog.replaced" };
 }
 
 /**
@@ -192,12 +195,13 @@ function placeLabel(action: ConfirmationAction): TranslationKey {
  */
 function RequestText({ request }: { readonly request: ConfirmationRequest }) {
   const { action, place, replaced, detail } = request;
+  const labels = contextLabels(action);
   const usual =
     replaced === undefined ? "confirmation.dialog.detail" : "confirmation.dialog.newText";
   return (
     <>
-      {place !== undefined && <Quote label={placeLabel(action)} text={place} />}
-      {replaced !== undefined && <Quote label="confirmation.dialog.replaced" text={replaced} />}
+      {place !== undefined && <Quote label={labels.place} text={place} />}
+      {replaced !== undefined && <Quote label={labels.replaced} text={replaced} />}
       <Quote label={DETAIL_LABELS[action] ?? usual} text={detail} />
     </>
   );

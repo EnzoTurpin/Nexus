@@ -36,6 +36,7 @@ export const tools = {
   "tools.control.use":
     "Prendre la souris et le clavier pour cette tâche, dans cette application. Ses images sont envoyées à Anthropic, jusqu'à 0,50 $.",
   "tools.control.click": "Cliquer sur cet élément",
+  "tools.control.scroll": "Changer cette valeur avec la molette",
   "tools.control.press": "Appuyer sur cette touche",
   "tools.control.write": "Écrire ce texte",
   "tools.control.extend":

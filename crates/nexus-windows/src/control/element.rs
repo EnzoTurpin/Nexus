@@ -75,9 +75,14 @@ impl Element {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElementKind {
     /// Champ où l'on peut écrire. `multiline` seulement si Windows le dit : Entrée y va à la ligne.
-    Text { multiline: bool },
-    /// Bouton, lien ou case.
+    Text {
+        multiline: bool,
+    },
+    /// Bouton ou case.
     Control,
+    Link,
+    /// Liste déroulante, curseur ou nombre.
+    Adjustable,
     /// Élément d'une liste, d'un arbre ou d'un tableau : un double-clic peut ouvrir un fichier.
     Item,
     /// Rien de précis : l'application ne décrit pas ce qu'il y a là.
@@ -187,8 +192,17 @@ fn clickable(control: UIA_CONTROLTYPE_ID) -> ElementKind {
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
     ];
+    let adjustable = [
+        UIA_ComboBoxControlTypeId,
+        UIA_SliderControlTypeId,
+        UIA_SpinnerControlTypeId,
+    ];
     if items.contains(&control) {
         ElementKind::Item
+    } else if adjustable.contains(&control) {
+        ElementKind::Adjustable
+    } else if control == UIA_HyperlinkControlTypeId {
+        ElementKind::Link
     } else {
         ElementKind::Control
     }
