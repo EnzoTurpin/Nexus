@@ -6,10 +6,12 @@ use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromWindow,
 };
 
+pub(crate) use owned::capture_owned;
 use pixels::copy_area;
 use windows_seen::HiddenWindows;
-pub(crate) use windows_seen::{chosen, class_name, list_windows};
+pub(crate) use windows_seen::{applications, chosen, class_name, list_windows};
 
+mod owned;
 mod pixels;
 mod windows_seen;
 

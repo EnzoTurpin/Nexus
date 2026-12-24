@@ -35,6 +35,16 @@ pub(crate) struct Seen {
     role: Role,
 }
 
+impl Seen {
+    pub(super) const fn window(&self) -> HWND {
+        self.window
+    }
+
+    pub(super) const fn is_own(&self) -> bool {
+        self.is_own
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Role {
     /// Fenêtre d'application.
@@ -54,6 +64,14 @@ pub(crate) fn chosen(windows: &[Seen]) -> Option<HWND> {
         .find(|seen| seen.is_foreground && seen.role != Role::System)
         .or_else(|| applications().find(|seen| !seen.is_topmost))
         .or_else(|| applications().next())
+        .map(|seen| seen.window)
+}
+
+/// Fenêtres d'application des autres programmes, de l'avant vers l'arrière.
+pub(crate) fn applications(windows: &[Seen]) -> impl Iterator<Item = HWND> {
+    windows
+        .iter()
+        .filter(|seen| !seen.is_own && seen.role == Role::Application)
         .map(|seen| seen.window)
 }
 
@@ -123,7 +141,7 @@ fn is_own(window: HWND) -> bool {
 }
 
 /// Vrai pour une fenêtre dite visible que Windows ne montre pas, par exemple sur un autre bureau virtuel.
-fn is_cloaked(window: HWND) -> bool {
+pub(super) fn is_cloaked(window: HWND) -> bool {
     let mut cloaked = 0_u32;
     // SAFETY: une fenêtre disparue est refusée par Windows. `cloaked` est une variable locale de la
     // taille annoncée, vivante pendant l'appel.
