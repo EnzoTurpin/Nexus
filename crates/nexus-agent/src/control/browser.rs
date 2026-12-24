@@ -130,17 +130,17 @@ fn for_link(
 
 /// Touches sans effet hors de la page. Dans un champ, les flèches haut et bas choisissent une suggestion du
 /// navigateur : il remplirait le formulaire avec les données ou le mot de passe de l'utilisateur. Une page peut
-/// présenter un champ comme un bouton : elles ne servent qu'à la page elle-même et aux listes.
+/// présenter un champ comme autre chose : elles ne servent qu'aux listes, et la molette fait défiler.
 fn is_page_key(press: KeyPress, target: &Target) -> bool {
     let is_text = matches!(target.kind, TargetKind::Text { .. });
-    let scrolls = !is_text && (target.kind == TargetKind::Unknown || target.is_adjustable);
+    let is_list = !is_text && target.is_adjustable;
     match press.key {
         ControlKey::Character(letter) => {
             is_text && matches!(letter.to_ascii_lowercase(), 'a' | 'b' | 'i' | 'y' | 'z')
         }
         // Avec Ctrl, les touches de page changent d'onglet.
         ControlKey::Up | ControlKey::Down | ControlKey::PageUp | ControlKey::PageDown => {
-            scrolls && !press.ctrl
+            is_list && !press.ctrl
         }
         ControlKey::Space | ControlKey::Backspace | ControlKey::Delete => !press.ctrl || is_text,
         _ => true,
@@ -192,12 +192,12 @@ pub(super) fn for_address(text: &str, added: &[String]) -> Permission {
     if text.contains(|character: char| character.is_control() || "\\|;".contains(character)) {
         return Permission::Refused;
     }
-    // Le navigateur lit aussi ces signes dans un nom de site ; « @ » y cache le vrai, ou ouvre l'historique.
-    let start = text.split(['/', '?', '#']).next().unwrap_or_default();
-    if start.contains(['@', '%', '。', '．', '｡']) {
+    let bare = text.trim_start_matches(|character: char| !character.is_alphanumeric());
+    // Avec et sans les signes de tête : « @ » en tête ouvre l'historique, et une barre oblique y est ignorée.
+    if hides_site(text) || hides_site(bare) {
         return Permission::Refused;
     }
-    let text = text.trim_start_matches(|character: char| !character.is_alphanumeric());
+    let text = bare;
     if !is_address(text) {
         return Permission::Granted;
     }
@@ -208,6 +208,15 @@ pub(super) fn for_address(text: &str, added: &[String]) -> Permission {
     } else {
         Permission::Refused
     }
+}
+
+/// Vrai si le début de `text` a des signes que le navigateur lit autrement dans un nom de site : « @ » cache le
+/// vrai nom, les autres deviennent des lettres ou des points ordinaires.
+fn hides_site(text: &str) -> bool {
+    let start = text.split(['/', '?', '#']).next().unwrap_or_default();
+    start.contains(|character: char| {
+        matches!(character, '@' | '%' | '。' | '｡' | '\u{FF01}'..='\u{FF5E}')
+    })
 }
 
 /// Vrai si le navigateur peut lire `text` comme une adresse plutôt qu'une recherche ; dans le doute, oui.

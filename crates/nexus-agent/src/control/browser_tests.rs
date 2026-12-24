@@ -187,6 +187,10 @@ fn should_refuse_address_when_it_leads_elsewhere() {
         "paypal。com",
         "paypal%2Ecom",
         "Localhost",
+        "ｌocalhost",
+        "/a b:c@paypal.com",
+        "/paypal%2Ecom",
+        "/paypal。com",
         "évian:80",
     ];
 
@@ -361,7 +365,10 @@ fn should_refuse_arrow_when_field_may_pass_for_a_button() {
     let judged = targets.map(|target| for_browser(&press(ControlKey::Down), &target, &sites()));
 
     // Assert
-    assert_eq!(judged, [Some(Permission::Refused), None, None]);
+    assert_eq!(
+        judged,
+        [Some(Permission::Refused), Some(Permission::Refused), None]
+    );
 }
 
 #[test]
