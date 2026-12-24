@@ -53,7 +53,10 @@ dit pas d'avance ce qu'il déclenche.
     reste visible dans l'image de la page.
   - La page défile à la molette. Hors d'une liste, les flèches haut et bas sont refusées : dans un champ, elles
     choisissent une suggestion du navigateur, qui remplirait le formulaire avec les données de l'utilisateur.
-    Ctrl avec une touche de page change d'onglet, et est refusé.
+    Ctrl avec une touche de page change d'onglet, et est refusé. Tab, sur un élément qui se règle, demande un
+    accord : une page peut y cacher un champ.
+  - Une adresse déguisée par des lettres rares ou des signes invisibles, que le navigateur ramène à une adresse
+    ordinaire, est refusée dans la barre d'adresse.
 - **D8. Dépense.** Une tâche dispose de 0,50 $ et de 30 actions. Arrivée à l'une des deux limites, elle se met en
   pause : une notification Windows et une boîte proposent une nouvelle tranche. Sans réponse en 2 minutes, elle
   s'arrête. Le budget du mois ([ADR-0012](0012-budget-par-profil.md)) reste infranchissable.

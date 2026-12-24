@@ -3,6 +3,8 @@
 
 use std::collections::BTreeSet;
 
+use unicode_normalization::UnicodeNormalization;
+
 use super::pilot::{MouseButton, WindowAct};
 use super::rules::{BrowserPart, ControlKey, KeyPress, Permission, Target, TargetKind};
 use super::sites::{holds_refused, is_new_tab, is_refused, site_name};
@@ -87,6 +89,12 @@ fn for_page(act: &WindowAct, target: &Target, sites: &Sites<'_>) -> Option<Permi
     if is_refused {
         return Some(Permission::Refused);
     }
+    // Une page peut déguiser un champ en curseur : après une flèche, Tab y accepterait une suggestion.
+    if !is_text && target.is_adjustable && is_tab(act) {
+        // Un accord de plus, jamais à la place d'un refus.
+        let refused = permission(act, target) == Permission::Refused;
+        return (!refused).then_some(Permission::Ask);
+    }
     match (act, target.kind, &target.value) {
         (WindowAct::Click { button, times, .. }, TargetKind::Link, Some(address)) => {
             let is_simple = *button == MouseButton::Left && *times == 1;
@@ -99,6 +107,16 @@ fn for_page(act: &WindowAct, target: &Target, sites: &Sites<'_>) -> Option<Permi
         }
         _ => None,
     }
+}
+
+const fn is_tab(act: &WindowAct) -> bool {
+    matches!(
+        act,
+        WindowAct::Press(KeyPress {
+            key: ControlKey::Tab,
+            ..
+        })
+    )
 }
 
 /// Accord pour suivre un lien dont l'adresse se lit : libre vers une page d'un site déjà accepté. Une adresse qui
@@ -194,7 +212,10 @@ pub(super) fn for_address(text: &str, added: &[String]) -> Permission {
     }
     let bare = text.trim_start_matches(|character: char| !character.is_alphanumeric());
     // Avec et sans les signes de tête : « @ » en tête ouvre l'historique, et une barre oblique y est ignorée.
-    if hides_site(text) || hides_site(bare) {
+    if [text, bare]
+        .iter()
+        .any(|text| hides_site(text) || is_disguised(text))
+    {
         return Permission::Refused;
     }
     let text = bare;
@@ -214,9 +235,37 @@ pub(super) fn for_address(text: &str, added: &[String]) -> Permission {
 /// vrai nom, les autres deviennent des lettres ou des points ordinaires.
 fn hides_site(text: &str) -> bool {
     let start = text.split(['/', '?', '#']).next().unwrap_or_default();
-    start.contains(|character: char| {
-        matches!(character, '@' | '%' | '。' | '｡' | '\u{FF01}'..='\u{FF5E}')
-    })
+    let is_encoded = start
+        .split('%')
+        .skip(1)
+        .any(|code| code.len() >= 2 && code.bytes().take(2).all(|byte| byte.is_ascii_hexdigit()));
+    is_encoded
+        || start.contains(|character: char| {
+            matches!(character, '@' | '。' | '｡' | '\u{FF01}'..='\u{FF5E}')
+        })
+}
+
+/// Vrai si des lettres, des points ou des signes invisibles cachent une adresse que le navigateur, lui, lira.
+fn is_disguised(text: &str) -> bool {
+    let start = text.split(['/', '?', '#']).next().unwrap_or_default();
+    let read: String = start
+        .chars()
+        .filter(|character| !is_invisible(*character))
+        .nfkc()
+        .collect();
+    // Un accent écrit en deux signes n'est pas un déguisement.
+    let shown: String = start.nfc().collect();
+    read != shown && (is_address(&read) || hides_site(&read))
+}
+
+/// Signes que le navigateur retire d'un nom de site.
+const fn is_invisible(character: char) -> bool {
+    matches!(
+        character,
+        '\u{AD}' | '\u{34F}' | '\u{180B}'..='\u{180F}' | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}'
+            | '\u{1BCA0}'..='\u{1BCA3}' | '\u{E0000}'..='\u{E0FFF}'
+    )
 }
 
 /// Vrai si le navigateur peut lire `text` comme une adresse plutôt qu'une recherche ; dans le doute, oui.

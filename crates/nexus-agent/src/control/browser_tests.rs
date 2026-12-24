@@ -372,6 +372,82 @@ fn should_refuse_arrow_when_field_may_pass_for_a_button() {
 }
 
 #[test]
+fn should_ask_for_tab_when_field_may_pass_for_a_slider() {
+    // Arrange
+    let mut slider = target(page(), TargetKind::Control, "Volume");
+    slider.is_adjustable = true;
+    let targets = [slider, target(page(), TargetKind::Control, "Suivant")];
+
+    // Act
+    let judged = targets.map(|target| for_browser(&press(ControlKey::Tab), &target, &sites()));
+
+    // Assert
+    assert_eq!(judged, [Some(Permission::Ask), None]);
+}
+
+#[test]
+fn should_leave_refusal_to_common_rules_when_tab_is_forbidden_on_a_slider() {
+    // Arrange
+    let mut slider = target(page(), TargetKind::Control, "Volume");
+    slider.is_adjustable = true;
+    let change_tab = WindowAct::Press(KeyPress {
+        key: ControlKey::Tab,
+        ctrl: true,
+        shift: false,
+    });
+    let mut password = slider.clone();
+    password.is_password = true;
+
+    // Act
+    let judged = [
+        for_browser(&change_tab, &slider, &sites()),
+        for_browser(&press(ControlKey::Tab), &password, &sites()),
+    ];
+
+    // Assert
+    assert_eq!(judged, [None, None]);
+}
+
+#[test]
+fn should_refuse_address_when_letters_or_signs_disguise_it() {
+    // Arrange
+    let texts = [
+        "localho\u{17F}t",
+        "\u{1D425}ocalhost",
+        "local\u{AD}host",
+        "local\u{200B}host",
+        "paypal\u{2024}com",
+        "/paypal\u{2024}com",
+        "local\u{E0100}host",
+        "paypal\u{FE6A}2Ecom",
+    ];
+
+    // Act
+    let judged = texts.map(|text| for_address(text, &[]));
+
+    // Assert
+    assert_eq!(judged, [Permission::Refused; 8]);
+}
+
+#[test]
+fn should_allow_search_when_its_letters_are_unusual() {
+    // Arrange
+    let texts = [
+        "re\u{301}cette crêpes",
+        "surface en m²",
+        "20 % de 50",
+        "100% coton",
+        "météo à Paris…",
+    ];
+
+    // Act
+    let judged = texts.map(|text| for_address(text, &[]));
+
+    // Assert
+    assert_eq!(judged, [Permission::Granted; 5]);
+}
+
+#[test]
 fn should_ask_when_frame_comes_from_another_site() {
     // Arrange
     let button = target(foreign_frame(), TargetKind::Control, "Suivant");
