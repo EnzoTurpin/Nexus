@@ -190,6 +190,20 @@ impl ProfileRegistry {
         Ok(profiles)
     }
 
+    /// Oublie toutes les échéances du profil, même sonnées ou manquées : sa base restaurée numérote
+    /// peut-être d'autres rappels.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si la base échoue.
+    pub fn forget_alarms(&mut self, profile: &ProfileId) -> Result<(), StorageError> {
+        self.connection.execute(
+            "DELETE FROM reminder_alarms WHERE profile_id = ?1",
+            [profile.as_str()],
+        )?;
+        Ok(())
+    }
+
     /// Retire la sonnerie de l'index, quel que soit son état.
     ///
     /// # Errors

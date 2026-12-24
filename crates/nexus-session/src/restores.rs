@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use jiff::civil::Date;
 use nexus_agent::SecretString;
 use nexus_core::ProfileId;
-use nexus_storage::{Backups, Installation, installations_in};
+use nexus_storage::{Backups, Installation, ProfileStore, installations_in};
 
 use crate::backups::SecondPlace;
 use crate::core::{AppCore, blocking};
@@ -28,15 +28,10 @@ impl AppCore {
             let Some(second) = second else {
                 return Ok(copies);
             };
-            if let Some(own) = second.backups() {
-                copies.extend(days_in(&own, BackupPlace::Folder, None, &id)?);
-            }
-            let chosen = Path::new(&second.folder);
-            for other in installations_in(chosen)? {
-                if other != second.installation {
-                    let backups = Backups::in_folder(chosen, &other);
-                    copies.extend(days_in(&backups, BackupPlace::Folder, Some(&other), &id)?);
-                }
+            // Un lecteur vide ou une clé abîmée n'empêche pas de restaurer depuis le PC.
+            match copies_outside(&second, &id) {
+                Ok(outside) => copies.extend(outside),
+                Err(error) => tracing::warn!(%error, "dossier des sauvegardes illisible"),
             }
             Ok(copies)
         })
@@ -70,15 +65,43 @@ impl AppCore {
         let _backup = self.backup_lock.lock().await;
         let second = self.second_place().await?;
         let (data_dir, now): (PathBuf, _) = (self.data_dir.clone(), self.clock.now());
-        blocking(move || {
+        // Les rappels d'avant ne sonnent plus : la base restaurée en numérote d'autres.
+        let _alarms = self.alarm_lock.lock().await;
+        let restored = blocking(move || {
             let backups = backups_of(&copy, &data_dir, second.as_ref())
                 .ok_or(nexus_storage::StorageError::BackupMissing)?;
-            Ok(backups.restore(&data_dir, day, &unlocked, now)?)
+            backups.restore(&data_dir, day, &unlocked, now)?;
+            Ok(ProfileStore::open(&data_dir, &unlocked)?.pending_alarms()?)
+        })
+        .await;
+        let alarms = restored?;
+        self.with_registry(move |registry| {
+            registry.forget_alarms(&id)?;
+            Ok(registry.replace_alarms(&id, &alarms)?)
         })
         .await?;
         drop(slot);
         Ok(())
     }
+}
+
+/// Copies du dossier choisi : celles de cette installation, puis des autres.
+fn copies_outside(
+    second: &SecondPlace,
+    id: &ProfileId,
+) -> Result<Vec<BackupCopyDto>, SessionError> {
+    let mut copies = Vec::new();
+    if let Some(own) = second.backups() {
+        copies.extend(days_in(&own, BackupPlace::Folder, None, id)?);
+    }
+    let chosen = Path::new(&second.folder);
+    for other in installations_in(chosen)? {
+        if other != second.installation {
+            let backups = Backups::in_folder(chosen, &other);
+            copies.extend(days_in(&backups, BackupPlace::Folder, Some(&other), id)?);
+        }
+    }
+    Ok(copies)
 }
 
 fn days_in(
@@ -117,8 +140,11 @@ fn backups_of(
 
 #[cfg(test)]
 mod tests {
+    use jiff::SignedDuration;
+    use nexus_storage::ReminderDraft;
+
     use super::*;
-    use crate::test_support::{Harness, pin, unlocked_harness};
+    use crate::test_support::{Harness, now, pin, unlocked_harness};
 
     fn today() -> BackupCopyDto {
         BackupCopyDto {
@@ -159,6 +185,40 @@ mod tests {
         // Assert
         assert!(restored.is_ok());
         assert!(harness.core.unlock_profile("melvyn", pin()).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn should_forget_later_reminder_when_profile_restored() {
+        // Arrange
+        let harness = unlocked_harness().await;
+        harness.core.back_up().await.expect("sauvegardé");
+        let session = harness.core.active().await.expect("session ouverte");
+        let later = ReminderDraft {
+            text: "appeler Maman".to_owned(),
+            due_at: now() + SignedDuration::from_hours(1),
+        };
+        let added = session
+            .store
+            .lock()
+            .expect("verrou libre")
+            .add_reminder(&later, now());
+        added.expect("rappel programmé");
+        drop(session);
+        harness.core.lock_profile().await.expect("verrouillé");
+
+        // Act
+        harness
+            .core
+            .restore_profile("melvyn", today(), pin())
+            .await
+            .expect("restauré");
+
+        // Assert
+        let next = harness
+            .core
+            .with_registry(|registry| Ok(registry.next_alarm()?))
+            .await;
+        assert_eq!(next.expect("index lu"), None);
     }
 
     #[tokio::test]

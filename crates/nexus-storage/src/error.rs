@@ -3,6 +3,7 @@
 //! Aucune variante ne porte de contenu : ni message, ni souvenir, ni PIN.
 
 use nexus_core::PinFormatError;
+use rusqlite::ErrorCode;
 
 /// Échec d'une opération de stockage.
 #[derive(Debug, thiserror::Error)]
@@ -85,4 +86,18 @@ pub enum StorageError {
     CorruptValue,
     #[error("valeur hors des limites de la base")]
     OutOfRange,
+}
+
+impl StorageError {
+    /// Vrai si le fichier lui-même est abîmé, et non le disque plein ou la base occupée.
+    pub(crate) fn is_damage(&self) -> bool {
+        match self {
+            Self::DamagedBackup => true,
+            Self::Sqlite(error) => matches!(
+                error.sqlite_error_code(),
+                Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase)
+            ),
+            _ => false,
+        }
+    }
 }

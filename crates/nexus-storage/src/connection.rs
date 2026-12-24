@@ -7,7 +7,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 
 use crate::error::StorageError;
 use crate::safety_copy;
@@ -34,6 +34,16 @@ pub(crate) fn open_file(path: &Path, migrations: &[&str]) -> Result<Connection, 
     Ok(connection)
 }
 
+/// Vrai si la base n'existe pas ou n'a aucun schéma.
+pub(crate) fn is_blank(path: &Path) -> Result<bool, StorageError> {
+    if !path.exists() {
+        return Ok(true);
+    }
+    let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    connection.busy_timeout(BUSY_TIMEOUT)?;
+    Ok(applied_migrations(&connection)? == 0)
+}
+
 /// Ouvre une base en mémoire, migrée : pour les tests et les essais.
 pub(crate) fn open_memory(migrations: &[&str]) -> Result<Connection, StorageError> {
     let mut connection = Connection::open_in_memory()?;
@@ -48,7 +58,10 @@ pub(crate) fn open_memory(migrations: &[&str]) -> Result<Connection, StorageErro
 ///   et ne peut donc pas contourner l'ajout seul ;
 /// - `secure_delete` : un contenu supprimé, comme un souvenir oublié, est écrasé dans la
 ///   base ; le journal WAL peut en garder une copie jusqu'au prochain point de contrôle.
-fn prepare(connection: &mut Connection, migrations: &[&str]) -> Result<(), StorageError> {
+pub(crate) fn prepare(
+    connection: &mut Connection,
+    migrations: &[&str],
+) -> Result<(), StorageError> {
     connection.busy_timeout(BUSY_TIMEOUT)?;
     connection.pragma_update(None, "foreign_keys", true)?;
     connection.pragma_update(None, "recursive_triggers", true)?;
