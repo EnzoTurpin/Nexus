@@ -23,7 +23,8 @@ const MAX_NAME_CHARS: usize = 200;
 const MAX_UNSEEN_CHARS: usize = 6_000;
 
 const NEVER: &str = "NEXUS ne fait jamais cela : mot de passe, paiement, programme à lancer, copier-coller, \
-     raccourci inconnu, onglet, menu ou téléchargement du navigateur. Fais autrement, ou termine la tâche en l'expliquant.";
+     raccourci inconnu, onglet, menu ou téléchargement du navigateur. Dans une page web, les flèches et les \
+     touches de page ne font pas défiler : utilise la molette. Fais autrement, ou termine la tâche en l'expliquant.";
 const REJECTED: &str = "L'utilisateur a refusé une action de la tâche, ou n'a pas répondu.";
 const BAD_LINE: &str = "Le champ contient le nom d'un programme, ou une adresse qui n'est pas celle d'un site : NEXUS ne le \
      valide pas. Efface-le ou \
