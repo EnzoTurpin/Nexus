@@ -16,6 +16,8 @@ export interface ChatEntry {
   readonly truncated: boolean;
   /** Réponse arrêtée avant sa fin : annulée, ou interrompue par une erreur. */
   readonly interrupted: boolean;
+  /** Message que le cœur n'a pas enregistré : NEXUS ne le connaît pas. */
+  readonly unsent: boolean;
 }
 
 /** Ce que NEXUS fait pendant que la réponse se prépare. */
@@ -57,6 +59,8 @@ export interface ConversationState {
   readonly turnError: unknown;
   /** Le dernier tour a mené sa réponse à son terme : la région annoncée le dit. */
   readonly replied: boolean;
+  /** Le cœur a enregistré le message du dernier tour. */
+  readonly stored: boolean;
   /** Compteur des clés des messages ajoutés pendant la session. */
   readonly added: number;
 }
@@ -80,6 +84,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   notices: [],
   turnError: null,
   replied: false,
+  stored: false,
   added: 0,
 };
 
@@ -103,7 +108,7 @@ export function conversationReducer(
     case "turnEnded":
       return endTurn(state, action.outcome, action.at);
     case "turnFailed":
-      return { ...closeReply(state, true, action.at), turnError: action.error };
+      return { ...closeReply(markUnsent(state), true, action.at), turnError: action.error };
     case "conversationCleared":
       // Un tour parti entre-temps garde son message : le cœur l'a reçu dans la nouvelle.
       if (state.live !== null) return state;
@@ -119,6 +124,7 @@ function fromHistory(entry: HistoryEntry): ChatEntry {
     at: entry.at,
     truncated: entry.truncated,
     interrupted: false,
+    unsent: false,
   };
 }
 
@@ -130,6 +136,7 @@ function startTurn(state: ConversationState, text: string, at: string): Conversa
     at,
     truncated: false,
     interrupted: false,
+    unsent: false,
   };
   return {
     ...state,
@@ -140,10 +147,27 @@ function startTurn(state: ConversationState, text: string, at: string): Conversa
     turnError: null,
     // Remis à faux pour que la réponse suivante soit annoncée à nouveau.
     replied: false,
+    stored: false,
   };
 }
 
+/** Marque le message du tour, si le cœur n'a pas dit l'avoir enregistré. */
+function markUnsent(state: ConversationState): ConversationState {
+  return state.stored ? state : withUnsent(state, true);
+}
+
+/** Change la marque du dernier message de l'utilisateur, celui du tour. */
+function withUnsent(state: ConversationState, unsent: boolean): ConversationState {
+  const index = state.entries.map((entry) => entry.role).lastIndexOf("user");
+  const entries = state.entries.map((entry, rank) =>
+    rank === index ? { ...entry, unsent } : entry,
+  );
+  return { ...state, entries };
+}
+
 function applyEvent(state: ConversationState, event: TurnEvent): ConversationState {
+  // Peut arriver après l'échec du tour, dont la réponse emprunte un autre chemin.
+  if (event.kind === "messageStored") return withUnsent({ ...state, stored: true }, false);
   const live = state.live;
   if (live === null) return state;
   switch (event.kind) {
@@ -191,7 +215,8 @@ function closeConfirmation(
 function endTurn(state: ConversationState, outcome: TurnOutcome, at: string): ConversationState {
   // Une réponse coupée par sa longueur ou par la limite d'actions est complète pour le cœur :
   // l'avis du tour dit pourquoi elle s'arrête, seule une annulation la marque interrompue.
-  const closed = closeReply(state, outcome === "cancelled", at);
+  const cancelled = outcome === "cancelled";
+  const closed = closeReply(cancelled ? markUnsent(state) : state, cancelled, at);
   if (outcome !== "completed") return withNotice(closed, outcome);
   return { ...closed, replied: true };
 }
@@ -207,6 +232,7 @@ function closeReply(state: ConversationState, interrupted: boolean, at: string):
     at,
     truncated: false,
     interrupted,
+    unsent: false,
   };
   return {
     ...state,

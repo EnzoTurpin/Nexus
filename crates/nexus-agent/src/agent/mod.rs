@@ -15,7 +15,7 @@ use crate::compaction::COMPACT_AT_INPUT_TOKENS;
 use crate::configuration::current_configuration;
 use crate::confirmation::Confirmer;
 use crate::error::AgentError;
-use crate::events::{TurnEvent, TurnOutcome};
+use crate::events::{TurnEvent, TurnOutcome, emit};
 use crate::files::Computer;
 use crate::settings::{TurnSettings, current};
 use crate::store::SharedStore;
@@ -210,6 +210,7 @@ impl Agent {
         // Le résumé a pu durer une minute : la date du message est relue.
         self.append_user_turn(conversation, text, self.clock.now())
             .await?;
+        emit(events, TurnEvent::MessageStored);
         let outside = self
             .store
             .run(move |store| store.outside_content(conversation))

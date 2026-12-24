@@ -38,6 +38,52 @@ function delta(text: string): ConversationAction {
   return { type: "turnEvent", event: { kind: "textDelta", text } };
 }
 
+const STORED: ConversationAction = { type: "turnEvent", event: { kind: "messageStored" } };
+const FAILED: ConversationAction = { type: "turnFailed", error: new Error("refus"), at: AT };
+const CANCELLED: ConversationAction = { type: "turnEnded", outcome: "cancelled", at: AT };
+
+describe("conversationReducer unsent messages", () => {
+  it("should mark the message unsent when the turn fails before it is stored", () => {
+    // Act
+    const state = after(LOADED, STARTED, FAILED);
+
+    // Assert
+    expect(state.entries.map((entry) => entry.unsent)).toEqual([true]);
+  });
+
+  it("should not mark the message when the turn fails after it is stored", () => {
+    // Act
+    const state = after(LOADED, STARTED, STORED, FAILED);
+
+    // Assert
+    expect(state.entries.map((entry) => entry.unsent)).toEqual([false]);
+  });
+
+  it("should mark the message unsent when the turn is cancelled before it is stored", () => {
+    // Act
+    const state = after(LOADED, STARTED, CANCELLED);
+
+    // Assert
+    expect(state.entries.map((entry) => entry.unsent)).toEqual([true]);
+  });
+
+  it("should remove the mark when the storage is announced after the failure", () => {
+    // Act
+    const state = after(LOADED, STARTED, FAILED, STORED);
+
+    // Assert
+    expect(state.entries.map((entry) => entry.unsent)).toEqual([false]);
+  });
+
+  it("should mark only the last message when a later turn fails", () => {
+    // Act
+    const state = after(LOADED, STARTED, STORED, CANCELLED, STARTED, FAILED);
+
+    // Assert
+    expect(state.entries.map((entry) => entry.unsent)).toEqual([false, true]);
+  });
+});
+
 describe("conversationReducer", () => {
   it("should key history entries by their rank when the history is loaded", () => {
     // Act

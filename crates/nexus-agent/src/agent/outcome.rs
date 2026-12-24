@@ -134,6 +134,7 @@ mod tests {
 
     use super::super::test_helpers::{monthly_spend, send, sent_json, stored_roles};
     use super::*;
+    use crate::events::TurnEvent;
     use crate::test_support::{
         agent_with, mock_agent, mock_client_with_timer, push_open_stream, reply, reply_events,
         reply_events_with_usage,
@@ -149,9 +150,9 @@ mod tests {
         let (sender, mut receiver) = unbounded_channel();
         let canceller = cancel.clone();
         let watcher = tokio::spawn(async move {
-            if receiver.recv().await.is_some() {
-                canceller.cancel();
-            }
+            // Le message enregistré est annoncé avant le premier morceau de réponse.
+            while !matches!(receiver.recv().await, Some(TurnEvent::TextDelta(_)) | None) {}
+            canceller.cancel();
         });
 
         // Act

@@ -216,6 +216,19 @@ describe("ConversationView sending", () => {
     expect(await screen.findByText("Le budget du mois est épuisé.")).toBeTruthy();
   });
 
+  it("should say the message was not sent when the core refuses it", async () => {
+    // Arrange
+    openProfile({ [IPC_COMMANDS.sendMessage]: reject({ code: "BUDGET_EXHAUSTED" }) });
+    render(<App />);
+    const { user } = await typeMessage("Encore une question");
+
+    // Act
+    await user.keyboard("{Enter}");
+
+    // Assert
+    expect(await screen.findByText(/Message non envoyé/)).toBeTruthy();
+  });
+
   it("should give the text back to the field when the turn fails", async () => {
     // Arrange
     openProfile({ [IPC_COMMANDS.sendMessage]: reject({ code: "BUDGET_EXHAUSTED" }) });

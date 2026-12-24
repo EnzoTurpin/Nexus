@@ -7,6 +7,8 @@ use tokio::sync::mpsc::UnboundedSender;
 /// Événement émis pendant un tour.
 #[derive(Clone, PartialEq, Eq)]
 pub enum TurnEvent {
+    /// Le message de l'utilisateur est enregistré : un échec qui suit ne le perd plus.
+    MessageStored,
     /// Morceau de texte de la réponse, dans l'ordre d'arrivée.
     TextDelta(String),
     /// Le seuil d'alerte du budget mensuel est atteint, pour la première fois ce mois-ci.
@@ -43,6 +45,7 @@ impl fmt::Debug for TurnEvent {
     // Le texte d'une réponse ne doit pas finir dans un journal (CLAUDE.md).
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::MessageStored => formatter.write_str("MessageStored"),
             Self::TextDelta(_) => formatter.write_str("TextDelta(..)"),
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
             Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),

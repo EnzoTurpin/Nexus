@@ -149,18 +149,20 @@ fn append_all(
 mod tests {
     use std::sync::Mutex;
 
+    use anthropic::transport::TransportError;
     use anthropic::transport::mock::MockHttpClient;
-    use nexus_core::{Capability, Decision, RiskLevel};
+    use nexus_core::{Capability, Decision, MicroUsd, RiskLevel};
     use nexus_storage::{AuditEntry, Role};
     use serde_json::{Value, json};
     use tokio::sync::mpsc::unbounded_channel;
     use tokio_util::sync::CancellationToken;
 
     use super::super::test_helpers::{
-        approving, audit_records, send_with, sent_messages, tool_agent,
+        approving, audit_records, send_with, sent_messages, stored_roles, tool_agent,
     };
     use super::*;
-    use crate::test_support::{now, reply, settings};
+    use crate::events::TurnEvent;
+    use crate::test_support::{mock_agent, now, reply, settings, settings_with_budget};
     use crate::tools::registry::ToolRegistry;
 
     /// Ouvre une conversation qui finit sur un appel de `remember` resté sans résultat.
@@ -314,5 +316,42 @@ mod tests {
         assert_eq!(roles, [json!("user"), json!("system")]);
         let current = store.lock().expect("verrou libre").current_conversation();
         assert_ne!(current.expect("conversation lue"), Some(corrupt));
+    }
+
+    #[tokio::test]
+    async fn should_say_message_is_stored_when_turn_fails_afterwards() {
+        // Arrange
+        let mock = MockHttpClient::new();
+        mock.push_error(TransportError::io("connexion coupée"));
+        let (mut agent, store) = mock_agent(&mock);
+        let (sender, mut receiver) = unbounded_channel();
+
+        // Act
+        let outcome = agent
+            .send("Bonjour", &sender, &CancellationToken::new())
+            .await;
+
+        // Assert
+        assert!(outcome.is_err());
+        assert_eq!(receiver.try_recv(), Ok(TurnEvent::MessageStored));
+        assert_eq!(stored_roles(&store), [Role::User, Role::System]);
+    }
+
+    #[tokio::test]
+    async fn should_not_say_message_is_stored_when_budget_exhausted() {
+        // Arrange
+        let mock = MockHttpClient::new();
+        let (mut agent, _store) = mock_agent(&mock);
+        let (sender, mut receiver) = unbounded_channel();
+        agent.use_settings(settings_with_budget(MicroUsd::from_micros(0)));
+
+        // Act
+        let outcome = agent
+            .send("Bonjour", &sender, &CancellationToken::new())
+            .await;
+
+        // Assert
+        assert!(outcome.is_err());
+        assert!(receiver.try_recv().is_err());
     }
 }
