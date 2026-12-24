@@ -12,6 +12,7 @@ pub mod folders;
 pub mod links;
 pub mod profile;
 pub mod reminders;
+pub mod routines;
 pub mod turn;
 pub mod voice;
 
@@ -55,6 +56,12 @@ pub const NAMES: &[&str] = &[
     "set_controlled_applications",
     "refused_sites",
     "set_refused_sites",
+    "routines",
+    "add_routine",
+    "set_routine_active",
+    "delete_routine",
+    "dismiss_routines",
+    "run_routine",
     "allowed_folders",
     "add_folder",
     "remove_folder",

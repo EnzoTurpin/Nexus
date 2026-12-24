@@ -319,12 +319,12 @@ d'abord ce qui protège les données, puis ce qui sert chaque jour.
     - 12b, fait : restaurer une copie depuis les paramètres généraux, PIN du profil redemandé.
     - Limite : un souvenir oublié reste dans les copies jusqu'à 7 jours, et une copie sur le même disque ne
       protège pas d'une panne du disque.
-13. **Routines.** Une demande faite à heure fixe (« chaque matin, résume ma journée »), sur
-    l'ordonnanceur des rappels.
+13. **Routines**, fait. Une demande faite à heure fixe (« chaque matin, résume ma journée »). Règles dans
+    l'[ADR-0025](adr/0025-routines.md).
     - 13a : créer, lister, suspendre et supprimer une routine, avec un plafond de dépense pour chacune ;
     - 13b : l'exécuter quand le profil est ouvert, sinon la signaler comme un rappel manqué.
-    - Une routine n'agit jamais seule : ce qui demande un accord le demande toujours, et le clavier et la
-      souris lui sont fermés.
+    - Une routine n'agit jamais seule : ce qui demande un accord le demande toujours, et l'écran, le clavier
+      et la souris lui sont fermés.
 14. **Tâches en plusieurs étapes.** NEXUS écrit son plan, le montre, puis coche chaque étape. Un modèle moins
     cher peut mener une étape délimitée ; ADR à rédiger, qui complète
     l'[ADR-0005](adr/0005-modele-et-effort.md).

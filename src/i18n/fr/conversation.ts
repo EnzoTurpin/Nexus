@@ -72,4 +72,7 @@ export const conversation = {
     "La demande de confirmation est restée sans réponse : l'action a été refusée.",
   "conversation.notice.toolLimitReached":
     "NEXUS a atteint la limite d'actions pour un message : demande-lui de continuer si besoin.",
+  "conversation.notice.routineCapReached":
+    "La routine a atteint son plafond de dépense et s'arrête là.",
+  "conversation.notice.routineRefused": "Claude a refusé cette routine.",
 } as const;

@@ -65,6 +65,20 @@ impl ProfileStore {
         micro_usd_from_i64(total)
     }
 
+    /// Dépense depuis `since`, compris.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si SQLite échoue.
+    pub fn spend_since(&self, since: Timestamp) -> Result<MicroUsd, StorageError> {
+        let total = self.connection.query_row(
+            "SELECT coalesce(sum(cost_micros), 0) FROM usage WHERE at_ms >= ?1",
+            [to_millis(since)],
+            |row| row.get(0),
+        )?;
+        micro_usd_from_i64(total)
+    }
+
     /// Réserve l'alerte des 80 % du mois de `now` : `true` au premier appel du mois seulement.
     ///
     /// # Errors

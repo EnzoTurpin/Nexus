@@ -51,6 +51,8 @@ export const TURN_OUTCOMES = [
   "refused",
   "cancelled",
   "toolLimitReached",
+  "routineCapReached",
+  "routineRefused",
 ] as const satisfies readonly TurnOutcome[];
 
 export const CLOSED_REASONS = [
@@ -163,6 +165,10 @@ export const IPC_ERROR_CODES = [
   "AUTOSTART_UNAVAILABLE",
   "UNKNOWN_APPLICATION",
   "INVALID_SITE",
+  "INVALID_ROUTINE",
+  "TOO_MANY_ROUTINES",
+  "ROUTINE_NOT_DUE",
+  "ROUTINE_NOT_FOUND",
   "APPLICATIONS_UNAVAILABLE",
   "FOLDER_REFUSED",
   "BACKUP_FOLDER_REFUSED",

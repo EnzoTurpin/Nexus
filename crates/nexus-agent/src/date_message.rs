@@ -28,7 +28,7 @@ pub(crate) fn date_message(now: Timestamp) -> BetaMessageParam {
     BetaMessageParam::system(date_text(now))
 }
 
-fn date_text(now: Timestamp) -> String {
+pub(crate) fn date_text(now: Timestamp) -> String {
     let local = paris_time(now);
     let month_index = usize::try_from(local.month() - 1).unwrap_or(0);
     let month = MONTHS.get(month_index).copied().unwrap_or("");

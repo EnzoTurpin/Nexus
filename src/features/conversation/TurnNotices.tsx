@@ -13,6 +13,8 @@ const NOTICE_TEXT: Readonly<Record<Notice, TranslationKey>> = {
   cancelled: "conversation.notice.cancelled",
   confirmationExpired: "conversation.notice.confirmationExpired",
   toolLimitReached: "conversation.notice.toolLimitReached",
+  routineCapReached: "conversation.notice.routineCapReached",
+  routineRefused: "conversation.notice.routineRefused",
 };
 
 interface TurnNoticesProps {

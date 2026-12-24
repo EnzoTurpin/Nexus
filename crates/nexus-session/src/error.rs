@@ -55,6 +55,13 @@ pub enum SessionError {
     /// Ce n'est pas le nom d'un site d'Internet, ou la liste est trop longue.
     #[error("site invalide")]
     InvalidSite,
+    #[error("routine hors des bornes permises")]
+    InvalidRoutine,
+    #[error("trop de routines")]
+    TooManyRoutines,
+    /// Déjà exécutée ou écartée, ou suspendue.
+    #[error("aucune échéance de cette routine n'attend")]
+    RoutineNotDue,
     /// Disque entier, dossier du système, de configuration ou de NEXUS, ou partage réseau.
     #[error("dossier refusé")]
     FolderRefused,

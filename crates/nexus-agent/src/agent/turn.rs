@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anthropic::types::beta::messages::BetaMessage;
-use nexus_core::Autonomy;
+use nexus_core::{Autonomy, CapabilitySet};
 use nexus_storage::{ConversationId, OutsideContent, OutsideSource};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 use super::Agent;
 use super::call_audit::Rules;
 use super::outcome::Step;
+use super::routine::{CLOSED, RoutineLimits};
 use super::unexecuted::Skip;
 use crate::budget::check_budget;
 use crate::client::StreamOutcome;
@@ -34,9 +35,23 @@ pub(super) struct TurnState {
     /// tour ou un tour précédent.
     outside: OutsideContent,
     last_context_tokens: u64,
+    /// Limites de la routine, si c'en est une.
+    routine: Option<RoutineLimits>,
 }
 
 impl TurnState {
+    /// État d'une routine, dans une conversation neuve.
+    pub(super) fn routine(limits: RoutineLimits) -> Self {
+        Self {
+            routine: Some(limits),
+            ..Self::default()
+        }
+    }
+
+    pub(super) const fn limits(&self) -> Option<RoutineLimits> {
+        self.routine
+    }
+
     /// État d'un tour qui commence dans une conversation qui a reçu `outside`.
     pub(super) fn starting(outside: OutsideContent) -> Self {
         Self {
@@ -79,16 +94,17 @@ impl TurnState {
     }
 
     /// Règles à appliquer à la suite de la conversation : après un contenu extérieur, le mode Libre ne
-    /// dispense plus de demander (ADR-0018, D6).
-    pub(super) const fn guarded(&self, settings: TurnSettings) -> Rules {
-        let settings = if self.outside.is_any() {
-            TurnSettings {
-                autonomy: Autonomy::Cautious,
-                ..settings
-            }
-        } else {
-            settings
-        };
+    /// dispense plus de demander (ADR-0018, D6). Une routine demande toujours, et n'a pas accès à
+    /// l'écran, au clavier ni à la souris (ADR-0025).
+    pub(super) fn guarded(&self, mut settings: TurnSettings) -> Rules {
+        if self.outside.is_any() || self.routine.is_some() {
+            settings.autonomy = Autonomy::Cautious;
+        }
+        if self.routine.is_some() {
+            settings.capabilities = CLOSED
+                .into_iter()
+                .fold(settings.capabilities, CapabilitySet::without);
+        }
         Rules {
             settings,
             read: self.outside,
@@ -128,6 +144,12 @@ impl Agent {
                 Step::Done(outcome) => return Ok(outcome),
                 Step::Calls(calls) => calls,
             };
+            if self.is_routine_spent(state).await? {
+                tracing::info!("plafond de la routine atteint");
+                self.answer_unexecuted(conversation, &calls, Skip::RoutineCap, state)
+                    .await?;
+                return Ok(TurnOutcome::RoutineCapReached);
+            }
             if state.iterations == MAX_TOOL_ITERATIONS {
                 tracing::warn!("limite d'appels d'outil atteinte");
                 self.answer_unexecuted(conversation, &calls, Skip::ToolLimit, state)

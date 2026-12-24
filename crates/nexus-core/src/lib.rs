@@ -13,6 +13,7 @@ pub mod pin_lockout;
 pub mod policy;
 pub mod profile;
 pub mod profile_id;
+pub mod routine;
 pub mod stored_code;
 
 pub use billing_month::BillingMonth;
@@ -28,4 +29,5 @@ pub use pin_lockout::{
 pub use policy::{Autonomy, Decision, RiskLevel, decide};
 pub use profile::{DisplayName, DisplayNameError, Profile};
 pub use profile_id::{ProfileId, ProfileIdError};
+pub use routine::RoutineSchedule;
 pub use stored_code::UnknownCode;

@@ -171,6 +171,8 @@ fn keep_permissions(incoming: &Path, current: Option<&Path>) -> Result<(), Stora
             )?;
         }
     }
+    // Une routine dépense sans demander : c'est à l'utilisateur de la reprendre.
+    transaction.execute("UPDATE main.routines SET active = 0", [])?;
     transaction.commit()?;
     Ok(())
 }

@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 use super::Agent;
 use super::call_audit::CallAudit;
 use super::outside_call::{TurnLink, unrecorded};
+use super::routine::{CLOSED, CLOSED_MESSAGE};
 use super::series::Stop;
 use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
@@ -76,7 +77,7 @@ impl Agent {
         };
         let audit = CallAudit::for_tool(tool, &state.guarded(self.settings()));
         if audit.decision == Decision::Deny {
-            let message = denied_message(audit.capability);
+            let message = refusal(audit.capability, state);
             return self.not_run(&audit, None, call, &message).await;
         }
         let limited = tool
@@ -297,5 +298,14 @@ impl Agent {
         self.store
             .run(move |store| store.record_action(&entry, now))
             .await
+    }
+}
+
+/// Refus d'une capacité absente : une routine n'en dispose pas même si le profil l'a permise.
+fn refusal(capability: Capability, state: &TurnState) -> String {
+    if state.limits().is_some() && CLOSED.contains(&capability) {
+        CLOSED_MESSAGE.to_owned()
+    } else {
+        denied_message(capability)
     }
 }

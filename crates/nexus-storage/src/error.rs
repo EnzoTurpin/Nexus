@@ -63,6 +63,8 @@ pub enum StorageError {
     ReminderChanged,
     #[error("trop de rappels en attente")]
     TooManyReminders,
+    #[error("routine introuvable")]
+    RoutineNotFound,
     /// La base d'un profil déjà sauvegardé n'est plus là : la recréer vide cacherait la perte.
     #[error("base du profil disparue")]
     DatabaseMissing,

@@ -1,21 +1,9 @@
-import { Channel } from "@tauri-apps/api/core";
-
 import { IPC_COMMANDS } from "../constants/IPC_COMMANDS";
-import type { HistoryEntry, TurnEvent, TurnOutcome } from "../types/Ipc.types";
+import type { HistoryEntry, TurnOutcome } from "../types/Ipc.types";
 import { call } from "./ipc/call";
 import { isArrayOf, isBoolean, isNull } from "./ipc/guards";
-import { isTurnEvent } from "./ipc/turnEvent";
+import { turnChannel, type TurnListener } from "./ipc/turnChannel";
 import { isHistoryEntry, isTurnOutcome } from "./ipc/validators";
-
-export interface TurnListener {
-  /** Événement du tour, dans l'ordre d'émission. */
-  readonly onEvent: (event: TurnEvent) => void;
-  /**
-   * Événement écarté parce qu'il n'a pas la forme du contrat : la réponse affichée peut être
-   * incomplète ou une demande de confirmation manquer. Sans contenu, pour ne rien journaliser.
-   */
-  readonly onInvalidEvent: () => void;
-}
 
 /**
  * Envoie un message et relaie les événements du tour jusqu'à son issue. NEXUS peut lire à voix haute
@@ -26,11 +14,11 @@ export function sendMessage(
   dictated: boolean,
   listener: TurnListener,
 ): Promise<TurnOutcome> {
-  const channel = new Channel<unknown>((message) => {
-    if (isTurnEvent(message)) listener.onEvent(message);
-    else listener.onInvalidEvent();
+  return call(IPC_COMMANDS.sendMessage, isTurnOutcome, {
+    text,
+    dictated,
+    onEvent: turnChannel(listener),
   });
-  return call(IPC_COMMANDS.sendMessage, isTurnOutcome, { text, dictated, onEvent: channel });
 }
 
 /** Annule le tour en cours ; rend `false` s'il n'y en avait pas. */

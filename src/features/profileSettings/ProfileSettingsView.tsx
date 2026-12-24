@@ -5,6 +5,7 @@ import { useSettingsSetAside } from "../../hooks/useSettingsSetAside";
 import { errorMessage } from "../../i18n/errorMessage";
 import { t } from "../../i18n/translate";
 import type { ActiveProfile, ProfileSettings } from "../../types/Ipc.types";
+import { RoutineSettings } from "../routines/RoutineSettings";
 import { AllowedFolders } from "./AllowedFolders";
 import { BLOCKED_APPS, CONTROLLED_APPS } from "./appLists";
 import { AppsSection } from "./AppsSection";
@@ -78,6 +79,7 @@ export function ProfileSettingsView({ profile }: { readonly profile: ActiveProfi
           <SettingsForm settings={settings.value} hasPin={profile.hasPin} onSaved={saved} />
         ) : null}
         <VoiceSettings hasPin={profile.hasPin} />
+        <RoutineSettings hasPin={profile.hasPin} />
         <PcSettings hasPin={profile.hasPin} />
         <PinSettings profile={profile} />
       </div>

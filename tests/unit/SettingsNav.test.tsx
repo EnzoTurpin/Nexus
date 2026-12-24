@@ -55,6 +55,7 @@ describe("SettingsNav", () => {
     expect(linkNames()).toEqual([
       "Consommation",
       "Voix",
+      "Routines",
       "Dossiers",
       "Applications",
       "Clavier et souris",
@@ -68,7 +69,7 @@ describe("SettingsNav", () => {
     render(<SettingsNav usage={null} formShown={false} />);
 
     // Assert
-    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.getAllByRole("listitem")).toHaveLength(8);
   });
 
   it("should show the spent share when the profile has a budget", () => {
