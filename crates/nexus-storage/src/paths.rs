@@ -15,9 +15,14 @@ pub(crate) fn registry_path(data_dir: &Path) -> PathBuf {
     data_dir.join(REGISTRY_FILE)
 }
 
+/// Dossier des bases des profils.
+pub(crate) fn profiles_folder(data_dir: &Path) -> PathBuf {
+    data_dir.join(PROFILES_FOLDER)
+}
+
 /// Chemin de la base d'un profil.
 pub(crate) fn profile_path(data_dir: &Path, id: &ProfileId) -> PathBuf {
-    data_dir.join(PROFILES_FOLDER).join(format!("{id}.sqlite"))
+    profiles_folder(data_dir).join(format!("{id}.sqlite"))
 }
 
 #[cfg(test)]

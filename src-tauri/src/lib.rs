@@ -13,6 +13,7 @@ mod labels;
 mod links;
 mod logging;
 mod notifier;
+mod old_copies;
 mod screen;
 #[cfg(test)]
 mod security_guard;
@@ -148,6 +149,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(voice::LocalVoice::shared(&app.path().app_local_data_dir()?));
     app.manage(voice_shortcut::VoiceShortcut::default());
     notifier::start(app.handle());
+    old_copies::start(app.handle());
     autostart::install(app.handle());
     let shortcut = emergency::install(app.handle());
     tray::install(app.handle(), shortcut)?;

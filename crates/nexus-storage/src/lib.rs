@@ -12,6 +12,7 @@ mod paths;
 mod pin_hash;
 mod profile_store;
 mod registry;
+mod safety_copy;
 
 pub use error::StorageError;
 pub use profile_store::{
@@ -25,3 +26,4 @@ pub use registry::{
     Alarm, AlarmState, PinCheck, PinReset, ProfileRegistry, SPEECH_VOICES, SpeechSettings,
     UnlockedProfile,
 };
+pub use safety_copy::remove_expired_copies;
