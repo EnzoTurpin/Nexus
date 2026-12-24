@@ -6,9 +6,7 @@ use std::collections::BTreeMap;
 
 use anthropic::types::beta::messages::BetaMessageParam;
 use jiff::Timestamp;
-use nexus_storage::{
-    ActionOutcome, ConversationId, NewMessage, OutsideContent, ProfileStore, StorageError,
-};
+use nexus_storage::{ActionOutcome, ConversationId, OutsideContent, ProfileStore, StorageError};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::Agent;
@@ -84,7 +82,7 @@ impl Agent {
             encode(&date_message(now))?,
         ];
         self.store
-            .run(move |store| append_all(store, conversation, &turn, now))
+            .run(move |store| store.append_messages(conversation, &turn, now))
             .await
     }
 }
@@ -130,19 +128,7 @@ fn apply_repair(
             store.record_action(&entry, now)?;
         }
     }
-    append_all(store, conversation, &repair.messages, now)
-}
-
-fn append_all(
-    store: &mut ProfileStore,
-    conversation: ConversationId,
-    messages: &[NewMessage],
-    now: Timestamp,
-) -> Result<(), AgentError> {
-    for message in messages {
-        store.append_message(conversation, message, now)?;
-    }
-    Ok(())
+    Ok(store.append_messages(conversation, &repair.messages, now)?)
 }
 
 #[cfg(test)]
@@ -152,7 +138,7 @@ mod tests {
     use anthropic::transport::TransportError;
     use anthropic::transport::mock::MockHttpClient;
     use nexus_core::{Capability, Decision, MicroUsd, RiskLevel};
-    use nexus_storage::{AuditEntry, Role};
+    use nexus_storage::{AuditEntry, NewMessage, Role};
     use serde_json::{Value, json};
     use tokio::sync::mpsc::unbounded_channel;
     use tokio_util::sync::CancellationToken;
