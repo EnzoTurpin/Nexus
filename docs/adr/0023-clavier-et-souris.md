@@ -13,7 +13,7 @@ dit pas d'avance ce qu'il déclenche.
 ## Décision
 
 - **D1. Une tâche, un accord.** NEXUS propose une tâche. Une boîte à l'écran montre la tâche, l'application, le
-  site si c'est un navigateur, et la limite de dépense. L'accord ne se donne jamais à la voix, et le mode Libre
+  site si c'est un navigateur, et la limite de dépense. Un refus en cours de route termine la tâche. L'accord ne se donne jamais à la voix, et le mode Libre
   n'en dispense pas.
 - **D2. Une seule fenêtre.** Avant chaque action, le code vérifie que la fenêtre de la tâche est au premier plan
   et que le point visé lui appartient. Sinon la tâche s'arrête sans agir. Une boîte de dialogue de la même
@@ -21,10 +21,11 @@ dit pas d'avance ce qu'il déclenche.
 - **D3. Applications choisies.** Chaque profil coche les applications où NEXUS peut agir ; la liste est vide au
   départ et le PIN est redemandé. Ne peuvent pas être cochés : terminaux et interpréteurs, gestionnaires de mots
   de passe connus, réglages et sécurité de Windows, jeux, NEXUS, et les raccourcis avec options, qui
-  ouvriraient tout leur programme. Une fenêtre lancée en administrateur est hors
+  ouvriraient tout leur programme. Une application bloquée à l'ouverture l'est aussi ici. Une fenêtre lancée en administrateur est hors
   de portée : Windows le refuse.
-- **D4. Arrêt.** Ctrl+Alt+Échap, le bouton du bandeau, un geste de l'utilisateur à la souris ou au clavier, ou
-  Windows verrouillé arrêtent la tâche avant l'action suivante. Les touches et boutons enfoncés sont relâchés.
+- **D4. Arrêt.** Ctrl+Alt+Échap, le bouton « Arrêter » de la conversation, un geste de l'utilisateur à la souris ou au clavier, ou
+  Windows verrouillé arrêtent la tâche avant l'action suivante. Pendant la tâche, NEXUS dit ce qu'il fait et où dans la
+  conversation. Les touches et boutons enfoncés sont relâchés.
 - **D5. Ce qui n'est jamais fait.** Écrire dans un champ signalé comme mot de passe ; la touche Windows, Alt+Tab
   et les raccourcis qui changent de fenêtre ; ouvrir un fichier téléchargé ; copier et coller, car le
   presse-papiers de l'utilisateur peut contenir un mot de passe. Un retour à la ligne ne s'écrit que dans une
@@ -32,7 +33,7 @@ dit pas d'avance ce qu'il déclenche.
 - **D6. Second accord.** Avant un clic, le code lit le nom de l'élément visé. S'il évoque un envoi, une
   suppression, un achat ou une publication, s'il affiche un prix ou s'il est illisible, NEXUS redemande un
   accord. Un double-clic hors d'un texte aussi, car il peut ouvrir un fichier. La touche Entrée aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
-- **D7. Navigateur.** Chrome et Edge. L'adresse est lue avant chaque action : un autre site que celui accepté
+- **D7. Navigateur.** Chrome et Edge, à partir de la livraison 11d ; aucun avant. L'adresse est lue avant chaque action : un autre site que celui accepté
   demande un accord ; une adresse illisible arrête la tâche. Une liste de banques et de sites de paiement est
   toujours refusée ; le profil peut l'allonger, pas la raccourcir.
 - **D8. Dépense.** Une tâche dispose de 0,50 $ et de 30 actions. Arrivée à l'une des deux limites, elle se met en
@@ -42,8 +43,8 @@ dit pas d'avance ce qu'il déclenche.
   d'Anthropic. Les images ne montrent que la fenêtre de la tâche, ne sont gardées nulle part, et la
   conversation ne reçoit que le résultat écrit. C'est un contenu extérieur
   ([ADR-0018](0018-fichiers.md), D6).
-- **D10. Journal.** Chaque action est consignée avant d'être faite : son type et l'application, jamais le texte
-  écrit, le nom de l'élément ni l'adresse.
+- **D10. Journal.** Chaque action est consignée avant d'être faite, puis son issue : son type, jamais l'application, le
+  texte écrit, le nom de l'élément ni l'adresse. Le journal ne nomme pas non plus les applications ouvertes.
 - **D11. Capacité.** « Clavier et souris » est décochée au départ, et demande aussi « Regarder l'écran ».
 - **D12. Livraisons.** 11a : gardes, essayées sur une fenêtre de test, sans modèle. 11b : réglages. 11c : tâche
   dans une application. 11d : navigateur. Audit de sécurité avant 11c et 11d.
