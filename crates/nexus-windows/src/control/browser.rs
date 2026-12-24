@@ -16,6 +16,7 @@ const BROWSERS: [&str; 2] = ["chrome.exe", "msedge.exe"];
 /// Noms internes de leurs contrôles, les mêmes dans toutes les langues. Ils ne comptent que hors d'une page,
 /// qui peut nommer ses éléments comme elle veut.
 const ADDRESS_BAR: &str = "OmniboxViewViews";
+const WINDOW: &str = "BrowserRootView";
 const NAVIGATION: [&str; 2] = ["BackForwardButton", "ReloadButton"];
 
 /// Éléments lus au plus autour des pages : la barre d'outils et les onglets.
@@ -69,7 +70,7 @@ impl ControlledWindow {
                 if is_document(&element)? {
                     pages.push(address(&element));
                 } else {
-                    waiting.extend(children(walker, &element));
+                    waiting.extend(children(walker, &element)?);
                 }
             }
             Err(ControlError::Interrupted)
@@ -83,61 +84,77 @@ pub(super) fn part(
     walker: &IUIAutomationTreeWalker,
 ) -> Result<BrowserPart, ControlError> {
     let mut pages = Vec::new();
-    let mut current = element.clone();
+    let mut classes = Vec::new();
+    let mut current = Some(element.clone());
     for _ in 0..MAX_PARENTS {
-        if is_document(&current)? {
-            pages.push(address(&current));
+        let Some(place) = current else {
+            return Ok(if pages.is_empty() {
+                around(&classes)
+            } else {
+                BrowserPart::Page(pages)
+            });
+        };
+        if is_document(&place)? {
+            pages.push(address(&place));
+        } else if pages.is_empty() {
+            classes.push(class_of(&place)?);
         }
-        // SAFETY: objets COM vivants, lus sur le fil qui les a créés. Sans parent, Windows rend une erreur
-        // sans code.
-        match unsafe { walker.GetParentElement(&current) } {
-            Ok(parent) => current = parent,
-            Err(error) if error.code().is_ok() => {
-                return if pages.is_empty() {
-                    around(element, walker)
-                } else {
-                    Ok(BrowserPart::Page(pages))
-                };
-            }
-            Err(error) => return Err(error.into()),
-        }
+        // SAFETY: objets COM vivants, lus sur le fil qui les a créés.
+        current = found(unsafe { walker.GetParentElement(&place) })?;
     }
     // Trop profond pour être lu en entier : sans la page qui l'entoure, l'élément ne se juge pas.
     Err(ControlError::Interrupted)
 }
 
-/// Partie d'un élément qui n'est dans aucune page. Un bouton peut contenir une image, qui reçoit alors la
-/// souris.
-fn around(
-    element: &IUIAutomationElement,
-    walker: &IUIAutomationTreeWalker,
-) -> Result<BrowserPart, ControlError> {
-    let class = class_of(element)?;
-    // SAFETY: comme `part`. Sans parent, l'élément se juge seul.
-    let parent = unsafe { walker.GetParentElement(element) }
-        .and_then(|parent| class_of(&parent))
-        .unwrap_or_default();
-    Ok(if class == ADDRESS_BAR {
+/// Partie d'un élément qui n'est dans aucune page, d'après sa classe et celles qui l'entourent. Un bouton peut
+/// contenir une image, qui reçoit alors la souris. Un élément retiré d'une page pendant la lecture n'est plus
+/// dans la fenêtre : sa classe ne vaut rien.
+fn around(classes: &[String]) -> BrowserPart {
+    let is_near = |names: &[&str]| {
+        classes
+            .iter()
+            .take(2)
+            .any(|class| names.contains(&class.as_str()))
+    };
+    if !classes.iter().any(|class| class == WINDOW) {
+        BrowserPart::Other
+    } else if classes.first().is_some_and(|class| class == ADDRESS_BAR) {
         BrowserPart::AddressBar
-    } else if NAVIGATION.contains(&class.as_str()) || NAVIGATION.contains(&parent.as_str()) {
+    } else if is_near(&NAVIGATION) {
         BrowserPart::Navigation
     } else {
         BrowserPart::Other
-    })
+    }
 }
 
 pub(super) fn children(
     walker: &IUIAutomationTreeWalker,
     element: &IUIAutomationElement,
-) -> Vec<IUIAutomationElement> {
-    // SAFETY: comme `part`. Sans enfant ni voisin, Windows rend une erreur sans code.
-    let first = unsafe { walker.GetFirstChildElement(element) }.ok();
-    std::iter::successors(first, |child| {
-        // SAFETY: comme plus haut.
-        unsafe { walker.GetNextSiblingElement(child) }.ok()
-    })
-    .take(MAX_ELEMENTS)
-    .collect()
+) -> Result<Vec<IUIAutomationElement>, ControlError> {
+    let mut children = Vec::new();
+    // SAFETY: comme `part`.
+    let mut next = found(unsafe { walker.GetFirstChildElement(element) })?;
+    while let Some(child) = next {
+        if children.len() == MAX_ELEMENTS {
+            return Err(ControlError::Interrupted);
+        }
+        // SAFETY: comme `part`.
+        next = found(unsafe { walker.GetNextSiblingElement(&child) })?;
+        children.push(child);
+    }
+    Ok(children)
+}
+
+/// Élément rendu par Windows, s'il existe : son absence est une erreur sans code. Toute autre erreur compte, car
+/// une page oubliée partirait dans l'image sans accord.
+fn found(
+    element: windows::core::Result<IUIAutomationElement>,
+) -> Result<Option<IUIAutomationElement>, ControlError> {
+    match element {
+        Ok(element) => Ok(Some(element)),
+        Err(error) if error.code().is_ok() => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 fn is_document(element: &IUIAutomationElement) -> Result<bool, ControlError> {
@@ -163,5 +180,37 @@ fn address(page: &IUIAutomationElement) -> String {
             tracing::debug!(code = %error.code(), "adresse de page illisible");
             String::new()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn around_of(classes: &[&str]) -> BrowserPart {
+        let classes: Vec<String> = classes.iter().map(|&class| class.to_owned()).collect();
+        around(&classes)
+    }
+
+    #[test]
+    fn should_trust_class_only_when_inside_the_browser_window() {
+        // Act
+        let parts = [
+            around_of(&["OmniboxViewViews", "LocationBarView", "BrowserRootView"]),
+            around_of(&["", "ReloadButton", "ToolbarView", "BrowserRootView"]),
+            around_of(&["ReloadButton"]),
+            around_of(&["TabCloseButton", "BrowserRootView"]),
+        ];
+
+        // Assert
+        assert!(
+            parts
+                == [
+                    BrowserPart::AddressBar,
+                    BrowserPart::Navigation,
+                    BrowserPart::Other,
+                    BrowserPart::Other,
+                ]
+        );
     }
 }
