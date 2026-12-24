@@ -32,7 +32,7 @@ dit pas d'avance ce qu'il déclenche.
   zone à plusieurs lignes : ailleurs, il peut mener à un champ de mot de passe.
 - **D6. Second accord.** Avant un clic, le code lit le nom de l'élément visé. S'il évoque un envoi, une
   suppression, un achat ou une publication, s'il affiche un prix ou s'il est illisible, NEXUS redemande un
-  accord. Un lien aussi, car il peut ouvrir le navigateur ; une molette ou une flèche qui change une valeur ; un
+  accord. Un lien aussi, car il peut ouvrir le navigateur, sauf dans une page (D7) ; une molette ou une flèche qui change une valeur ; un
   chemin, une adresse ou une formule écrits dans un champ d'une ligne. La boîte montre le texte que NEXUS a écrit
   depuis l'accord précédent. Un double-clic hors d'un texte aussi, car il peut ouvrir un fichier. La touche Entrée aussi, sauf dans une zone de texte à plusieurs lignes d'une application autre qu'un navigateur.
 - **D7. Navigateur.** Chrome et Edge seulement. L'adresse vient de la page elle-même, pas du texte de la barre
@@ -46,8 +46,8 @@ dit pas d'avance ce qu'il déclenche.
     Recharger : ni onglet, ni menu, ni extension, ni fichier téléchargé. Une adresse `javascript:`, un fichier ou
     une autre application ne s'écrivent pas.
   - Un bouton qui paie ou commande est refusé, sans question.
-  - Un lien vers un site déjà accepté se suit sans accord, si son nom est anodin ; vers un autre site, la boîte
-    montre où il mène.
+  - Un lien vers une page d'un site déjà accepté se suit sans accord, si son nom est anodin et si son adresse ne
+    porte pas de données (`?`). Sinon NEXUS demande, et la boîte montre où il mène.
   - L'accord vaut pour la page et ce qu'elle affiche, cadres d'autres sites compris. Agir dans un tel cadre
     demande un accord qui nomme son site. Dans le cadre d'un site refusé, tout geste est refusé, mais ce cadre
     reste visible dans l'image de la page.
@@ -80,6 +80,8 @@ dit pas d'avance ce qu'il déclenche.
 - Dans le navigateur, NEXUS agit avec les comptes où l'utilisateur est connecté. Une page piégée peut tenter de
   le détourner : les accords par site et par geste sensible limitent les dégâts, sans les exclure.
 - Un site accepté peut en envoyer les données ailleurs sans changer d'adresse : NEXUS ne le voit pas.
+- Un lien suivi sans accord peut quand même agir, si le site le permet par une simple adresse, ou renvoyer vers un
+  autre site : l'adresse est relue après, une fois la page demandée.
 - Une page peut passer un instant à un autre site puis revenir entre deux lectures de l'adresse. La fenêtre est
   étroite, mais une image de cet autre site pourrait partir.
 - L'image montre toute la fenêtre : titres des autres onglets, favoris, et noms de fichiers d'une boîte

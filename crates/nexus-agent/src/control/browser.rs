@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use super::pilot::{MouseButton, WindowAct};
 use super::rules::{BrowserPart, ControlKey, KeyPress, Permission, Target, TargetKind};
 use super::sites::{holds_refused, is_new_tab, is_refused, site_name};
+use super::steps::permission;
 use super::words::{names_harmless_action, names_payment, names_program};
 
 /// Sites d'une tâche.
@@ -25,19 +26,20 @@ pub(super) fn for_browser(
     match target.part.as_ref()? {
         BrowserPart::Page(pages) if holds_refused(pages, sites.added) => Some(Permission::Refused),
         // Le champ de recherche d'un nouvel onglet mène où mène la barre d'adresse.
-        BrowserPart::Page(pages) if pages.last().is_some_and(|page| is_new_tab(page)) => {
-            for_address_bar(act, sites)
+        BrowserPart::Page(_) if leads_to_address(target) => {
+            for_address_bar(act, target, sites).or_else(|| for_page(act, target, sites))
         }
-        BrowserPart::Page(pages) => for_page(act, target, sites).or_else(|| {
-            // Un cadre vient souvent d'un autre site que la page acceptée.
-            let is_foreign = pages
-                .iter()
-                .filter_map(|page| site_name(page))
-                .any(|site| !sites.known.contains(&site));
-            let is_leaving = matches!(act, WindowAct::Scroll { .. }) || is_exit(act);
-            (is_foreign && !is_leaving).then_some(Permission::Ask)
+        BrowserPart::Page(_) => for_page(act, target, sites).or_else(|| {
+            let is_leaving = matches!(act, WindowAct::Scroll { .. })
+                || matches!(act, WindowAct::Press(press)
+                    if matches!(press.key, ControlKey::Escape | ControlKey::Tab));
+            // Un accord de plus, jamais à la place d'un refus.
+            (is_foreign(target, sites) && !is_leaving).then(|| match permission(act, target) {
+                Permission::Refused => Permission::Refused,
+                Permission::Granted | Permission::Ask => Permission::Ask,
+            })
         }),
-        BrowserPart::AddressBar => for_address_bar(act, sites),
+        BrowserPart::AddressBar => for_address_bar(act, target, sites),
         BrowserPart::Navigation => match act {
             WindowAct::Click {
                 button: MouseButton::Left,
@@ -50,13 +52,34 @@ pub(super) fn for_browser(
     }
 }
 
+/// Vrai si `target` écrit une adresse : la barre d'adresse, ou un nouvel onglet, dont le champ de recherche mène
+/// au même endroit.
+pub(super) fn leads_to_address(target: &Target) -> bool {
+    match &target.part {
+        Some(BrowserPart::AddressBar) => true,
+        Some(BrowserPart::Page(pages)) => pages.last().is_some_and(|page| is_new_tab(page)),
+        _ => false,
+    }
+}
+
+/// Vrai si `target` est dans un cadre d'un autre site que ceux acceptés.
+fn is_foreign(target: &Target, sites: &Sites<'_>) -> bool {
+    let Some(BrowserPart::Page(pages)) = &target.part else {
+        return false;
+    };
+    pages
+        .iter()
+        .filter_map(|page| site_name(page))
+        .any(|site| !sites.known.contains(&site))
+}
+
 fn for_page(act: &WindowAct, target: &Target, sites: &Sites<'_>) -> Option<Permission> {
     let is_text = matches!(target.kind, TargetKind::Text { .. });
     let pays = !is_text && names_payment(&target.names);
     let is_refused = match act {
         WindowAct::Click { .. } => pays,
         WindowAct::Press(press) => {
-            !is_page_key(*press, is_text)
+            !is_page_key(*press, target)
                 || (pays && matches!(press.key, ControlKey::Enter | ControlKey::Space))
         }
         WindowAct::Scroll { .. } | WindowAct::Write(_) => false,
@@ -69,11 +92,17 @@ fn for_page(act: &WindowAct, target: &Target, sites: &Sites<'_>) -> Option<Permi
             let is_simple = *button == MouseButton::Left && *times == 1;
             for_link(address, target, sites, is_simple)
         }
+        (WindowAct::Press(press), TargetKind::Link, Some(address))
+            if press.key == ControlKey::Enter =>
+        {
+            for_link(address, target, sites, false)
+        }
         _ => None,
     }
 }
 
-/// Accord pour suivre un lien dont l'adresse se lit : libre vers un site déjà accepté.
+/// Accord pour suivre un lien dont l'adresse se lit : libre vers une page d'un site déjà accepté. Une adresse qui
+/// porte des données peut agir, comme ajouter au panier ou télécharger : elle se demande.
 fn for_link(
     address: &str,
     target: &Target,
@@ -84,7 +113,14 @@ fn for_link(
     if is_refused(&site, sites.added) || names_program(&[address.to_owned()]) {
         return Some(Permission::Refused);
     }
-    let is_free = is_simple && sites.known.contains(&site) && names_harmless_action(&target.names);
+    let is_page = (address.starts_with("https://") || address.starts_with("http://"))
+        && !address.contains('?')
+        && !names_program(&target.names);
+    let is_free = is_simple
+        && is_page
+        && sites.known.contains(&site)
+        && !is_foreign(target, sites)
+        && names_harmless_action(&target.names);
     Some(if is_free {
         Permission::Granted
     } else {
@@ -93,44 +129,44 @@ fn for_link(
 }
 
 /// Touches sans effet hors de la page. Dans un champ, les flèches haut et bas choisissent une suggestion du
-/// navigateur : il remplirait le formulaire avec les données ou le mot de passe de l'utilisateur.
-fn is_page_key(press: KeyPress, is_text: bool) -> bool {
+/// navigateur : il remplirait le formulaire avec les données ou le mot de passe de l'utilisateur. Une page peut
+/// présenter un champ comme un bouton : elles ne servent qu'à la page elle-même et aux listes.
+fn is_page_key(press: KeyPress, target: &Target) -> bool {
+    let is_text = matches!(target.kind, TargetKind::Text { .. });
+    let scrolls = !is_text && (target.kind == TargetKind::Unknown || target.is_adjustable);
     match press.key {
         ControlKey::Character(letter) => {
             is_text && matches!(letter.to_ascii_lowercase(), 'a' | 'b' | 'i' | 'y' | 'z')
         }
-        ControlKey::Up | ControlKey::Down => !is_text && !press.ctrl,
-        // Avec Ctrl, elles changent d'onglet.
-        ControlKey::PageUp | ControlKey::PageDown => !is_text && !press.ctrl,
+        // Avec Ctrl, les touches de page changent d'onglet.
+        ControlKey::Up | ControlKey::Down | ControlKey::PageUp | ControlKey::PageDown => {
+            scrolls && !press.ctrl
+        }
         ControlKey::Space | ControlKey::Backspace | ControlKey::Delete => !press.ctrl || is_text,
         _ => true,
     }
 }
 
-const fn is_exit(act: &WindowAct) -> bool {
-    matches!(
-        act,
-        WindowAct::Press(KeyPress {
-            key: ControlKey::Escape | ControlKey::Tab,
-            ..
-        })
-    )
-}
-
-/// Onglets, menus, téléchargements, extensions, mots de passe enregistrés : NEXUS ne fait qu'en sortir.
+/// Onglets, menus, téléchargements, extensions, données enregistrées : NEXUS ne fait qu'en sortir, par Échap. Tab
+/// y accepterait une suggestion.
 const fn for_surroundings(act: &WindowAct) -> Option<Permission> {
-    if is_exit(act) {
-        None
-    } else {
-        Some(Permission::Refused)
+    match act {
+        WindowAct::Press(KeyPress {
+            key: ControlKey::Escape,
+            ..
+        }) => None,
+        _ => Some(Permission::Refused),
     }
 }
 
 /// Dans la barre d'adresse, Tab et les flèches haut et bas passent d'une suggestion à l'autre : Entrée mènerait
 /// ailleurs qu'à l'adresse montrée.
-fn for_address_bar(act: &WindowAct, sites: &Sites<'_>) -> Option<Permission> {
+fn for_address_bar(act: &WindowAct, target: &Target, sites: &Sites<'_>) -> Option<Permission> {
     match act {
-        WindowAct::Write(text) => Some(for_address(text, sites.added)),
+        WindowAct::Write(text) => {
+            let is_field = matches!(target.kind, TargetKind::Text { .. }) && !target.is_password;
+            is_field.then(|| for_address(text, sites.added))
+        }
         WindowAct::Press(press) => {
             let is_plain = !press.ctrl && !press.shift;
             let is_known = match press.key {
@@ -156,6 +192,11 @@ pub(super) fn for_address(text: &str, added: &[String]) -> Permission {
     if text.contains(|character: char| character.is_control() || "\\|;".contains(character)) {
         return Permission::Refused;
     }
+    // Le navigateur lit aussi ces signes dans un nom de site ; « @ » y cache le vrai, ou ouvre l'historique.
+    let start = text.split(['/', '?', '#']).next().unwrap_or_default();
+    if start.contains(['@', '%', '。', '．', '｡']) {
+        return Permission::Refused;
+    }
     let text = text.trim_start_matches(|character: char| !character.is_alphanumeric());
     if !is_address(text) {
         return Permission::Granted;
@@ -172,11 +213,14 @@ pub(super) fn for_address(text: &str, added: &[String]) -> Permission {
 /// Vrai si le navigateur peut lire `text` comme une adresse plutôt qu'une recherche ; dans le doute, oui.
 fn is_address(text: &str) -> bool {
     let start = text.split(['/', '?', '#']).next().unwrap_or_default();
-    // Un protocole ou un nom de site n'a ni espace, ni accent avant ses deux-points.
-    let name = start.split(':').next().unwrap_or_default().trim_end();
-    let is_phrase = name.contains(|character: char| {
-        character.is_whitespace() || (character.is_alphabetic() && !character.is_ascii())
-    });
-    let is_marked = start.contains(['.', ':', '@']) || text.contains('/');
-    is_marked && !(is_phrase && !name.contains("://"))
+    let (name, rest) = start.split_once(':').unwrap_or((start, ""));
+    let name = name.trim_end();
+    // Ni un protocole ni un nom de site n'ont d'espace. « météo: Lyon » n'est ni l'un, faute d'être en ASCII, ni
+    // l'autre, faute de port.
+    let is_phrase = name.contains(char::is_whitespace)
+        || (!name.is_ascii() && !name.contains('.') && rest.starts_with(char::is_whitespace));
+    let is_marked = start.contains(['.', ':'])
+        || text.contains('/')
+        || start.trim_end().eq_ignore_ascii_case("localhost");
+    is_marked && !is_phrase
 }

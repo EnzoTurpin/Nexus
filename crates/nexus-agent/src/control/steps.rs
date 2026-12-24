@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use nexus_core::{Capability, Decision, RiskLevel};
 use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
 
-use super::browser::{Sites, for_address, for_browser};
+use super::browser::{Sites, for_address, for_browser, leads_to_address};
 use super::pilot::{CallReason, PilotError, WindowAct};
 use super::rules::{
     BrowserPart, ControlKey, KeyPress, Permission, Target, TargetKind, edits, for_click, for_key,
@@ -67,7 +67,7 @@ impl WindowAct {
 }
 
 /// Accord que demande `act` sur `target`.
-fn permission(act: &WindowAct, target: &Target) -> Permission {
+pub(super) fn permission(act: &WindowAct, target: &Target) -> Permission {
     match act {
         WindowAct::Scroll { .. } => for_scroll(target),
         WindowAct::Click { times, .. } => for_click(target, *times),
@@ -89,7 +89,7 @@ fn edits_line(act: &WindowAct, target: &Target) -> bool {
 /// Vrai si `act` mène à l'adresse écrite dans la barre.
 fn opens_address(act: &WindowAct, target: &Target) -> bool {
     let is_enter = matches!(act, WindowAct::Press(press) if press.key == ControlKey::Enter);
-    is_enter && target.part == Some(BrowserPart::AddressBar)
+    is_enter && leads_to_address(target)
 }
 
 /// Vrai si `act` laisse un champ en cours de rédaction.
@@ -117,7 +117,7 @@ fn described(target: &Target) -> String {
     } else {
         names.join(" — ")
     };
-    // Le nom d'un lien peut mentir, pas son adresse.
+    // Le nom d'un lien peut mentir : son adresse est revérifiée au moment du clic.
     let address = target
         .value
         .as_deref()
@@ -208,10 +208,12 @@ impl Task<'_> {
                 Some(UserResponse::Approved)
             }
             Permission::Refused => {
-                let is_address = target.part == Some(BrowserPart::AddressBar);
-                return self
-                    .never(act, if is_address { BAD_ADDRESS } else { NEVER })
-                    .await;
+                let reason = if leads_to_address(&target) {
+                    BAD_ADDRESS
+                } else {
+                    NEVER
+                };
+                return self.never(act, reason).await;
             }
         };
         self.has_open_line = edits_line(act, &target) || (self.has_open_line && keeps_line(act));
@@ -236,17 +238,27 @@ impl Task<'_> {
             Ok(field) => field,
             Err(message) => return Ok(Err(message)),
         };
-        let (TargetKind::Text { multiline: false }, Some(value)) = (field.kind, field.value) else {
-            return Ok(Ok(Permission::Ask));
+        let (TargetKind::Text { multiline: false }, Some(value)) = (field.kind, &field.value)
+        else {
+            // Trop longue pour être lue, une adresse ne se juge pas et ne se montre pas.
+            return Ok(Ok(if leads_to_address(&field) {
+                Permission::Refused
+            } else {
+                Permission::Ask
+            }));
         };
-        if !self.written.trim_end().ends_with(value.trim_end()) {
-            self.written.push_str(&value);
+        // La fin d'une ligne ne suffit pas : « ipedia.org » n'est pas « wikipedia.org ».
+        if self.written.trim_end().lines().last() != Some(value.trim_end()) {
+            if !self.written.is_empty() && !self.written.ends_with('\n') {
+                self.written.push('\n');
+            }
+            self.written.push_str(value);
             self.written.push('\n');
         }
-        Ok(Ok(if field.part == Some(BrowserPart::AddressBar) {
-            for_address(&value, &added_sites(self.context).await?)
+        Ok(Ok(if leads_to_address(&field) {
+            for_address(value, &added_sites(self.context).await?)
         } else {
-            for_line(&value)
+            for_line(value)
         }))
     }
 

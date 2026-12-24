@@ -105,8 +105,9 @@ fn should_only_leave_when_element_is_around_the_page() {
         press(ControlKey::Enter),
         press(ControlKey::Down),
         WindowAct::Write("a".to_owned()),
-        press(ControlKey::Escape),
+        // Tab accepterait une suggestion.
         press(ControlKey::Tab),
+        press(ControlKey::Escape),
     ];
 
     // Act
@@ -114,7 +115,7 @@ fn should_only_leave_when_element_is_around_the_page() {
 
     // Assert
     let refused = Some(Permission::Refused);
-    assert_eq!(judged, [refused, refused, refused, refused, None, None]);
+    assert_eq!(judged, [refused, refused, refused, refused, refused, None]);
 }
 
 #[test]
@@ -180,6 +181,13 @@ fn should_refuse_address_when_it_leads_elsewhere() {
         "http://localhost/",
         "paypal.com/envoyer",
         "https://a@exemple.com/",
+        "a b:c@paypal.com/x",
+        "@history banque",
+        "ｐaypal.com/x",
+        "paypal。com",
+        "paypal%2Ecom",
+        "Localhost",
+        "évian:80",
     ];
 
     // Act
@@ -202,7 +210,9 @@ fn link(address: &str, name: &str) -> Target {
 fn should_judge_link_by_its_address_when_it_is_readable() {
     // Arrange
     let links = [
-        link("https://exemple.com/suite", "Node.js"),
+        link("https://exemple.com/suite", "Suite"),
+        link("https://exemple.com/dl", "setup.exe"),
+        link("https://exemple.com/panier?ajout=1", "Suite"),
         link("https://exemple.com/sortie", "Se déconnecter"),
         link("https://autre.fr/", "Suite"),
         link("https://exemple.com/setup.exe", "Suite"),
@@ -218,6 +228,8 @@ fn should_judge_link_by_its_address_when_it_is_readable() {
         judged,
         [
             Some(Permission::Granted),
+            Some(Permission::Ask),
+            Some(Permission::Ask),
             Some(Permission::Ask),
             Some(Permission::Ask),
             Some(Permission::Refused),
@@ -278,14 +290,84 @@ fn should_never_choose_a_suggestion_when_in_the_address_bar() {
     assert_eq!(judged, [refused, refused, refused, None]);
 }
 
+/// Cadre d'un site que l'utilisateur n'a pas accepté, dans une page acceptée.
+fn foreign_frame() -> BrowserPart {
+    BrowserPart::Page(vec![
+        "https://video.fr/".to_owned(),
+        "https://exemple.com/".to_owned(),
+    ])
+}
+
+#[test]
+fn should_keep_refusing_when_frame_comes_from_another_site() {
+    // Arrange
+    let paste = target(foreign_frame(), TargetKind::Control, "Coller");
+    let field = target(foreign_frame(), TargetKind::Text { multiline: false }, "");
+    let cut = WindowAct::Press(KeyPress {
+        key: ControlKey::Delete,
+        ctrl: false,
+        shift: true,
+    });
+    let unknown = target(foreign_frame(), TargetKind::Unknown, "");
+
+    // Act
+    let judged = [
+        for_browser(&click(1), &paste, &sites()),
+        for_browser(&cut, &field, &sites()),
+        for_browser(&WindowAct::Write("a".to_owned()), &unknown, &sites()),
+    ];
+
+    // Assert
+    assert_eq!(judged, [Some(Permission::Refused); 3]);
+}
+
+#[test]
+fn should_ask_for_link_when_frame_comes_from_another_site() {
+    // Arrange
+    let mut link = link("https://exemple.com/suite", "Suite");
+    link.part = Some(foreign_frame());
+
+    // Act
+    let judged = for_browser(&click(1), &link, &sites());
+
+    // Assert
+    assert_eq!(judged, Some(Permission::Ask));
+}
+
+#[test]
+fn should_refuse_link_when_enter_leads_to_a_bank() {
+    // Arrange
+    let link = link("https://paypal.com/", "Suite");
+
+    // Act
+    let judged = for_browser(&press(ControlKey::Enter), &link, &sites());
+
+    // Assert
+    assert_eq!(judged, Some(Permission::Refused));
+}
+
+#[test]
+fn should_refuse_arrow_when_field_may_pass_for_a_button() {
+    // Arrange
+    let mut list = target(page(), TargetKind::Control, "Pays");
+    list.is_adjustable = true;
+    let targets = [
+        target(page(), TargetKind::Control, "Prénom"),
+        target(page(), TargetKind::Unknown, ""),
+        list,
+    ];
+
+    // Act
+    let judged = targets.map(|target| for_browser(&press(ControlKey::Down), &target, &sites()));
+
+    // Assert
+    assert_eq!(judged, [Some(Permission::Refused), None, None]);
+}
+
 #[test]
 fn should_ask_when_frame_comes_from_another_site() {
     // Arrange
-    let frame = BrowserPart::Page(vec![
-        "https://video.fr/".to_owned(),
-        "https://exemple.com/".to_owned(),
-    ]);
-    let button = target(frame, TargetKind::Control, "Suivant");
+    let button = target(foreign_frame(), TargetKind::Control, "Suivant");
 
     // Act
     let judged = for_browser(&click(1), &button, &sites());

@@ -43,7 +43,7 @@ const ORDERING: &str = "
     terminez valider validez";
 
 /// Premiers mots qui comptent dans un nom trop long pour un bouton.
-const FIRST_WORDS: usize = 2;
+const FIRST_WORDS: usize = 4;
 
 /// Marques d'une adresse ou d'un chemin, qui mènent un texte hors du champ où il est écrit.
 const PLACES: [&str; 6] = ["\\", "//", ":/", "../", "shell:", "www."];
@@ -100,7 +100,9 @@ pub(super) fn names_clipboard(names: &[String]) -> bool {
 pub(super) fn names_payment(names: &[String]) -> bool {
     names.iter().any(|name| {
         let mut words: Vec<String> = words(name).collect();
-        if words.len() > MAX_BUTTON_WORDS {
+        let has_price =
+            name.chars().any(is_currency) || words.iter().any(|word| holds(CURRENCIES, word));
+        if words.len() > MAX_BUTTON_WORDS && !has_price {
             words.truncate(FIRST_WORDS);
         }
         let has = |list: &str| words.iter().any(|word| holds(list, word));
@@ -348,6 +350,8 @@ mod tests {
             "Order now",
             "Submit order",
             "Payer maintenant 12,00 € avec ma carte enregistrée",
+            "Passer la commande avec obligation de paiement",
+            "Je confirme mon panier et je veux payer 45,90 €",
             "Mes commandes",
             "Order by date",
             "Pays de livraison",
@@ -361,7 +365,7 @@ mod tests {
             .collect();
 
         // Assert
-        assert_eq!(found, names[..7]);
+        assert_eq!(found, names[..9]);
     }
 
     #[test]
