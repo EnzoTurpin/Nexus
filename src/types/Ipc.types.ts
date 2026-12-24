@@ -243,8 +243,17 @@ export type TurnOutcome =
   | "refused"
   | "cancelled"
   | "toolLimitReached"
+  | "taskCapReached"
   | "routineCapReached"
   | "routineRefused";
+
+export type StepStatus = "todo" | "doing" | "done" | "dropped";
+
+/** Étape du plan d'une demande (ADR-0026). */
+export interface PlanStep {
+  readonly text: string;
+  readonly status: StepStatus;
+}
 
 export type ConfirmationClosedReason = "answered" | "expired" | "cancelled";
 
@@ -326,6 +335,7 @@ export type TurnEvent =
       readonly application: string;
       readonly gesture: WindowGesture;
     }
+  | { readonly kind: "plan"; readonly steps: readonly PlanStep[] }
   | { readonly kind: "compacting" }
   | { readonly kind: "conversationRestarted"; readonly reason: RestartReason };
 

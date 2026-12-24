@@ -26,6 +26,8 @@ pub(super) enum Skip {
     SystemError,
     /// La réponse contient plus d'appels que NEXUS n'en exécute à la fois.
     TooManyCalls,
+    /// La tâche suivie par un plan a dépensé son plafond.
+    TaskCap,
     /// La routine a dépensé son plafond.
     RoutineCap,
 }
@@ -48,6 +50,10 @@ impl Skip {
             Self::TooManyCalls => {
                 "Trop d'appels d'outil dans une même réponse : cet appel n'a pas été exécuté. \
                  Fais moins d'appels à la fois."
+            }
+            Self::TaskCap => {
+                "Plafond de la tâche atteint : cet appel n'a pas été exécuté. Continue seulement si \
+                 l'utilisateur le demande."
             }
             Self::RoutineCap => "Plafond de la routine atteint : cet appel n'a pas été exécuté.",
         }

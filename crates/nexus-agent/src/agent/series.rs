@@ -12,6 +12,7 @@ use super::turn::TurnState;
 use super::unexecuted::{Answers, Skip};
 use crate::error::AgentError;
 use crate::events::{TurnEvent, TurnOutcome};
+use crate::plan::PLAN_TOOL;
 
 /// Nombre maximal d'appels exécutés dans une réponse : au-delà, l'utilisateur risque de
 /// confirmer par lassitude.
@@ -87,6 +88,16 @@ impl Agent {
             if cancel.is_cancelled() {
                 stop = Some(Stop::Emergency);
                 break;
+            }
+            if call.name == PLAN_TOOL {
+                match self.follow_plan(call, state, events).await {
+                    Ok(result) => answers.results.push(result),
+                    Err(error) => {
+                        stop = Some(Stop::System(error));
+                        break;
+                    }
+                }
+                continue;
             }
             match self.answer_call(call, state, events, cancel).await {
                 Ok(CallAnswer::Answered(result)) => answers.results.push(result),

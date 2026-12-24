@@ -1,6 +1,6 @@
 //! Événements d'un tour envoyés à l'interface, dans l'ordre, par le canal de l'appel.
 
-use nexus_agent::{RestartReason, TurnEvent};
+use nexus_agent::{PlanStep, RestartReason, StepStatus, TurnEvent};
 use serde::Serialize;
 
 use super::display_text;
@@ -47,10 +47,35 @@ pub enum TurnEventDto {
         application: String,
         gesture: &'static str,
     },
+    /// Plan de la demande, complet à chaque fois.
+    Plan {
+        steps: Vec<PlanStepDto>,
+    },
     Compacting,
     ConversationRestarted {
         reason: RestartReasonDto,
     },
+}
+
+/// Étape du plan.
+#[derive(Clone, PartialEq, Eq, Serialize)]
+pub struct PlanStepDto {
+    pub text: String,
+    pub status: &'static str,
+}
+
+impl From<PlanStep> for PlanStepDto {
+    fn from(step: PlanStep) -> Self {
+        Self {
+            text: display_text(&step.text),
+            status: match step.status {
+                StepStatus::Todo => "todo",
+                StepStatus::Doing => "doing",
+                StepStatus::Done => "done",
+                StepStatus::Dropped => "dropped",
+            },
+        }
+    }
 }
 
 /// Raison de la fermeture d'une demande de confirmation.
@@ -85,6 +110,9 @@ impl TurnEventDto {
                 application: display_text(&application),
                 gesture,
             },
+            TurnEvent::Plan(steps) => Self::Plan {
+                steps: steps.into_iter().map(Into::into).collect(),
+            },
             TurnEvent::Compacting => Self::Compacting,
             TurnEvent::ConversationRestarted(reason) => Self::ConversationRestarted {
                 reason: match reason {
@@ -114,6 +142,24 @@ mod tests {
 
         // Assert
         assert!(event.is_none());
+    }
+
+    #[test]
+    fn should_send_every_step_when_plan_changes() {
+        // Arrange
+        let step = PlanStep {
+            text: "Lire les notes".to_owned(),
+            status: StepStatus::Doing,
+        };
+        let event =
+            TurnEventDto::from_agent(TurnEvent::Plan(vec![step])).expect("événement transmis");
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        let steps = json!([{ "text": "Lire les notes", "status": "doing" }]);
+        assert_eq!(sent, json!({ "kind": "plan", "steps": steps }));
     }
 
     #[test]

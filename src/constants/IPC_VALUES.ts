@@ -8,6 +8,7 @@ import type {
   IpcErrorCode,
   RestartReason,
   RiskLevel,
+  StepStatus,
   TurnOutcome,
   VoiceStopReason,
   WakeState,
@@ -51,9 +52,17 @@ export const TURN_OUTCOMES = [
   "refused",
   "cancelled",
   "toolLimitReached",
+  "taskCapReached",
   "routineCapReached",
   "routineRefused",
 ] as const satisfies readonly TurnOutcome[];
+
+export const STEP_STATUSES = [
+  "todo",
+  "doing",
+  "done",
+  "dropped",
+] as const satisfies readonly StepStatus[];
 
 export const CLOSED_REASONS = [
   "answered",

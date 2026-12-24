@@ -53,6 +53,12 @@ export const conversation = {
     "NEXUS utilise le clavier dans {application}. Touche la souris pour l'arrêter.",
   "conversation.acting.write": "NEXUS écrit dans {application}. Touche la souris pour l'arrêter.",
   "conversation.live.replied": "NEXUS a répondu.",
+  "conversation.plan.label": "Plan de NEXUS",
+  "conversation.plan.current": "Étape {rank} sur {count} : {text}",
+  "conversation.plan.todo": "à faire",
+  "conversation.plan.doing": "en cours",
+  "conversation.plan.done": "fait",
+  "conversation.plan.dropped": "abandonné",
   "conversation.composer.label": "Ton message",
   "conversation.composer.send": "Envoyer",
   "conversation.composer.stop": "Arrêter",
@@ -72,6 +78,8 @@ export const conversation = {
     "La demande de confirmation est restée sans réponse : l'action a été refusée.",
   "conversation.notice.toolLimitReached":
     "NEXUS a atteint la limite d'actions pour un message : demande-lui de continuer si besoin.",
+  "conversation.notice.taskCapReached":
+    "Cette tâche a déjà coûté 0,50 $ : demande à NEXUS de continuer si tu le veux.",
   "conversation.notice.routineCapReached":
     "La routine a atteint son plafond de dépense et s'arrête là.",
   "conversation.notice.routineRefused": "Claude a refusé cette routine.",

@@ -17,11 +17,14 @@ use super::tasks::task_tools;
 use super::web::web_tools;
 use crate::error::AgentError;
 use crate::files::Computer;
+use crate::plan;
 
 /// Outils disponibles, triés par nom : leur liste sérialisée ne dépend pas de l'ordre
 /// d'enregistrement, ce qui garde la configuration identique d'une conversation à l'autre.
 pub(crate) struct ToolRegistry {
     tools: BTreeMap<&'static str, Box<dyn Tool>>,
+    /// Propose aussi le plan, qui n'est pas un outil : il n'a aucun effet (ADR-0026).
+    has_plan: bool,
 }
 
 impl ToolRegistry {
@@ -33,12 +36,15 @@ impl ToolRegistry {
                 return Err(AgentError::DuplicateTool);
             }
         }
-        Ok(Self { tools: registered })
+        Ok(Self {
+            tools: registered,
+            has_plan: false,
+        })
     }
 
     /// Registre des outils de NEXUS, qui agissent sur `computer`.
     pub(crate) fn standard(computer: &Computer) -> Result<Self, AgentError> {
-        Self::new(
+        let registry = Self::new(
             memory_tools()
                 .into_iter()
                 .chain(note_tools())
@@ -50,7 +56,11 @@ impl ToolRegistry {
                 .chain(screen_tools(&computer.screen))
                 .chain(control_tools(&computer.windows))
                 .collect(),
-        )
+        )?;
+        Ok(Self {
+            has_plan: true,
+            ..registry
+        })
     }
 
     /// Registre des outils de NEXUS, sans application ni fichier à atteindre.
@@ -64,6 +74,7 @@ impl ToolRegistry {
     pub(crate) const fn empty() -> Self {
         Self {
             tools: BTreeMap::new(),
+            has_plan: false,
         }
     }
 
@@ -103,6 +114,7 @@ impl ToolRegistry {
                     "strict": tool.risk() != RiskLevel::Read,
                 })
             })
+            .chain(self.has_plan.then(plan::definition))
             .collect();
         Value::Array(definitions).to_string()
     }
@@ -255,7 +267,8 @@ pub(crate) mod tests {
                 "update_memory",
                 "update_note",
                 "update_task",
-                "use_application"
+                "use_application",
+                "update_plan"
             ]
         );
     }
@@ -324,6 +337,7 @@ pub(crate) mod tests {
             "search_memories",
             "search_notes",
             "search_web",
+            "update_plan",
         ];
 
         // Act

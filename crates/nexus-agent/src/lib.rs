@@ -22,6 +22,7 @@ mod events;
 mod files;
 mod history;
 mod model;
+mod plan;
 mod pricing;
 mod request;
 mod screen;
@@ -47,6 +48,7 @@ pub use files::{
     CheckedChange, Computer, FileChange, FileEntry, FileError, FileLibrary, FilePlace, FileStamp,
     FolderContent, FoundFiles, FoundPlace,
 };
+pub use plan::{PlanStep, StepStatus};
 pub use screen::{CaptureError, NoScreen, ScreenCapturer, Screenshot, fitted_size};
 pub use secrecy::SecretString;
 pub use settings::TurnSettings;
