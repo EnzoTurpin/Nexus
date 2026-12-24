@@ -15,6 +15,7 @@ import { activityText } from "./conversationText";
 import { TurnNotices } from "./TurnNotices";
 import { coreStateOf, type VoiceActivity } from "./coreState";
 import { useConversation } from "./useConversation";
+import { useRoutineTurns } from "./useRoutineTurns";
 import "./conversation.css";
 
 /**
@@ -42,6 +43,8 @@ export function ConversationView() {
   const [voice, setVoice] = useState<VoiceActivity>(null);
   const busy = state.live !== null;
   const ready = state.load.status === "ready";
+  const idle = ready && !busy && !fresh.pending;
+  const routines = useRoutineTurns({ idle, shown, runRoutine, area });
 
   // « Réessayer » disparaît avec l'erreur : le focus reste sur la zone, pas sur body.
   const retry = () => {
@@ -54,7 +57,7 @@ export function ConversationView() {
       <ConversationCore state={coreStateOf(state, voice)} shown={shown} />
       <div ref={area} className="conversation-area" tabIndex={-1}>
         <Toolbar disabled={busy || fresh.pending || !ready} onNew={fresh.run} error={fresh.error} />
-        <MissedRoutines idle={ready && !busy && !fresh.pending} run={runRoutine} />
+        <MissedRoutines routines={routines} busy={!idle} />
         <HistoryContent state={state} onRetry={retry} />
         {state.confirmation === null || !shown ? null : (
           <ConfirmationDialog key={state.confirmation.id} request={state.confirmation} />
@@ -71,7 +74,9 @@ export function ConversationView() {
             clearStopError();
             return send(text, dictated);
           }}
-          onStop={stop.run}
+          onStop={() => {
+            if (!routines.justStarted()) stop.run();
+          }}
           onVoice={setVoice}
         />
       </div>

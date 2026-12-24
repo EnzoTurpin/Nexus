@@ -28,12 +28,15 @@ peut dépenser sans demander, sous un plafond bas qui lui est propre. Cet ADR en
 - **D6. Droits réduits.** Ni écran, ni clavier, ni souris, même si le profil les permet. L'autonomie est
   toujours « Prudent » : toute modification demande un accord, la fenêtre se montre alors, et sans réponse
   l'action est refusée.
-- **D7. Plafonds.** Le budget du mois s'applique d'abord. Le plafond de la routine est vérifié après chaque
-  réponse de Claude, avant d'agir. La dernière réponse peut donc le dépasser.
+- **D7. Plafonds.** Le budget du mois s'applique d'abord. Le plafond de la routine est vérifié avant chaque
+  requête, celles du web comprises, et avant d'agir. Une seule requête peut donc le dépasser. Il compte les
+  dépenses dans leur ordre d'écriture : une horloge qui recule ne cache rien.
 - **D8. Restauration.** Une sauvegarde restaurée (ADR-0024, D7) rend les routines suspendues : la personne
   reprend celles qu'elle veut.
-- **D9. Discrétion.** La notification de fin dit qu'une routine est prête, jamais son texte ni sa réponse. Rien
-  n'est lu à voix haute.
+- **D9. Discrétion.** La notification de fin dit qu'une routine est prête ou s'est arrêtée, jamais son texte ni sa
+  réponse. Rien n'est lu à voix haute.
+- **D10. Une fin toujours écrite.** Refus, plafond, budget épuisé ou erreur : la conversation du profil garde la
+  demande, ce qui a été répondu et la raison de l'arrêt. Sans clé d'API, l'échéance n'est pas prise.
 
 ## Conséquences
 
@@ -41,3 +44,5 @@ peut dépenser sans demander, sous un plafond bas qui lui est propre. Cet ADR en
 - La base du profil passe à la version 14 : table `routines`, et conversations marquées d'une routine.
 - Un profil laissé ouvert dépense au plus la somme des plafonds de ses routines, plus un léger dépassement.
 - Une routine ne sait rien de la conversation en cours : son texte doit se suffire à lui-même.
+- Après une page web, une nouvelle recherche reste permise sans accord, comme dans une conversation
+  (ADR-0019, D3), alors que personne ne regarde. Seuls les fichiers, eux, font redemander un accord.

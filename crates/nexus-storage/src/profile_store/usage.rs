@@ -65,15 +65,26 @@ impl ProfileStore {
         micro_usd_from_i64(total)
     }
 
-    /// Dépense depuis `since`, compris.
+    /// Repère de la dernière dépense enregistrée, pour [`Self::spend_since`].
     ///
     /// # Errors
     ///
     /// [`StorageError::Sqlite`] si SQLite échoue.
-    pub fn spend_since(&self, since: Timestamp) -> Result<MicroUsd, StorageError> {
+    pub fn usage_mark(&self) -> Result<i64, StorageError> {
+        let sql = "SELECT coalesce(max(id), 0) FROM usage";
+        Ok(self.connection.query_row(sql, [], |row| row.get(0))?)
+    }
+
+    /// Dépense enregistrée depuis le repère `mark`. L'ordre d'écriture compte, pas l'heure : une
+    /// horloge qui recule ne cache rien.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si SQLite échoue.
+    pub fn spend_since(&self, mark: i64) -> Result<MicroUsd, StorageError> {
         let total = self.connection.query_row(
-            "SELECT coalesce(sum(cost_micros), 0) FROM usage WHERE at_ms >= ?1",
-            [to_millis(since)],
+            "SELECT coalesce(sum(cost_micros), 0) FROM usage WHERE id > ?1",
+            [mark],
             |row| row.get(0),
         )?;
         micro_usd_from_i64(total)
@@ -124,6 +135,23 @@ mod tests {
                 .expect("consommation notée");
         }
         store
+    }
+
+    #[test]
+    fn should_count_later_spend_when_clock_went_back() {
+        // Arrange
+        let mut store = ProfileStore::open_in_memory().expect("base ouverte");
+        let noon = at("2026-12-24T12:00:00Z");
+        store.record_usage(&usage(1), noon).expect("enregistrée");
+        let mark = store.usage_mark().expect("repère");
+        let earlier = at("2026-12-24T11:00:00Z");
+        store.record_usage(&usage(2), earlier).expect("enregistrée");
+
+        // Act
+        let spent = store.spend_since(mark).expect("dépense lue");
+
+        // Assert
+        assert_eq!(spent, usage(2).cost);
     }
 
     #[test]

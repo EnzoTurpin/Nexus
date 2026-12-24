@@ -12,7 +12,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Agent;
 use super::turn::TurnState;
-use crate::budget::check_budget;
+use crate::budget::{cap_from_now, check_budget};
 use crate::configuration::current_configuration;
 use crate::date_message::{date_message, date_text};
 use crate::error::AgentError;
@@ -30,6 +30,9 @@ const RULES: &str = "Ce message est une routine : il part tout seul à heure fix
 ta réponse plus tard. Va au bout sans poser de question, sois bref, et n'agis que si la routine le \
 demande.";
 
+/// Réponse gardée quand Claude n'a rien écrit.
+const NO_REPLY: &str = "Routine terminée, sans réponse.";
+
 /// Routine à exécuter.
 #[derive(Clone, PartialEq, Eq)]
 pub struct RoutineRequest {
@@ -38,16 +41,9 @@ pub struct RoutineRequest {
     pub cap: MicroUsd,
 }
 
-/// Limites d'une routine en cours.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct RoutineLimits {
-    pub(super) cap: MicroUsd,
-    pub(super) since: Timestamp,
-}
-
 impl Agent {
-    /// Exécute une routine. Le plafond est vérifié après chaque réponse : la dernière peut le
-    /// dépasser.
+    /// Exécute une routine. Le plafond est vérifié avant chaque requête : une seule peut le dépasser.
+    /// Une fin anormale est écrite dans la conversation : personne ne regardait.
     ///
     /// # Errors
     ///
@@ -59,20 +55,21 @@ impl Agent {
         cancel: &CancellationToken,
     ) -> Result<TurnOutcome, AgentError> {
         let now = self.clock.now();
-        check_budget(&self.store, now, self.settings().monthly_budget, events).await?;
         // Les outils gardent leurs adresses web dans la conversation du profil : elle doit exister.
         let main = self.open_and_repair(now, events).await?;
         let routine = self.open_routine(&request.text, now).await?;
-        let mut state = TurnState::routine(RoutineLimits {
-            cap: request.cap,
-            since: now,
-        });
-        let ended = self.run_turn(routine, &mut state, events, cancel).await;
-        let copied = self
-            .close_routine(main, routine, &request.text, state.outside(), now)
-            .await;
-        if copied? {
-            emit(events, TurnEvent::MessageStored);
+        let mut state = TurnState::routine(cap_from_now(&self.store, request.cap).await?);
+        let budget = self.settings().monthly_budget;
+        let ended = match check_budget(&self.store, now, budget, events).await {
+            Ok(()) => self.run_turn(routine, &mut state, events, cancel).await,
+            Err(error) => Err(error),
+        };
+        let ending = ending(&ended);
+        self.close_routine(main, routine, copy_of(request, ending, &state), now)
+            .await?;
+        emit(events, TurnEvent::MessageStored);
+        if let Some(ending) = ending {
+            emit(events, TurnEvent::TextDelta(format!("\n\n{ending}")));
         }
         Ok(match ended? {
             // La conversation du profil, elle, n'est pas archivée.
@@ -100,45 +97,65 @@ impl Agent {
     }
 
     /// Archive la conversation de la routine et recopie sa réponse dans celle du profil, avec la
-    /// marque des contenus extérieurs lus. Rend faux s'il n'y a rien à recopier.
+    /// marque des contenus extérieurs lus.
     async fn close_routine(
         &self,
         main: ConversationId,
         routine: ConversationId,
-        text: &str,
-        outside: OutsideContent,
+        copy: RoutineCopy,
         started: Timestamp,
-    ) -> Result<bool, AgentError> {
-        let question = [
-            encode(&BetaMessageParam::user(format!("Routine : {text}")))?,
-            encode(&date_message(started))?,
-        ];
+    ) -> Result<(), AgentError> {
+        let question = encode(&BetaMessageParam::user(copy.question))?;
+        let date = encode(&date_message(started))?;
         let now = self.clock.now();
         self.store
             .run(move |store| {
-                let replies = store.assistant_texts(routine)?;
+                let mut replies = store.assistant_texts(routine)?;
                 store.close_routine_conversation(routine, now)?;
+                replies.extend(copy.ending.map(str::to_owned));
                 if replies.is_empty() {
-                    return Ok::<_, AgentError>(false);
+                    replies.push(NO_REPLY.to_owned());
                 }
-                let [user, date] = question;
                 let reply = encode(&BetaMessageParam::assistant(replies.join("\n\n")))?;
-                store.mark_outside_content(main, outside, now)?;
-                store.append_messages(main, &[user, date, reply], now)?;
-                Ok(true)
+                store.mark_outside_content(main, copy.outside, now)?;
+                store.append_messages(main, &[question, date, reply], now)?;
+                Ok::<_, AgentError>(())
             })
             .await
     }
+}
 
-    /// Vrai si la routine en cours a atteint son plafond ; toujours faux hors d'une routine.
-    pub(super) async fn is_routine_spent(&self, state: &TurnState) -> Result<bool, AgentError> {
-        let Some(RoutineLimits { cap, since }) = state.limits() else {
-            return Ok(false);
-        };
-        let spent = self
-            .store
-            .run(move |store| store.spend_since(since))
-            .await?;
-        Ok(spent >= cap)
+/// Ce que la conversation du profil garde d'une routine, en plus de ses réponses.
+struct RoutineCopy {
+    question: String,
+    ending: Option<&'static str>,
+    outside: OutsideContent,
+}
+
+fn copy_of(
+    request: &RoutineRequest,
+    ending: Option<&'static str>,
+    state: &TurnState,
+) -> RoutineCopy {
+    RoutineCopy {
+        question: format!("Routine : {}", request.text),
+        ending,
+        outside: state.outside(),
     }
+}
+
+/// Phrase qui dit pourquoi la routine n'est pas allée au bout ; aucune si elle a fini.
+const fn ending(ended: &Result<TurnOutcome, AgentError>) -> Option<&'static str> {
+    Some(match ended {
+        Ok(TurnOutcome::Completed) => return None,
+        Ok(TurnOutcome::RoutineCapReached) => {
+            "Routine arrêtée : son plafond de dépense est atteint."
+        }
+        Ok(TurnOutcome::ToolLimitReached) => "Routine arrêtée : elle demandait trop d'actions.",
+        Ok(TurnOutcome::Truncated) => "Réponse coupée : elle était trop longue.",
+        Ok(TurnOutcome::Refused | TurnOutcome::RoutineRefused) => "Claude a refusé cette routine.",
+        Ok(TurnOutcome::Cancelled) => "Routine arrêtée avant la fin.",
+        Err(AgentError::BudgetExhausted) => "Routine arrêtée : le budget du mois est épuisé.",
+        Err(_) => "Routine interrompue par une erreur.",
+    })
 }

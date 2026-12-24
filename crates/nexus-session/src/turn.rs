@@ -76,10 +76,11 @@ impl AppCore {
                 tracing::debug!("événement de confirmation après la fin du relais");
             }
         }))?;
-        let work = self.claim(session, asked).await?;
         let Some(agent) = self.ready_agent(session, &mut agent, &turn.cancel).await? else {
             return Ok(TurnOutcome::Cancelled.into());
         };
+        // En dernier : sans clé, l'échéance attend.
+        let work = self.claim(session, asked).await?;
         let relayed = Relayed {
             sink: &sink,
             alarms_changed: &self.alarms_changed,
@@ -87,6 +88,9 @@ impl AppCore {
         let outcome = run_turn(agent, &work, relayed, confirmation_events, &turn.cancel).await;
         // Un outil a pu programmer ou annuler un rappel, même dans un tour qui a échoué ensuite.
         self.sync_alarms(session).await;
+        if let Asked::Routine(id) = asked {
+            self.announce_routine(session, id, &outcome).await;
+        }
         Ok(outcome?.into())
     }
 

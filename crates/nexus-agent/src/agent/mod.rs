@@ -68,7 +68,7 @@ mod turn_tests;
 mod unexecuted;
 mod user_turn;
 #[cfg(test)]
-mod web_tests;
+pub(super) mod web_tests;
 
 /// Agent conversationnel d'un profil déverrouillé.
 pub struct Agent {

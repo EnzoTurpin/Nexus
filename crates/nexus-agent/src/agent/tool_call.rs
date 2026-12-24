@@ -93,7 +93,7 @@ impl Agent {
                 return self.not_run(&audit, None, call, &message).await;
             }
         };
-        let link = TurnLink { events, cancel };
+        let link = state.link(events, cancel);
         let mut user_response = None;
         if audit.decision == Decision::Confirm {
             let asked = self.confirm_call(&audit, call, prepared.as_mut(), link);
@@ -303,7 +303,7 @@ impl Agent {
 
 /// Refus d'une capacité absente : une routine n'en dispose pas même si le profil l'a permise.
 fn refusal(capability: Capability, state: &TurnState) -> String {
-    if state.limits().is_some() && CLOSED.contains(&capability) {
+    if state.routine_cap().is_some() && CLOSED.contains(&capability) {
         CLOSED_MESSAGE.to_owned()
     } else {
         denied_message(capability)

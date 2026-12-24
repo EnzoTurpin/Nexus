@@ -1,11 +1,11 @@
 use std::time::{Duration, SystemTime};
 
-use nexus_core::Profile;
+use nexus_core::{MicroUsd, Profile, RoutineSchedule};
 use tempfile::TempDir;
 
 use super::*;
 use crate::paths::profiles_folder;
-use crate::{PinCheck, ProfileRegistry, ProfileStore};
+use crate::{PinCheck, ProfileRegistry, ProfileStore, RoutineDraft};
 
 const DAY: &str = "2026-12-24";
 
@@ -349,4 +349,29 @@ fn should_refuse_copy_when_a_trigger_hides_behind_a_reserved_name() {
 
     // Assert
     assert!(matches!(restored, Err(StorageError::DamagedBackup)));
+}
+
+#[test]
+fn should_suspend_routines_when_restored() {
+    // Arrange
+    let (dir, unlocked, backups) = saved_then_changed();
+    let draft = RoutineDraft {
+        text: "Résume ma journée".to_owned(),
+        schedule: RoutineSchedule::new(1, 480).expect("horaire valide"),
+        cap: MicroUsd::from_micros(150_000),
+    };
+    ProfileStore::open(dir.path(), &unlocked)
+        .and_then(|mut store| store.add_routine(&unlocked, &draft, now()))
+        .expect("routine ajoutée");
+    let tomorrow = day().tomorrow().expect("date valide");
+    backups.save(dir.path(), tomorrow).expect("sauvegardé");
+
+    // Act
+    backups
+        .restore(dir.path(), tomorrow, &unlocked, now())
+        .expect("restauré");
+
+    // Assert
+    let active = values(&database(&dir), "SELECT CAST(active AS TEXT) FROM routines");
+    assert_eq!(active, ["0"]);
 }

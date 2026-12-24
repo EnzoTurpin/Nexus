@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use anthropic::ErrorType;
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{Autonomy, Capability, CapabilitySet, MicroUsd};
 use nexus_storage::{ActionOutcome, ProfileStore, Role};
@@ -12,6 +13,7 @@ use tokio_util::sync::CancellationToken;
 use super::test_helpers::{
     approving, audit_records, calling, send, sent_messages, stored_roles, tool_agent,
 };
+use super::web_tests::{push_search, settings as web_settings};
 use super::{Agent, RoutineRequest};
 use crate::error::AgentError;
 use crate::events::TurnOutcome;
@@ -135,7 +137,15 @@ async fn should_leave_profile_conversation_open_when_routine_is_refused() {
 
     // Assert
     assert!(matches!(outcome, Ok(TurnOutcome::RoutineRefused)));
-    assert_eq!(main_texts(&store), ["Bonjour", "Bonjour !"]);
+    assert_eq!(
+        main_texts(&store),
+        [
+            "Bonjour",
+            "Bonjour !",
+            "Routine : Résume ma journée",
+            "Claude a refusé cette routine."
+        ]
+    );
 }
 
 #[test]
@@ -149,9 +159,9 @@ fn should_close_screen_and_input_when_state_is_a_routine() {
         capabilities: all,
         ..settings()
     };
-    let state = super::TurnState::routine(super::routine::RoutineLimits {
+    let state = super::TurnState::routine(crate::budget::SpendCap {
         cap: MicroUsd::from_micros(1),
-        since: crate::test_support::now(),
+        mark: 0,
     });
 
     // Act
@@ -161,4 +171,62 @@ fn should_close_screen_and_input_when_state_is_a_routine() {
     let expected = all.without(Capability::Screen).without(Capability::Input);
     assert_eq!(rules.settings.capabilities, expected);
     assert_eq!(rules.settings.autonomy, Autonomy::Cautious);
+}
+
+#[tokio::test]
+async fn should_leave_a_trace_when_routine_fails() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    mock.push_api_error(400, ErrorType::InvalidRequest, "refus");
+    let (mut agent, store) = tool_agent_with(&mock);
+
+    // Act
+    let outcome = run(&mut agent, 1_000_000).await;
+
+    // Assert
+    assert!(outcome.is_err());
+    assert_eq!(
+        main_texts(&store),
+        [
+            "Routine : Résume ma journée",
+            "Routine interrompue par une erreur."
+        ]
+    );
+}
+
+#[tokio::test]
+async fn should_mark_profile_conversation_when_routine_read_the_web() {
+    // Arrange
+    let mock = MockHttpClient::new();
+    push_search(&mock);
+    mock.push_message_stream(reply("Trois euros.", "end_turn"));
+    let (mut agent, store) = tool_agent_with(&mock);
+    agent.use_settings(web_settings(Autonomy::Free));
+
+    // Act
+    run(&mut agent, 1_000_000).await.expect("routine terminée");
+
+    // Assert
+    let store = store.lock().expect("verrou libre");
+    let conversation = store.current_conversation().expect("lue");
+    let read = store
+        .outside_content(conversation.expect("conversation ouverte"))
+        .expect("marque lue");
+    assert!(read.is_any());
+}
+
+#[tokio::test]
+async fn should_not_ask_again_when_web_search_reached_the_cap() {
+    // Arrange : l'appel coûte 6 000 micro-dollars, la recherche plus de 10 000.
+    let mock = MockHttpClient::new();
+    push_search(&mock);
+    let (mut agent, _store) = tool_agent_with(&mock);
+    agent.use_settings(web_settings(Autonomy::Free));
+
+    // Act
+    let outcome = run(&mut agent, 10_000).await;
+
+    // Assert
+    assert!(matches!(outcome, Ok(TurnOutcome::RoutineCapReached)));
+    assert_eq!(mock.requests().len(), 2);
 }

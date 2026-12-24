@@ -118,6 +118,7 @@ pub(crate) fn tool_context_with(
             store,
             clock: Arc::new(FixedClock::new(now())),
             monthly_budget: None,
+            cap: None,
             cancel: CancellationToken::new(),
         },
         confirmer: Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Approved)),
