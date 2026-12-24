@@ -78,6 +78,75 @@ async fn should_show_destination_when_address_is_confirmed() {
     assert_eq!(asked[0].text.replaced.as_deref(), Some("autre.fr/page"));
 }
 
+/// Navigateur dont la barre d'adresse a le clavier et contient `value`.
+fn address_bar(value: Option<&str>) -> FakeWindow {
+    let mut window = browser(&[HOME]);
+    window.target.kind = TargetKind::Text { multiline: false };
+    window.target.part = Some(BrowserPart::AddressBar);
+    window.target.value = value.map(str::to_owned);
+    window
+}
+
+#[tokio::test]
+async fn should_refuse_enter_when_address_is_too_long_to_be_read() {
+    // Arrange
+    let enter = ("key", json!({ "text": "Return" }));
+    let scene = scene(
+        address_bar(None),
+        ConfirmationAnswer::Approved,
+        vec![asking(&[enter]), done()],
+    );
+
+    // Act
+    let report = scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(report.steps, 0);
+    assert!(scene.confirmer.requests().is_empty());
+}
+
+#[tokio::test]
+async fn should_show_real_address_when_it_was_shortened_after_writing() {
+    // Arrange
+    let write = ("type", json!({ "text": "wikipedia.org" }));
+    let enter = ("key", json!({ "text": "Return" }));
+    let scene = scene(
+        address_bar(Some("ipedia.org")),
+        ConfirmationAnswer::Approved,
+        vec![asking(&[write, enter]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert
+    let asked = scene.confirmer.requests();
+    assert_eq!(
+        asked[0].text.replaced.as_deref(),
+        Some("wikipedia.org\nipedia.org")
+    );
+}
+
+#[tokio::test]
+async fn should_judge_whole_address_when_written_in_a_new_tab() {
+    // Arrange : chaque morceau passe seul.
+    let mut window = address_bar(Some("javascript:alert(1)"));
+    window.target.part = Some(BrowserPart::Page(vec!["chrome://newtab/".to_owned()]));
+    let enter = ("key", json!({ "text": "Return" }));
+    let scene = scene(
+        window,
+        ConfirmationAnswer::Approved,
+        vec![asking(&[enter]), done()],
+    );
+
+    // Act
+    let report = scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(report.steps, 0);
+    assert!(scene.confirmer.requests().is_empty());
+}
+
 /// Navigateur qui montre tour à tour `addresses`, une par lecture, puis garde la dernière.
 fn browser(addresses: &[&str]) -> FakeWindow {
     let mut window = FakeWindow::showing(TargetKind::Control, "Suivant");
