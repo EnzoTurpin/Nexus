@@ -40,8 +40,7 @@ pub struct Memory {
     pub content: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
-    /// `None` pour un souvenir d'avant la version 15 de la base.
-    pub source: Option<MemorySource>,
+    pub source: MemorySource,
 }
 
 impl fmt::Debug for Memory {
@@ -80,13 +79,14 @@ impl ProfileStore {
         now: Timestamp,
     ) -> Result<MemoryId, StorageError> {
         ensure_not_blank(content)?;
+        let source = self.inherited(content, source)?;
         self.connection.execute(
             "INSERT INTO memories (content, created_at_ms, updated_at_ms, writer, after_file, \
              after_web, after_screen) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6)",
             params![
                 content,
                 to_millis(now),
-                source.writer.as_str(),
+                source.writer.as_code(),
                 source.outside.file,
                 source.outside.web,
                 source.outside.screen
@@ -110,16 +110,18 @@ impl ProfileStore {
         now: Timestamp,
     ) -> Result<(), StorageError> {
         ensure_not_blank(content)?;
+        let source = self.inherited(content, source)?;
         let changed = self.connection.execute(
-            "UPDATE memories SET content = ?2, updated_at_ms = ?3, writer = ?4, \
-             after_file = (after_file AND ?4 <> 'user') OR ?5, \
-             after_web = (after_web AND ?4 <> 'user') OR ?6, \
-             after_screen = (after_screen AND ?4 <> 'user') OR ?7 WHERE id = ?1",
+            "UPDATE memories SET content = ?2, updated_at_ms = ?3, \
+             writer = CASE WHEN writer IS NULL AND ?4 IS NOT 'user' THEN NULL ELSE ?4 END, \
+             after_file = (after_file AND ?4 IS NOT 'user') OR ?5, \
+             after_web = (after_web AND ?4 IS NOT 'user') OR ?6, \
+             after_screen = (after_screen AND ?4 IS NOT 'user') OR ?7 WHERE id = ?1",
             params![
                 id.0,
                 content,
                 to_millis(now),
-                source.writer.as_str(),
+                source.writer.as_code(),
                 source.outside.file,
                 source.outside.web,
                 source.outside.screen

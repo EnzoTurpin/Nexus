@@ -83,8 +83,10 @@ describe("MemorySettings", () => {
     await memoriesShown([TUESDAY, TEA, THURSDAY]);
 
     // Assert
-    const lists = screen.getByRole("group", { name: "Souvenirs" }).querySelectorAll("ul");
-    expect([...lists].map((list) => list.children.length)).toEqual([2, 1]);
+    const lines = [...document.querySelectorAll(".memory")].map((line) => line.textContent);
+    expect(lines[0]).toMatch(/^Ces souvenirs se ressemblent.*mardi/u);
+    expect(lines[1]).toMatch(/^Le dentiste est jeudi/u);
+    expect(lines[2]).toMatch(/^Autres souvenirsMaman/u);
   });
 
   it("should show an ordinary list when the search leaves one lookalike", async () => {
@@ -133,6 +135,66 @@ describe("MemorySettings", () => {
     // Assert
     expect(screen.getByText(/Écris le souvenir/u)).toBeTruthy();
     expect(argsOf(calls, IPC_COMMANDS.correctMemory)).toEqual([]);
+  });
+
+  it("should change nothing when the corrected text is the same", async () => {
+    // Arrange
+    const { calls, user, section } = await memoriesShown([TEA]);
+    await user.click(screen.getByRole("button", { name: /^Corriger/u }));
+
+    // Act
+    await user.click(within(section).getByRole("button", { name: "Enregistrer" }));
+
+    // Assert
+    expect(argsOf(calls, IPC_COMMANDS.correctMemory)).toEqual([]);
+    expect(screen.getByText(TEA.content)).toBeTruthy();
+  });
+
+  it("should keep the draft when the lookalike is forgotten", async () => {
+    // Arrange
+    const { user } = await memoriesShown([TUESDAY, THURSDAY], {
+      [IPC_COMMANDS.forgetMemory]: answer([{ ...TUESDAY, group: null }]),
+    });
+    await user.click(screen.getByRole("button", { name: /^Corriger.*mardi/u }));
+    await user.type(screen.getByLabelText("Texte du souvenir"), " matin");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /^Oublier.*jeudi/u }));
+    await user.click(screen.getByRole("button", { name: "Oui, oublier" }));
+
+    // Assert
+    await screen.findByText("Souvenir oublié.");
+    expect(screen.getByDisplayValue("Le dentiste est mardi matin")).toBeTruthy();
+  });
+
+  it("should keep the draft when the search no longer matches it", async () => {
+    // Arrange
+    const { user } = await memoriesShown([TEA]);
+    await user.click(screen.getByRole("button", { name: /^Corriger/u }));
+
+    // Act
+    await user.type(screen.getByLabelText("Chercher un souvenir"), "dentiste");
+
+    // Assert
+    expect(screen.getByDisplayValue(TEA.content)).toBeTruthy();
+  });
+
+  it("should focus the first added memory when more are shown", async () => {
+    // Arrange
+    const many = Array.from({ length: 60 }, (_, rank) => ({
+      ...TEA,
+      id: rank + 1,
+      content: `Souvenir ${String(rank + 1)}`,
+    }));
+    const { user } = await memoriesShown(many);
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Afficher plus" }));
+
+    // Assert
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "Corriger le souvenir : Souvenir 51",
+    );
   });
 
   it("should forget nothing when the question is not confirmed", async () => {

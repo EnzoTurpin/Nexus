@@ -31,6 +31,14 @@ pub fn similar_groups(texts: &[&str]) -> Vec<Option<usize>> {
     numbered(&labels)
 }
 
+/// Vrai si `text` reprend au moins 60 % des mots de `older` : il a pu en être tiré.
+#[must_use]
+pub fn repeats(text: &str, older: &str) -> bool {
+    let older = words(older);
+    let kept = older.intersection(&words(text)).count();
+    kept > 0 && kept * 100 >= older.len() * MIN_SHARED_PERCENT
+}
+
 /// Remplace les étiquettes partagées par des numéros qui se suivent, et efface les autres.
 fn numbered(labels: &[usize]) -> Vec<Option<usize>> {
     let mut sizes = BTreeMap::new();
@@ -140,6 +148,30 @@ mod tests {
 
         // Assert
         assert_eq!(groups, [None, None]);
+    }
+
+    #[test]
+    fn should_see_repetition_when_text_merges_an_older_one() {
+        // Arrange
+        let merged = "Maman aime le thé vert, qui coûte 3 € chez le marchand du coin";
+
+        // Act
+        let repeated = repeats(merged, "Le thé vert coûte 3 €");
+
+        // Assert
+        assert!(repeated);
+    }
+
+    #[test]
+    fn should_not_see_repetition_when_only_one_word_is_shared() {
+        // Arrange
+        let text = "Maman aime le thé";
+
+        // Act
+        let repeated = repeats(text, "Le thé vert coûte 3 € chez le marchand");
+
+        // Assert
+        assert!(!repeated);
     }
 
     #[test]

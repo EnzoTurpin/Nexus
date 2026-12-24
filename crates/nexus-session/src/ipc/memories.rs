@@ -13,12 +13,13 @@ pub enum MemoryWriterDto {
     User,
 }
 
-impl From<MemoryWriter> for MemoryWriterDto {
-    fn from(writer: MemoryWriter) -> Self {
+impl MemoryWriterDto {
+    const fn of(writer: MemoryWriter) -> Option<Self> {
         match writer {
-            MemoryWriter::Conversation => Self::Conversation,
-            MemoryWriter::Routine => Self::Routine,
-            MemoryWriter::User => Self::User,
+            MemoryWriter::Conversation => Some(Self::Conversation),
+            MemoryWriter::Routine => Some(Self::Routine),
+            MemoryWriter::User => Some(Self::User),
+            MemoryWriter::Unknown => None,
         }
     }
 }
@@ -57,10 +58,8 @@ pub(crate) fn memory_list(memories: Vec<Memory>) -> Vec<MemoryDto> {
         .map(|(memory, group)| MemoryDto {
             id: memory.id.as_i64(),
             updated_at: memory.updated_at.to_string(),
-            writer: memory.source.map(|source| source.writer.into()),
-            outside: memory
-                .source
-                .map_or_else(Vec::new, |source| outside_list(source.outside)),
+            writer: MemoryWriterDto::of(memory.source.writer),
+            outside: outside_list(memory.source.outside),
             content: memory.content,
             group,
         })

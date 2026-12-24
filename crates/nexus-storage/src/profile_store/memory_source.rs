@@ -1,5 +1,6 @@
 //! Provenance d'un souvenir (ADR-0027) : qui l'a écrit, et après quels contenus extérieurs.
 
+use nexus_core::repeats;
 use rusqlite::Row;
 
 use super::OutsideContent;
@@ -22,21 +23,25 @@ pub enum MemoryWriter {
     Routine,
     /// La personne, dans ses réglages.
     User,
+    /// Souvenir d'avant la version 15 de la base.
+    Unknown,
 }
 
 impl MemoryWriter {
-    pub(super) const fn as_str(self) -> &'static str {
+    pub(super) const fn as_code(self) -> Option<&'static str> {
         match self {
-            Self::Conversation => "conversation",
-            Self::Routine => "routine",
-            Self::User => "user",
+            Self::Conversation => Some("conversation"),
+            Self::Routine => Some("routine"),
+            Self::User => Some("user"),
+            Self::Unknown => None,
         }
     }
 
-    fn from_code(code: &str) -> Option<Self> {
+    fn from_code(code: Option<&str>) -> Self {
         [Self::Conversation, Self::Routine, Self::User]
             .into_iter()
-            .find(|writer| writer.as_str() == code)
+            .find(|writer| writer.as_code() == code)
+            .unwrap_or(Self::Unknown)
     }
 }
 
@@ -87,19 +92,40 @@ impl MemoryRow {
     }
 
     pub(super) fn into_memory(self) -> Result<Memory, StorageError> {
-        let outside = self.outside;
-        let writer = self.writer.as_deref().and_then(MemoryWriter::from_code);
         Ok(Memory {
             id: MemoryId(self.id),
             content: self.content,
             created_at: from_millis(self.created_ms)?,
             updated_at: from_millis(self.updated_ms)?,
-            source: writer.map(|writer| MemorySource { writer, outside }),
+            source: MemorySource {
+                writer: MemoryWriter::from_code(self.writer.as_deref()),
+                outside: self.outside,
+            },
         })
     }
 }
 
 impl ProfileStore {
+    /// `source`, avec les marques des souvenirs que `content` reprend : regrouper ou recopier un souvenir
+    /// venu d'une page web ne le blanchit pas. Un texte de la personne n'hérite de rien.
+    pub(super) fn inherited(
+        &self,
+        content: &str,
+        source: MemorySource,
+    ) -> Result<MemorySource, StorageError> {
+        if source.writer == MemoryWriter::User {
+            return Ok(source);
+        }
+        let marked = self
+            .memories()?
+            .into_iter()
+            .filter(|memory| memory.source.outside.is_any() && repeats(content, &memory.content));
+        Ok(MemorySource {
+            outside: marked.fold(source.outside, |all, memory| all.or(memory.source.outside)),
+            ..source
+        })
+    }
+
     /// Tous les souvenirs, du plus récemment écrit au plus ancien.
     ///
     /// # Errors
@@ -131,7 +157,7 @@ mod tests {
         },
     };
 
-    fn source(store: &ProfileStore) -> Option<MemorySource> {
+    fn source(store: &ProfileStore) -> MemorySource {
         store.memories().expect("souvenirs lus")[0].source
     }
 
@@ -146,7 +172,7 @@ mod tests {
             .expect("souvenir retenu");
 
         // Assert
-        assert_eq!(source(&store), Some(AFTER_WEB));
+        assert_eq!(source(&store), AFTER_WEB);
     }
 
     #[test]
@@ -163,7 +189,7 @@ mod tests {
             .expect("modifié");
 
         // Assert
-        assert_eq!(source(&store), Some(AFTER_WEB));
+        assert_eq!(source(&store), AFTER_WEB);
     }
 
     #[test]
@@ -180,7 +206,49 @@ mod tests {
             .expect("modifié");
 
         // Assert
-        assert_eq!(source(&store), Some(MemorySource::USER));
+        assert_eq!(source(&store), MemorySource::USER);
+    }
+
+    #[test]
+    fn should_inherit_outside_content_when_memory_is_merged_into_another() {
+        // Arrange
+        let (mut store, id) = store_remembering("Maman aime le thé vert");
+        store
+            .remember("Le thé vert coûte 3 €", AFTER_WEB, now())
+            .expect("souvenir retenu");
+        let merged = "Maman aime le thé vert, qui coûte 3 €";
+
+        // Act
+        store
+            .update_memory(id, merged, MemorySource::default(), now())
+            .expect("modifié");
+
+        // Assert
+        let memory = store.memory(id).expect("souvenir lu");
+        assert_eq!(memory.source, AFTER_WEB);
+    }
+
+    #[test]
+    fn should_keep_unknown_writer_when_nexus_rewrites_old_memory() {
+        // Arrange
+        let mut store = ProfileStore::open_in_memory().expect("base ouverte");
+        let unknown = MemorySource {
+            writer: MemoryWriter::Unknown,
+            ..MemorySource::default()
+        };
+        let id = store.remember("thé", unknown, now()).expect("retenu");
+
+        // Act
+        store
+            .update_memory(id, "thé vert", AFTER_WEB, now())
+            .expect("modifié");
+
+        // Assert
+        let expected = MemorySource {
+            writer: MemoryWriter::Unknown,
+            ..AFTER_WEB
+        };
+        assert_eq!(source(&store), expected);
     }
 
     #[test]

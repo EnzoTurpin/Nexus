@@ -23,14 +23,16 @@ export function searchMemories(memories: readonly Memory[], query: string): read
   });
 }
 
-export interface MemorySections {
-  /** Groupes d'au moins deux souvenirs qui se ressemblent. */
-  readonly similar: readonly (readonly Memory[])[];
-  readonly others: readonly Memory[];
+export interface MemoryRow {
+  readonly memory: Memory;
+  /** Le souvenir ressemble à ses voisins. */
+  readonly similar: boolean;
+  /** Première ligne d'un groupe, ou des souvenirs ordinaires qui suivent les groupes. */
+  readonly opens: "similar" | "others" | null;
 }
 
-/** Sépare les souvenirs qui se ressemblent des autres, dans leur ordre. */
-export function sectionsOf(memories: readonly Memory[]): MemorySections {
+/** Lignes de la liste : les groupes de souvenirs qui se ressemblent, puis les autres. */
+export function rowsOf(memories: readonly Memory[]): readonly MemoryRow[] {
   const groups = new Map<number, Memory[]>();
   for (const memory of memories) {
     if (memory.group === null) continue;
@@ -39,7 +41,27 @@ export function sectionsOf(memories: readonly Memory[]): MemorySections {
   // Une recherche peut ne garder qu'un souvenir d'un groupe : il redevient ordinaire.
   const similar = [...groups.values()].filter((group) => group.length > 1);
   const grouped = new Set(similar.flat());
-  return { similar, others: memories.filter((memory) => !grouped.has(memory)) };
+  const others = memories.filter((memory) => !grouped.has(memory));
+  return [
+    ...similar.flatMap((group) =>
+      group.map((memory, rank) => row(memory, true, rank === 0 ? "similar" : null)),
+    ),
+    ...others.map((memory, rank) =>
+      row(memory, false, rank === 0 && similar.length > 0 ? "others" : null),
+    ),
+  ];
+}
+
+const row = (memory: Memory, similar: boolean, opens: MemoryRow["opens"]): MemoryRow => ({
+  memory,
+  similar,
+  opens,
+});
+
+/** Les `count` premières lignes, et la fin du groupe qu'elles couperaient. */
+export function firstRows(rows: readonly MemoryRow[], count: number): readonly MemoryRow[] {
+  const end = rows.findIndex(({ similar, opens }, rank) => rank >= count && (!similar || opens));
+  return end === -1 ? rows : rows.slice(0, end);
 }
 
 /** Qui a écrit le souvenir, quand, et après la lecture de quoi. */

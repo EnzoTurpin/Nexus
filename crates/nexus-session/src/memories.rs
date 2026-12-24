@@ -37,6 +37,10 @@ impl AppCore {
         let session = self.active().await?;
         let content = validated(&content)?;
         let now = self.clock.now();
+        // Le même texte reste celui de son auteur, avec sa marque.
+        if content == shown {
+            return self.memories().await;
+        }
         let id = MemoryId::from_raw(id);
         let memories = with_store(Arc::clone(&session), move |store| {
             store.update_memory_if_unchanged(id, &shown, &content, MemorySource::USER, now)?;

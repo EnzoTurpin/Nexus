@@ -10,8 +10,8 @@ interface MemoryEditorProps {
   readonly onSave: (content: string) => void;
 }
 
-/** Un souvenir tient sur une ligne : un saut collé devient une espace. */
-const oneLine = (text: string) => text.replace(/\s*[\r\n]+\s*/gu, " ");
+/** Un souvenir tient sur une ligne : un saut ou une tabulation collés deviennent une espace. */
+const oneLine = (text: string) => text.replace(/\s*\p{Cc}+\s*/gu, " ");
 
 const isValid = (text: string) => text !== "" && Array.from(text).length <= MAX_MEMORY_CHARS;
 
@@ -48,8 +48,9 @@ export function MemoryEditor({ initial, pending, onCancel, onSave }: MemoryEdito
     event.preventDefault();
     if (pending) return;
     const content = text.trim();
-    if (isValid(content)) onSave(content);
-    else refuse();
+    if (!isValid(content)) refuse();
+    else if (content === initial) onCancel();
+    else onSave(content);
   };
 
   return (

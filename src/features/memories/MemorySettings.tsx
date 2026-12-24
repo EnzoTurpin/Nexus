@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { FormError } from "../../components/FormError";
 import { TextField } from "../../components/TextField";
@@ -7,63 +7,10 @@ import { fetchMemories } from "../../services/memoryService";
 import type { Memory } from "../../types/Ipc.types";
 import { LoadedSection } from "../profileSettings/LoadedSection";
 import { SETTINGS_SECTIONS } from "../profileSettings/settingsSections";
-import { MemoryItem } from "./MemoryItem";
-import { MEMORIES_PAGE, searchMemories, sectionsOf } from "./memoryView";
+import { MemoryList } from "./MemoryList";
+import { searchMemories } from "./memoryView";
 import { useMemories } from "./useMemories";
 import "./memories.css";
-
-interface MemoryListsProps {
-  readonly memories: readonly Memory[];
-  readonly pending: boolean;
-  readonly onChange: (memory: Memory, content: string | null) => void;
-}
-
-/** Les souvenirs qui se ressemblent d'abord, groupe par groupe, puis les autres. */
-function MemoryLists({ memories, pending, onChange }: MemoryListsProps) {
-  const [shown, setShown] = useState(MEMORIES_PAGE);
-  const { similar, others } = sectionsOf(memories);
-  const list = (items: readonly Memory[]) => (
-    <ul className="memories__list">
-      {items.map((memory) => (
-        <MemoryItem
-          // Corrigé, un souvenir revient à la lecture.
-          key={`${String(memory.id)} ${memory.updatedAt} ${memory.content}`}
-          memory={memory}
-          pending={pending}
-          onCorrect={onChange}
-          onForget={(forgotten) => {
-            onChange(forgotten, null);
-          }}
-        />
-      ))}
-    </ul>
-  );
-  return (
-    <>
-      {similar.map((group) => (
-        <div key={group[0]?.group} className="memories__group">
-          <p>{t("memories.similar")}</p>
-          {list(group)}
-        </div>
-      ))}
-      {similar.length > 0 && others.length > 0 ? (
-        <h4 className="memories__heading">{t("memories.others")}</h4>
-      ) : null}
-      {others.length > 0 ? list(others.slice(0, shown)) : null}
-      {others.length > shown ? (
-        <button
-          type="button"
-          className="button button--quiet"
-          onClick={() => {
-            setShown((count) => count + MEMORIES_PAGE);
-          }}
-        >
-          {t("memories.more")}
-        </button>
-      ) : null}
-    </>
-  );
-}
 
 interface MemoryBrowserProps {
   readonly initial: readonly Memory[];
@@ -74,7 +21,12 @@ interface MemoryBrowserProps {
 function MemoryBrowser({ initial, labelledBy, onReload }: MemoryBrowserProps) {
   const { memories, change, area, action } = useMemories(initial);
   const [query, setQuery] = useState("");
-  const found = searchMemories(memories, query);
+  const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
+  const markBusy = useCallback((id: number, isBusy: boolean) => {
+    setBusy((ids) => new Set(isBusy ? [...ids, id] : [...ids].filter((other) => other !== id)));
+  }, []);
+  const matches = new Set(searchMemories(memories, query));
+  const found = memories.filter((memory) => matches.has(memory) || busy.has(memory.id));
   return (
     <div ref={area} className="memories" role="group" aria-labelledby={labelledBy} tabIndex={-1}>
       {memories.length === 0 ? (
@@ -92,7 +44,12 @@ function MemoryBrowser({ initial, labelledBy, onReload }: MemoryBrowserProps) {
           {t("memories.retry")}
         </button>
       )}
-      <MemoryLists memories={found} pending={action.pending} onChange={action.run} />
+      <MemoryList
+        memories={found}
+        pending={action.pending}
+        onChange={action.run}
+        onBusy={markBusy}
+      />
     </div>
   );
 }
