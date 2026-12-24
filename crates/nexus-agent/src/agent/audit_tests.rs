@@ -236,7 +236,7 @@ async fn should_audit_unexecuted_calls_when_tool_iterations_reach_limit() {
         let input = json!({ "query": "thé" });
         calling(&[("toolu_1", "search_memories", input)], "tool_use")
     };
-    let replies = (0..=super::turn::MAX_TOOL_ITERATIONS)
+    let replies = (0..=super::limits::MAX_TOOL_ITERATIONS)
         .map(|_| search())
         .collect();
 
@@ -245,7 +245,7 @@ async fn should_audit_unexecuted_calls_when_tool_iterations_reach_limit() {
 
     // Assert
     let executed = (Decision::Allow, None, ActionOutcome::Succeeded);
-    let mut expected = vec![executed; super::turn::MAX_TOOL_ITERATIONS];
+    let mut expected = vec![executed; super::limits::MAX_TOOL_ITERATIONS];
     expected.push((Decision::Allow, None, ActionOutcome::NotRun));
     assert_eq!(audited, expected);
 }

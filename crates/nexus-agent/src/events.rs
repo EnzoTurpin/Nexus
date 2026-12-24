@@ -4,6 +4,8 @@ use std::fmt;
 
 use tokio::sync::mpsc::UnboundedSender;
 
+use crate::plan::PlanStep;
+
 /// Événement émis pendant un tour.
 #[derive(Clone, PartialEq, Eq)]
 pub enum TurnEvent {
@@ -21,6 +23,8 @@ pub enum TurnEvent {
         /// `click`, `scroll`, `press` ou `write`.
         gesture: &'static str,
     },
+    /// Plan de la demande, complet à chaque mise à jour (ADR-0026).
+    Plan(Vec<PlanStep>),
     /// La réponse est finie et enregistrée ; NEXUS résume maintenant la conversation, ce qui
     /// peut prendre une minute avant que `send` ne rende la main.
     Compacting,
@@ -50,6 +54,7 @@ impl fmt::Debug for TurnEvent {
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
             Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),
             Self::Acting { gesture, .. } => write!(formatter, "Acting({gesture})"),
+            Self::Plan(steps) => write!(formatter, "Plan({})", steps.len()),
             Self::Compacting => formatter.write_str("Compacting"),
             Self::ConversationRestarted(reason) => {
                 write!(formatter, "ConversationRestarted({reason:?})")
@@ -75,6 +80,8 @@ pub enum TurnOutcome {
     /// Claude a appelé des outils trop de fois dans ce tour : les derniers appels ne sont pas
     /// exécutés et le tour s'arrête sans réponse finale.
     ToolLimitReached,
+    /// La tâche suivie par un plan a dépensé son plafond : la personne peut la faire continuer.
+    TaskCapReached,
     /// La routine a dépensé son plafond : ce qu'elle a déjà répondu est gardé.
     RoutineCapReached,
     /// Claude a refusé la routine ; la conversation du profil continue.

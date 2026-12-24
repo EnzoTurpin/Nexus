@@ -148,7 +148,7 @@ fn copy_of(
 const fn ending(ended: &Result<TurnOutcome, AgentError>) -> Option<&'static str> {
     Some(match ended {
         Ok(TurnOutcome::Completed) => return None,
-        Ok(TurnOutcome::RoutineCapReached) => {
+        Ok(TurnOutcome::RoutineCapReached | TurnOutcome::TaskCapReached) => {
             "Routine arrêtée : son plafond de dépense est atteint."
         }
         Ok(TurnOutcome::ToolLimitReached) => "Routine arrêtée : elle demandait trop d'actions.",

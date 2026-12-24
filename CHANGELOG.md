@@ -7,6 +7,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Tâches en plusieurs étapes : NEXUS montre son plan et l'état de chaque étape. Il peut enchaîner
+  jusqu'à 30 séries d'actions, et rend la main après 0,50 $.
 - Routines : NEXUS fait une demande tout seul aux jours et à l'heure choisis dans les réglages, si le
   profil est ouvert, puis range la réponse dans la conversation et prévient. Chaque routine a son
   plafond de dépense. Une routine manquée se lance ou s'ignore à l'ouverture du profil.
