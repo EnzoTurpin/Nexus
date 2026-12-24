@@ -3,6 +3,7 @@
 mod apps;
 mod autostart;
 mod commands;
+mod control;
 mod disk;
 mod documents;
 mod emergency;
@@ -26,7 +27,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use nexus_core::SystemClock;
-use nexus_session::{AppCore, Computer, KeyVault, app_launcher, file_library};
+use nexus_session::{AppCore, Computer, KeyVault, app_launcher, file_library, window_pilot};
 use tauri::{App, Manager as _, RunEvent};
 
 pub use documents::{IsolatedReader, read_document};
@@ -133,6 +134,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             Arc::new(IsolatedReader::installed()?),
         ),
         screen: Arc::new(screen::WindowsScreen),
+        windows: window_pilot(
+            Arc::clone(&catalog),
+            Arc::new(control::WindowsDesk::new(app.handle())),
+        ),
     };
     app.manage(open_core(app, computer)?);
     app.manage(catalog);

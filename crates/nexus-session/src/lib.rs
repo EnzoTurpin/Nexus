@@ -23,6 +23,7 @@ mod links;
 mod listening;
 mod missed;
 mod notice;
+mod pilot;
 mod profiles;
 mod reminder_audit;
 mod scheduler;
@@ -80,11 +81,13 @@ pub use history::{HISTORY_ENTRY_MAX_CHARS, HISTORY_LIMIT};
 pub use links::{LinkError, LinkOpener};
 pub use missed::MISSED_LIMIT;
 pub use nexus_agent::{
-    CancellationToken, CaptureError, Computer, FileError, LaunchError, ScreenCapturer, Screenshot,
-    fitted_size,
+    CallReason, CancellationToken, CaptureError, Computer, ControlKey, FileError, KeyPress,
+    LaunchError, MouseButton, PictureArea, PicturePoint, PilotError, PilotedWindow, ScreenCapturer,
+    Screenshot, Target, TargetKind, WindowAct, fitted_size,
 };
 pub use nexus_documents::DocumentKind;
 pub use notice::{Notice, NoticeTag, Notifier, NotifyError};
+pub use pilot::{WindowDesk, window_pilot};
 pub use scheduler::{LATE_AFTER, MAX_SLEEP, MIN_SLEEP};
 pub use speech::{Speaking, SpeechEnd};
 pub use turn::MAX_MESSAGE_CHARS;

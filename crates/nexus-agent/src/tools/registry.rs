@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::Tool;
 use super::apps::app_tools;
+use super::control::control_tools;
 use super::files::file_tools;
 use super::memory::memory_tools;
 use super::notes::note_tools;
@@ -47,6 +48,7 @@ impl ToolRegistry {
                 .chain(file_tools(&computer.files))
                 .chain(web_tools())
                 .chain(screen_tools(&computer.screen))
+                .chain(control_tools(&computer.windows))
                 .collect(),
         )
     }
@@ -252,7 +254,8 @@ pub(crate) mod tests {
                 "trash_item",
                 "update_memory",
                 "update_note",
-                "update_task"
+                "update_task",
+                "use_application"
             ]
         );
     }
@@ -351,7 +354,8 @@ pub(crate) mod tests {
             .with(Capability::Applications)
             .with(Capability::Files)
             .with(Capability::Web)
-            .with(Capability::Screen);
+            .with(Capability::Screen)
+            .with(Capability::Input);
 
         // Act
         let capabilities = tooled_capabilities().expect("registre valide");

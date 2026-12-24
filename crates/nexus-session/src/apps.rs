@@ -102,7 +102,7 @@ impl AppLauncher for FilteredLauncher {
     }
 }
 
-fn openable(app: &InstalledApp) -> OpenableApp {
+pub(crate) fn openable(app: &InstalledApp) -> OpenableApp {
     OpenableApp {
         id: app.id.clone(),
         name: app.name.clone(),
@@ -233,9 +233,12 @@ impl AppCore {
 }
 
 /// Applications proposées, par identifiant.
-type Offered = BTreeMap<String, InstalledApp>;
+pub(crate) type Offered = BTreeMap<String, InstalledApp>;
 
-fn offered_apps(catalog: &dyn AppCatalog, list: AppList) -> Result<Offered, AppCatalogError> {
+pub(crate) fn offered_apps(
+    catalog: &dyn AppCatalog,
+    list: AppList,
+) -> Result<Offered, AppCatalogError> {
     let is_proposed = match list {
         AppList::Blocked => is_offered,
         AppList::Controlled => is_controllable,

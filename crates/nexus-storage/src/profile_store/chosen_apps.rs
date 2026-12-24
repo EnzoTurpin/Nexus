@@ -94,20 +94,23 @@ impl ProfileStore {
         Ok(())
     }
 
-    /// Bloque une application sans PIN, pour les tests des crates qui lisent la liste.
+    /// Ajoute une application à `list` sans PIN, pour les tests des crates qui lisent la liste.
     ///
     /// # Panics
     ///
     /// Si la base refuse l'écriture.
     #[cfg(any(test, feature = "test-util"))]
     #[allow(clippy::expect_used)]
-    pub fn block_app_for_tests(&mut self, id: &str, name: &str) {
+    pub fn choose_app_for_tests(&mut self, list: AppList, id: &str, name: &str) {
         self.connection
             .execute(
-                "INSERT INTO blocked_apps (app_id, name, added_at_ms) VALUES (?1, ?2, 0)",
+                &format!(
+                    "INSERT INTO {} (app_id, name, added_at_ms) VALUES (?1, ?2, 0)",
+                    list.table()
+                ),
                 params![id, name],
             )
-            .expect("application bloquée");
+            .expect("application ajoutée");
     }
 }
 

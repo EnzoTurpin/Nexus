@@ -120,6 +120,8 @@ pub(crate) fn tool_context_with(
             monthly_budget: None,
             cancel: CancellationToken::new(),
         },
+        confirmer: Arc::new(FakeConfirmer::answering(ConfirmationAnswer::Approved)),
+        events: tokio::sync::mpsc::unbounded_channel().0,
     }
 }
 

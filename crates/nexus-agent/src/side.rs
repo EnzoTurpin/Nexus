@@ -47,6 +47,15 @@ impl SideRequests {
         params: MessageCreateParams,
         model: &Model,
     ) -> Result<BetaMessage, AgentError> {
+        Ok(self.ask_priced(params, model).await?.0)
+    }
+
+    /// Comme [`Self::ask`], avec le coût de la réponse.
+    pub(crate) async fn ask_priced(
+        &self,
+        params: MessageCreateParams,
+        model: &Model,
+    ) -> Result<(BetaMessage, MicroUsd), AgentError> {
         let cancel = self.cancel.child_token();
         self.check_budget().await?;
         // Le texte n'est pas une réponse à afficher : personne n'écoute.
@@ -62,11 +71,18 @@ impl SideRequests {
         };
         match outcome {
             StreamOutcome::Completed(message) => {
-                match usage_records(&message.usage, model.as_str(), message.model.as_str()) {
-                    Ok(records) => self.save_usage(records).await?,
-                    Err(error) => tracing::warn!(%error, "coût d'une requête à part illisible"),
-                }
-                Ok(*message)
+                let usage = usage_records(&message.usage, model.as_str(), message.model.as_str());
+                let records = usage.unwrap_or_else(|error| {
+                    tracing::warn!(%error, "coût d'une requête à part illisible");
+                    Vec::new()
+                });
+                let cost = records
+                    .iter()
+                    .fold(MicroUsd::from_micros(0), |sum, record| {
+                        sum.saturating_add(record.cost)
+                    });
+                self.save_usage(records).await?;
+                Ok((*message, cost))
             }
             StreamOutcome::Interrupted { partial, error } => {
                 self.save_usage(estimated_records(&partial, model)?).await?;

@@ -37,14 +37,16 @@ const BLOCKED_PROGRAMS: &[&str] = &[
     "steam",
     "ubisoftconnect",
     "upc",
-    // Navigateurs dont NEXUS ne sait pas lire l'adresse (D7) : seuls Chrome et Edge le permettront
+    // Navigateurs : NEXUS ne sait pas encore lire leur adresse (D7)
     "arc",
     "brave",
+    "chrome",
     "chromium",
     "firefox",
     "floorp",
     "iexplore",
     "librewolf",
+    "msedge",
     "opera",
     "opera_gx",
     "palemoon",
@@ -169,7 +171,7 @@ pub fn is_controllable(app: &InstalledApp) -> bool {
     }
     match &app.source {
         // Les liens de jeux et l'Explorateur de fichiers ne désignent pas un programme.
-        // Un raccourci avec options ouvre une partie d'un programme, comme une page dans Chrome : le cocher
+        // Un raccourci avec options ouvre une partie d'un programme, comme un document : le cocher
         // autoriserait tout le programme.
         AppSource::Shortcut {
             target,
@@ -226,7 +228,7 @@ mod tests {
     fn should_offer_when_application_is_ordinary() {
         // Arrange
         let apps = [
-            shortcut(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+            shortcut(r"C:\Program Files\Paint.NET\paintdotnet.exe"),
             shortcut(r"C:\Windows\System32\notepad.exe"),
             package("Microsoft.WindowsNotepad_8wekyb3d8bbwe"),
         ];
@@ -252,20 +254,22 @@ mod tests {
             r"D:\GOG Games\Jeu\jeu.exe",
             r"C:\Tools\cmder\Cmder.exe",
             r"C:\Program Files\Mozilla Firefox\firefox.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         ];
 
         // Act
         let offered = apps.map(|target| is_controllable(&shortcut(target)));
 
         // Assert
-        assert_eq!(offered, [false; 10]);
+        assert_eq!(offered, [false; 12]);
     }
 
     #[test]
     fn should_refuse_when_shortcut_opens_part_of_a_program() {
         // Arrange
         let page = app(AppSource::Shortcut {
-            target: r"C:\Program Files\Google\Chrome\Application\chrome.exe".to_owned(),
+            target: r"C:\Program Files\Paint.NET\paintdotnet.exe".to_owned(),
             has_arguments: true,
         });
 

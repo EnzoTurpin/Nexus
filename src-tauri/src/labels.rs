@@ -35,5 +35,13 @@ pub const TRAY_TOOLTIP_LISTENING: &str = "NEXUS : micro ouvert, dis « Nexus »"
 pub const TRAY_PAUSE_WAKING: &str = "Couper le micro (appel « Nexus »)";
 /// `tray.menu.resumeWaking`
 pub const TRAY_RESUME_WAKING: &str = "Rouvrir le micro (appel « Nexus »)";
+/// `control.notification.title`
+pub const CONTROL_TITLE: &str = "NEXUS — Tâche en pause";
+/// `control.notification.sensitive`
+pub const CONTROL_SENSITIVE: &str = "Une action demande ton accord";
+/// `control.notification.limit`
+pub const CONTROL_LIMIT: &str = "La limite de la tâche est atteinte : continuer ?";
+/// `control.notification.hint`
+pub const CONTROL_HINT: &str = "Réponds dans NEXUS sous 2 minutes, sinon la tâche s'arrête";
 /// `profileSettings.folders.pickerTitle`
 pub const PICK_FOLDER_TITLE: &str = "Dossier à autoriser pour NEXUS";

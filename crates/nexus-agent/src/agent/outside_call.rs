@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use anthropic::types::beta::messages::BetaToolUseBlock;
 use nexus_storage::{ActionOutcome, UserResponse};
+use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
 use super::Agent;
@@ -15,15 +16,23 @@ use super::series::Stop;
 use super::tool_call::CallAnswer;
 use super::turn::TurnState;
 use crate::error::AgentError;
+use crate::events::TurnEvent;
 use crate::side::SideRequests;
 use crate::tools::{PreparedCall, ToolContext, ToolError};
+
+/// Ce qui relie un appel au tour : ses événements et son arrêt.
+#[derive(Clone, Copy)]
+pub(super) struct TurnLink<'a> {
+    pub(super) events: &'a UnboundedSender<TurnEvent>,
+    pub(super) cancel: &'a CancellationToken,
+}
 
 /// Ce que le journal retient d'un appel, avec la réponse de l'utilisateur.
 type AuditedCall<'a> = (&'a CallAudit, Option<UserResponse>);
 
 impl Agent {
     /// Ce dont un appel a besoin hors de sa transaction.
-    pub(super) fn tool_context(&self, cancel: &CancellationToken) -> ToolContext {
+    pub(super) fn tool_context(&self, link: TurnLink<'_>) -> ToolContext {
         ToolContext {
             store: self.store.clone(),
             now: self.clock.now(),
@@ -33,8 +42,10 @@ impl Agent {
                 store: self.store.clone(),
                 clock: Arc::clone(&self.clock),
                 monthly_budget: self.settings().monthly_budget,
-                cancel: cancel.clone(),
+                cancel: link.cancel.clone(),
             },
+            confirmer: Arc::clone(&self.confirmer),
+            events: link.events.clone(),
         }
     }
 
@@ -46,9 +57,10 @@ impl Agent {
         (audit, user_response): AuditedCall<'_>,
         call: &BetaToolUseBlock,
         prepared: &mut dyn PreparedCall,
-        cancel: &CancellationToken,
+        link: TurnLink<'_>,
     ) -> Result<ControlFlow<CallAnswer>, AgentError> {
-        let context = self.tool_context(cancel);
+        let context = self.tool_context(link);
+        let cancel = link.cancel;
         if audit.sends_out
             && let Err(error) = prepared.check(&context).await
         {
@@ -76,6 +88,15 @@ impl Agent {
                 let message = error.message_for_model();
                 self.unfinished(audit, user_response, call, &message)
                     .await?
+            }
+            // Un appel qui envoie a pu aussi agir avant l'arrêt : son issue est inconnue.
+            None if audit.sends_out => {
+                self.record_action(audit.entry(&call.id, user_response, ActionOutcome::Cancelled))
+                    .await?;
+                CallAnswer::Halted {
+                    result: call.error_result(INTERRUPTED_CALL),
+                    stop: Stop::Emergency,
+                }
             }
             None => self.cancelled_call(audit, user_response, call).await?,
         };

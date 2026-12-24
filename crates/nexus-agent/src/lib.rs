@@ -37,6 +37,10 @@ mod web;
 
 pub use agent::Agent;
 pub use applications::{AppLauncher, LaunchError, NoApplications, OpenableApp};
+pub use control::{
+    CallReason, ControlKey, KeyPress, MouseButton, NoWindows, PictureArea, PicturePoint,
+    PilotError, PilotedWindow, Target, TargetKind, WindowAct, WindowPilot,
+};
 pub use error::AgentError;
 pub use events::{RestartReason, TurnEvent, TurnOutcome};
 pub use files::{
