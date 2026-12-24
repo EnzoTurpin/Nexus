@@ -238,7 +238,15 @@ export type ConfirmationAction =
   | "tools.files.trashFolder"
   | "tools.web.search"
   | "tools.web.readPage"
-  | "tools.screen.look";
+  | "tools.screen.look"
+  | "tools.control.use"
+  | "tools.control.click"
+  | "tools.control.press"
+  | "tools.control.write"
+  | "tools.control.extend";
+
+/** Geste fait dans une application. */
+export type WindowGesture = "click" | "scroll" | "press" | "write";
 
 export type TurnEvent =
   | { readonly kind: "textDelta"; readonly text: string }
@@ -262,6 +270,11 @@ export type TurnEvent =
       readonly kind: "confirmationClosed";
       readonly id: number;
       readonly reason: ConfirmationClosedReason;
+    }
+  | {
+      readonly kind: "acting";
+      readonly application: string;
+      readonly gesture: WindowGesture;
     }
   | { readonly kind: "compacting" }
   | { readonly kind: "conversationRestarted"; readonly reason: RestartReason };

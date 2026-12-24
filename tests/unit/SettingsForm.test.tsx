@@ -48,7 +48,7 @@ describe("SettingsForm", () => {
     ]).toEqual(["Melvyn", true, true, "15"]);
   });
 
-  it("should grey out the capabilities that have no tool yet", async () => {
+  it("should offer mouse and keyboard unchecked and say what they do", async () => {
     // Arrange
     const opened = openSettings();
     render(<App />);
@@ -58,8 +58,11 @@ describe("SettingsForm", () => {
     await screen.findByRole("button", SAVE);
 
     // Assert
-    expect(field("Clavier et souris (bientôt)").disabled).toBe(true);
-    expect(field("Retenir des souvenirs").disabled).toBe(false);
+    const input = screen.getByRole<HTMLInputElement>("checkbox", { name: "Clavier et souris" });
+    expect([input.disabled, input.checked]).toEqual([false, false]);
+    expect(screen.getByText(/^Clavier et souris : quand/).id).toBe(
+      input.getAttribute("aria-describedby"),
+    );
   });
 
   it("should offer files unchecked and say where they go when their tools exist", async () => {

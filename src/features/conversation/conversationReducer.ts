@@ -21,6 +21,7 @@ export interface ChatEntry {
 /** Ce que NEXUS fait pendant que la réponse se prépare. */
 export type Activity =
   | { readonly kind: "tool"; readonly tool: string }
+  | Extract<TurnEvent, { readonly kind: "acting" }>
   | { readonly kind: "compacting" }
   | { readonly kind: "confirmation" };
 
@@ -151,6 +152,8 @@ function applyEvent(state: ConversationState, event: TurnEvent): ConversationSta
       return { ...state, live: { text: live.text + event.text, activity: null } };
     case "toolCall":
       return { ...state, live: { ...live, activity: { kind: "tool", tool: event.tool } } };
+    case "acting":
+      return { ...state, live: { ...live, activity: event } };
     case "compacting":
       return { ...state, live: { ...live, activity: { kind: "compacting" } } };
     case "budgetAlert":

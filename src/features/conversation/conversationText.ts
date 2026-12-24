@@ -1,6 +1,7 @@
 import type { TranslationKey } from "../../i18n/fr";
 import { LOCALE, TIME_ZONE } from "../../i18n/locale";
 import { t } from "../../i18n/translate";
+import type { WindowGesture } from "../../types/Ipc.types";
 import type { Activity } from "./conversationReducer";
 
 const TIME_FORMAT = new Intl.DateTimeFormat(LOCALE, {
@@ -41,7 +42,15 @@ const TOOL_LABELS: Readonly<Record<string, TranslationKey>> = {
   search_web: "conversation.activity.searchWeb",
   read_web_page: "conversation.activity.readWebPage",
   look_at_screen: "conversation.activity.lookAtScreen",
+  use_application: "conversation.activity.useApplication",
 };
+
+const GESTURE_LABELS = {
+  click: "conversation.acting.click",
+  scroll: "conversation.acting.scroll",
+  press: "conversation.acting.press",
+  write: "conversation.acting.write",
+} as const satisfies Record<WindowGesture, TranslationKey>;
 
 /** Date et heure d'un message, ou rien si l'instant est absent ou illisible. */
 export function entryTime(at: string | null): string | null {
@@ -55,5 +64,8 @@ export function activityText(activity: Activity | null): string {
   if (activity === null) return t("conversation.activity.thinking");
   if (activity.kind === "compacting") return t("conversation.activity.compacting");
   if (activity.kind === "confirmation") return t("conversation.activity.confirmation");
+  if (activity.kind === "acting") {
+    return t(GESTURE_LABELS[activity.gesture], { application: activity.application });
+  }
   return t(TOOL_LABELS[activity.tool] ?? "conversation.activity.tool");
 }

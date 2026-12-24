@@ -174,7 +174,17 @@ const DETAIL_LABELS: Readonly<Partial<Record<ConfirmationAction, TranslationKey>
   "tools.files.move": "confirmation.dialog.destination",
   "tools.files.moveFolder": "confirmation.dialog.destination",
   "tools.files.append": "confirmation.dialog.added",
+  "tools.control.use": "confirmation.dialog.task",
+  "tools.control.extend": "confirmation.dialog.task",
+  "tools.control.press": "confirmation.dialog.key",
+  "tools.control.write": "confirmation.dialog.written",
 };
+
+function placeLabel(action: ConfirmationAction): TranslationKey {
+  return action.startsWith("tools.control.")
+    ? "confirmation.dialog.application"
+    : "confirmation.dialog.place";
+}
 
 /**
  * Texte concerné. L'emplacement et le texte remplacé s'affichent à part, pour que le nouveau texte
@@ -186,7 +196,7 @@ function RequestText({ request }: { readonly request: ConfirmationRequest }) {
     replaced === undefined ? "confirmation.dialog.detail" : "confirmation.dialog.newText";
   return (
     <>
-      {place !== undefined && <Quote label="confirmation.dialog.place" text={place} />}
+      {place !== undefined && <Quote label={placeLabel(action)} text={place} />}
       {replaced !== undefined && <Quote label="confirmation.dialog.replaced" text={replaced} />}
       <Quote label={DETAIL_LABELS[action] ?? usual} text={detail} />
     </>

@@ -222,6 +222,14 @@ describe("activityText", () => {
     expect(text).toBe("NEXUS utilise un outil…");
   });
 
+  it("should say where NEXUS acts and how to stop it when it writes in an application", () => {
+    // Act
+    const text = activityText({ kind: "acting", application: "Bloc-notes", gesture: "write" });
+
+    // Assert
+    expect(text).toBe("NEXUS écrit dans Bloc-notes. Touche la souris pour l'arrêter.");
+  });
+
   it("should describe the summary when the conversation is compacted", () => {
     // Act
     const text = activityText({ kind: "compacting" });
