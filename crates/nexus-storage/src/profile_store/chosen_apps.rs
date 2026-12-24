@@ -1,4 +1,5 @@
-//! Applications que le profil interdit à NEXUS d'ouvrir (ADR-0017). Aucune au départ.
+//! Applications choisies par le profil : celles que NEXUS ne doit pas ouvrir (ADR-0017), et celles où il
+//! peut agir au clavier et à la souris (ADR-0023). Aucune au départ.
 
 use std::fmt;
 
@@ -10,33 +11,52 @@ use crate::convert::to_millis;
 use crate::error::StorageError;
 use crate::registry::UnlockedProfile;
 
-/// Application bloquée. `Debug` ne la nomme pas : ce qui est installé est personnel.
+/// Liste d'applications d'un profil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppList {
+    /// NEXUS ne les ouvre pas.
+    Blocked,
+    /// NEXUS peut y agir au clavier et à la souris.
+    Controlled,
+}
+
+impl AppList {
+    const fn table(self) -> &'static str {
+        match self {
+            Self::Blocked => "blocked_apps",
+            Self::Controlled => "controlled_apps",
+        }
+    }
+}
+
+/// Application choisie. `Debug` ne la nomme pas : ce qui est installé est personnel.
 #[derive(Clone, PartialEq, Eq)]
-pub struct BlockedApp {
+pub struct ChosenApp {
     /// Identifiant de l'application pour Windows.
     pub id: String,
     /// Nom que Windows lui donnait au moment du choix.
     pub name: String,
 }
 
-impl fmt::Debug for BlockedApp {
+impl fmt::Debug for ChosenApp {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("BlockedApp").finish_non_exhaustive()
+        formatter.debug_struct("ChosenApp").finish_non_exhaustive()
     }
 }
 
 impl ProfileStore {
-    /// Applications bloquées, par nom.
+    /// Applications de `list`, par nom.
     ///
     /// # Errors
     ///
     /// [`StorageError`] si la base échoue.
-    pub fn blocked_apps(&self) -> Result<Vec<BlockedApp>, StorageError> {
-        let mut statement = self
-            .connection
-            .prepare("SELECT app_id, name FROM blocked_apps ORDER BY name, app_id")?;
+    pub fn chosen_apps(&self, list: AppList) -> Result<Vec<ChosenApp>, StorageError> {
+        let mut statement = self.connection.prepare(&format!(
+            "SELECT app_id, name FROM {} ORDER BY name, app_id",
+            list.table()
+        ))?;
         let rows = statement.query_map([], |row| {
-            Ok(BlockedApp {
+            Ok(ChosenApp {
                 id: row.get(0)?,
                 name: row.get(1)?,
             })
@@ -44,26 +64,28 @@ impl ProfileStore {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Remplace d'un seul bloc la liste des applications bloquées. `proof` atteste que le PIN de
+    /// Remplace d'un seul bloc les applications de `list`. `proof` atteste que le PIN de
     /// ce profil vient d'être redemandé.
     ///
     /// # Errors
     ///
     /// [`StorageError::ProfileMismatch`] si `proof` est celle d'un autre profil, [`StorageError`]
     /// si la base échoue ; l'ancienne liste est alors gardée.
-    pub fn replace_blocked_apps(
+    pub fn replace_chosen_apps(
         &mut self,
         proof: &UnlockedProfile,
-        apps: &[BlockedApp],
+        list: AppList,
+        apps: &[ChosenApp],
         now: Timestamp,
     ) -> Result<(), StorageError> {
         self.check_owner(proof)?;
         let transaction = self.connection.transaction()?;
-        transaction.execute("DELETE FROM blocked_apps", [])?;
+        let table = list.table();
+        transaction.execute(&format!("DELETE FROM {table}"), [])?;
         {
-            let mut insert = transaction.prepare(
-                "INSERT INTO blocked_apps (app_id, name, added_at_ms) VALUES (?1, ?2, ?3)",
-            )?;
+            let mut insert = transaction.prepare(&format!(
+                "INSERT INTO {table} (app_id, name, added_at_ms) VALUES (?1, ?2, ?3)"
+            ))?;
             for app in apps {
                 insert.execute(params![app.id, app.name, to_millis(now)])?;
             }
@@ -95,18 +117,18 @@ mod tests {
     use crate::profile_store::tests::now;
     use crate::registry::tests::{melvyn, unlocked_melvyn};
 
-    fn app(id: &str, name: &str) -> BlockedApp {
-        BlockedApp {
+    fn app(id: &str, name: &str) -> ChosenApp {
+        ChosenApp {
             id: id.to_owned(),
             name: name.to_owned(),
         }
     }
 
-    fn store_with(apps: &[BlockedApp]) -> ProfileStore {
+    fn store_with(apps: &[ChosenApp]) -> ProfileStore {
         let mut store = ProfileStore::open_in_memory().expect("base ouverte");
         store.owner = Some(melvyn());
         store
-            .replace_blocked_apps(&unlocked_melvyn(), apps, now())
+            .replace_chosen_apps(&unlocked_melvyn(), AppList::Blocked, apps, now())
             .expect("liste enregistrée");
         store
     }
@@ -117,10 +139,31 @@ mod tests {
         let store = ProfileStore::open_in_memory().expect("base ouverte");
 
         // Act
-        let blocked = store.blocked_apps().expect("liste lue");
+        let blocked = store.chosen_apps(AppList::Blocked).expect("liste lue");
 
         // Assert
         assert!(blocked.is_empty());
+    }
+
+    #[test]
+    fn should_leave_other_list_empty_when_one_is_replaced() {
+        // Arrange
+        let mut store = store_with(&[]);
+
+        // Act
+        store
+            .replace_chosen_apps(
+                &unlocked_melvyn(),
+                AppList::Controlled,
+                &[app("notepad", "Bloc-notes")],
+                now(),
+            )
+            .expect("liste enregistrée");
+
+        // Assert
+        let lists = [AppList::Blocked, AppList::Controlled]
+            .map(|list| store.chosen_apps(list).expect("liste lue").len());
+        assert_eq!(lists, [0, 1]);
     }
 
     #[test]
@@ -130,7 +173,7 @@ mod tests {
         store.owner = Some("maman".parse().expect("identifiant valide"));
 
         // Act
-        let refused = store.replace_blocked_apps(&unlocked_melvyn(), &[], now());
+        let refused = store.replace_chosen_apps(&unlocked_melvyn(), AppList::Blocked, &[], now());
 
         // Assert
         assert!(matches!(refused, Err(StorageError::ProfileMismatch)));
@@ -143,12 +186,17 @@ mod tests {
 
         // Act
         store
-            .replace_blocked_apps(&unlocked_melvyn(), &[app("calc", "Calculatrice")], now())
+            .replace_chosen_apps(
+                &unlocked_melvyn(),
+                AppList::Blocked,
+                &[app("calc", "Calculatrice")],
+                now(),
+            )
             .expect("liste enregistrée");
 
         // Assert
         assert_eq!(
-            store.blocked_apps().expect("liste lue"),
+            store.chosen_apps(AppList::Blocked).expect("liste lue"),
             [app("calc", "Calculatrice")]
         );
     }
@@ -160,12 +208,13 @@ mod tests {
         let duplicated = [app("calc", "Calculatrice"), app("calc", "Calculatrice")];
 
         // Act
-        let replaced = store.replace_blocked_apps(&unlocked_melvyn(), &duplicated, now());
+        let replaced =
+            store.replace_chosen_apps(&unlocked_melvyn(), AppList::Blocked, &duplicated, now());
 
         // Assert
         assert!(replaced.is_err());
         assert_eq!(
-            store.blocked_apps().expect("liste lue"),
+            store.chosen_apps(AppList::Blocked).expect("liste lue"),
             [app("spotify", "Spotify")]
         );
     }

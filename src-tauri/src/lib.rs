@@ -93,6 +93,8 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::api_key::delete_api_key,
         commands::apps::applications,
         commands::apps::set_blocked_applications,
+        commands::apps::controllable_applications,
+        commands::apps::set_controlled_applications,
         commands::folders::allowed_folders,
         commands::folders::add_folder,
         commands::folders::remove_folder,

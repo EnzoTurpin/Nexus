@@ -66,7 +66,7 @@ async fn block(
 /// Nom, blocage et présence de chaque application.
 fn summary(apps: &[ApplicationDto]) -> Vec<(&str, bool, bool)> {
     apps.iter()
-        .map(|app| (app.name.as_str(), app.blocked, app.available))
+        .map(|app| (app.name.as_str(), app.selected, app.available))
         .collect()
 }
 
@@ -106,6 +106,144 @@ async fn should_mark_app_blocked_when_chosen() {
         summary(&apps),
         [("Calc", false, true), ("Spotify", true, true)]
     );
+}
+
+#[tokio::test]
+async fn should_block_nothing_when_app_is_allowed_for_control() {
+    // Arrange
+    let harness = unlocked_harness().await;
+
+    // Act
+    let controlled = harness
+        .core
+        .set_controlled_applications(pc(&["Paint"]), pin(), vec!["paint".to_owned()])
+        .await
+        .expect("liste enregistrée");
+
+    // Assert
+    let blocked = harness.core.applications(pc(&["Paint"])).await;
+    assert_eq!(summary(&controlled), [("Paint", true, true)]);
+    assert_eq!(
+        summary(&blocked.expect("liste lue")),
+        [("Paint", false, true)]
+    );
+}
+
+#[tokio::test]
+async fn should_not_offer_app_for_control_when_it_is_only_openable() {
+    // Arrange
+    let harness = unlocked_harness().await;
+
+    // Act
+    let apps = harness
+        .core
+        .controllable_applications(pc(&["Paint", "KeePass"]))
+        .await
+        .expect("liste lue");
+
+    // Assert
+    assert_eq!(summary(&apps), [("Paint", false, true)]);
+}
+
+async fn allow(
+    harness: &Harness,
+    names: &[&'static str],
+    ids: &[&str],
+) -> Result<Vec<ApplicationDto>, SessionError> {
+    let ids = ids.iter().map(|id| (*id).to_owned()).collect();
+    harness
+        .core
+        .set_controlled_applications(pc(names), pin(), ids)
+        .await
+}
+
+#[tokio::test]
+async fn should_refuse_control_when_filter_excludes_app() {
+    // Arrange
+    let harness = unlocked_harness().await;
+
+    // Act
+    let refused = refusal(allow(&harness, &["KeePass"], &["keepass"]).await);
+
+    // Assert
+    assert!(matches!(refused, Some(SessionError::UnknownApplication)));
+}
+
+#[tokio::test]
+async fn should_forget_permission_when_app_is_no_longer_offered() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    allow(&harness, &["Paint", "Calc"], &["paint", "calc"])
+        .await
+        .expect("liste enregistrée");
+    let without_paint = allow(&harness, &["Calc"], &["paint", "calc"])
+        .await
+        .expect("liste enregistrée");
+
+    // Act
+    let back = harness
+        .core
+        .controllable_applications(pc(&["Paint", "Calc"]))
+        .await
+        .expect("liste lue");
+
+    // Assert
+    assert_eq!(summary(&without_paint), [("Calc", true, true)]);
+    assert_eq!(
+        summary(&back),
+        [("Calc", true, true), ("Paint", false, true)]
+    );
+}
+
+#[tokio::test]
+async fn should_not_share_permissions_when_another_profile_opens() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    allow(&harness, &["Paint"], &["paint"])
+        .await
+        .expect("liste enregistrée");
+    harness
+        .core
+        .create_profile("maman", "Maman", None)
+        .await
+        .expect("profil créé");
+    harness
+        .core
+        .unlock_profile("maman", None)
+        .await
+        .expect("profil déverrouillé");
+
+    // Act
+    let apps = harness
+        .core
+        .controllable_applications(pc(&["Paint"]))
+        .await
+        .expect("liste lue");
+
+    // Assert
+    assert_eq!(summary(&apps), [("Paint", false, true)]);
+}
+
+#[tokio::test]
+async fn should_refuse_control_when_pin_is_wrong() {
+    // Arrange
+    let harness = unlocked_harness().await;
+    let wrong = Some(SecretString::from("0000"));
+
+    // Act
+    let refused = harness
+        .core
+        .set_controlled_applications(pc(&["Paint"]), wrong, vec!["paint".to_owned()])
+        .await;
+
+    // Assert
+    let kept = harness
+        .core
+        .controllable_applications(pc(&["Paint"]))
+        .await
+        .expect("liste lue");
+    assert!(matches!(refusal(refused), Some(SessionError::PinRejected)));
+    assert_eq!(summary(&kept), [("Paint", false, true)]);
 }
 
 #[tokio::test]

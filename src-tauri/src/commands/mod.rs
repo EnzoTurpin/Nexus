@@ -50,6 +50,8 @@ pub const NAMES: &[&str] = &[
     "delete_api_key",
     "applications",
     "set_blocked_applications",
+    "controllable_applications",
+    "set_controlled_applications",
     "allowed_folders",
     "add_folder",
     "remove_folder",

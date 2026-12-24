@@ -37,7 +37,44 @@ const BLOCKED_PROGRAMS: &[&str] = &[
     "steam",
     "ubisoftconnect",
     "upc",
+    // Navigateurs dont NEXUS ne sait pas lire l'adresse (D7) : seuls Chrome et Edge le permettront
+    "arc",
+    "brave",
+    "chromium",
+    "firefox",
+    "floorp",
+    "iexplore",
+    "librewolf",
+    "opera",
+    "opera_gx",
+    "palemoon",
+    "thorium",
+    "tor browser",
+    "vivaldi",
+    "waterfox",
+    "zen",
     // Commandes et code
+    "cmder",
+    "conemu",
+    "conemu64",
+    "juliaup",
+    "julia",
+    "keeweb",
+    "buttercup",
+    "pwsafe",
+    "mobaxterm",
+    "putty",
+    "rstudio",
+    "securecrt",
+    "termius",
+    "thonny",
+    "xshell",
+    "hyper",
+    "tabby",
+    "alacritty",
+    "wezterm-gui",
+    "kitty",
+    "mintty",
     "clion64",
     "code",
     "code - insiders",
@@ -75,29 +112,52 @@ const BLOCKED_PROGRAMS: &[&str] = &[
     "teamviewer",
 ];
 
+/// Dossiers où les boutiques installent leurs jeux.
+const GAME_FOLDERS: &[&str] = &[
+    "\\steamapps\\",
+    "\\epic games\\",
+    "\\riot games\\",
+    "\\gog games\\",
+    "\\gog galaxy\\games\\",
+    "\\ea games\\",
+    "\\origin games\\",
+    "\\ubisoft game launcher\\games\\",
+    "\\xboxgames\\",
+    "\\battle.net\\",
+];
+
 /// Fragments de noms de paquets du Store refusés, pour les mêmes raisons.
 const BLOCKED_PACKAGE_WORDS: &[&str] = &[
     "1password",
     "authy",
     "bitwarden",
+    "brave",
+    "candycrush",
     "dashlane",
     "devhome",
-    "keeper",
-    "quickassist",
-    "windows365",
+    "duckduckgo",
     "enpass",
+    "firefox",
+    "game",
     "gaming",
+    "immersivecontrolpanel",
     "keepass",
+    "keeper",
+    "king.com",
     "lastpass",
     "microsoft.windowsstore",
     "minecraft",
     "nordpass",
+    "operasoftware",
     "proton",
+    "quickassist",
     "remotedesktop",
     "roblox",
     "sechealthui",
-    "immersivecontrolpanel",
+    "solitaire",
+    "thebrowsercompany",
     "visualstudio",
+    "windows365",
     "xbox",
 ];
 
@@ -109,7 +169,12 @@ pub fn is_controllable(app: &InstalledApp) -> bool {
     }
     match &app.source {
         // Les liens de jeux et l'Explorateur de fichiers ne désignent pas un programme.
-        AppSource::Shortcut { target, .. } => is_controllable_program(target),
+        // Un raccourci avec options ouvre une partie d'un programme, comme une page dans Chrome : le cocher
+        // autoriserait tout le programme.
+        AppSource::Shortcut {
+            target,
+            has_arguments,
+        } => !has_arguments && is_controllable_program(target),
         AppSource::Package { family } => {
             let family = family.to_lowercase();
             !BLOCKED_PACKAGE_WORDS
@@ -128,9 +193,7 @@ fn is_controllable_program(target: &str) -> bool {
         return WINDOWS_PROGRAMS.contains(&program.as_str());
     }
     // Un jeu installé par Steam ou Epic se reconnaît à son dossier.
-    let is_game = ["\\steamapps\\", "\\epic games\\", "\\riot games\\"]
-        .iter()
-        .any(|folder| folders.contains(folder));
+    let is_game = GAME_FOLDERS.iter().any(|folder| folders.contains(folder));
     !is_game && !BLOCKED_PROGRAMS.contains(&program.as_str())
 }
 
@@ -186,13 +249,31 @@ mod tests {
             r"C:\Windows\System32\mstsc.exe",
             "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}",
             "steam://rungameid/730",
+            r"D:\GOG Games\Jeu\jeu.exe",
+            r"C:\Tools\cmder\Cmder.exe",
+            r"C:\Program Files\Mozilla Firefox\firefox.exe",
         ];
 
         // Act
         let offered = apps.map(|target| is_controllable(&shortcut(target)));
 
         // Assert
-        assert_eq!(offered, [false; 7]);
+        assert_eq!(offered, [false; 10]);
+    }
+
+    #[test]
+    fn should_refuse_when_shortcut_opens_part_of_a_program() {
+        // Arrange
+        let page = app(AppSource::Shortcut {
+            target: r"C:\Program Files\Google\Chrome\Application\chrome.exe".to_owned(),
+            has_arguments: true,
+        });
+
+        // Act
+        let offered = is_controllable(&page);
+
+        // Assert
+        assert!(!offered);
     }
 
     #[test]
@@ -203,12 +284,13 @@ mod tests {
             "Microsoft.SecHealthUI_8wekyb3d8bbwe",
             "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
             "Microsoft.4297127D64EC6_8wekyb3d8bbwe.Minecraft",
+            "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe",
         ];
 
         // Act
         let offered = families.map(|family| is_controllable(&package(family)));
 
         // Assert
-        assert_eq!(offered, [false; 4]);
+        assert_eq!(offered, [false; 5]);
     }
 }

@@ -15,7 +15,7 @@ mod registry;
 
 pub use error::StorageError;
 pub use profile_store::{
-    ActionOutcome, AllowedFolder, AuditEntry, AuditRecord, BlockedApp, Configuration,
+    ActionOutcome, AllowedFolder, AppList, AuditEntry, AuditRecord, ChosenApp, Configuration,
     ConversationId, HistoryEntry, MAX_PENDING_REMINDERS, Memory, MemoryId, MessageKind,
     NewCompaction, NewMessage, Note, NoteId, OutsideContent, OutsideSource, ProfileStore, Reminder,
     ReminderDraft, ReminderId, ReminderState, RequestContext, Role, Seq, StoredMessage, Task,

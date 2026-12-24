@@ -5,7 +5,7 @@ mod allowed_folders;
 mod audit;
 mod audit_log;
 mod audited;
-mod blocked_apps;
+mod chosen_apps;
 mod configuration;
 mod context;
 mod conversation;
@@ -34,7 +34,7 @@ use rusqlite::Connection;
 pub use allowed_folders::AllowedFolder;
 pub use audit::{ActionOutcome, AuditEntry, UserResponse};
 pub use audit_log::AuditRecord;
-pub use blocked_apps::BlockedApp;
+pub use chosen_apps::{AppList, ChosenApp};
 pub use context::{RequestContext, StoredMessage};
 pub use history::HistoryEntry;
 pub use memory::{Memory, MemoryId};
@@ -62,6 +62,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v9.sql"),
     include_str!("../schema/profile_v10.sql"),
     include_str!("../schema/profile_v11.sql"),
+    include_str!("../schema/profile_v12.sql"),
 ];
 
 /// Base SQLite d'un profil.
@@ -278,7 +279,31 @@ pub(crate) mod tests {
             .expect("version lue");
 
         // Assert
-        assert_eq!(version, 11);
+        assert_eq!(version, 12);
+    }
+
+    #[test]
+    fn should_keep_blocked_apps_when_version_eleven_base_migrated() {
+        // Arrange
+        let dir = tempfile::tempdir().expect("dossier temporaire");
+        let path = dir.path().join("profil.sqlite");
+        let old = crate::connection::open_file(&path, &MIGRATIONS[..11]).expect("base v11");
+        old.execute("INSERT INTO blocked_apps VALUES ('jeu', 'Jeu', 0)", [])
+            .expect("application bloquée");
+        drop(old);
+
+        // Act
+        let connection = crate::connection::open_file(&path, MIGRATIONS).expect("base migrée");
+
+        // Assert
+        let counts: (i64, i64) = connection
+            .query_row(
+                "SELECT (SELECT count(*) FROM blocked_apps), (SELECT count(*) FROM controlled_apps)",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("listes lues");
+        assert_eq!(counts, (1, 0));
     }
 
     #[test]
