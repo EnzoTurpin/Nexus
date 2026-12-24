@@ -7,6 +7,7 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Paramètres accessibles avant le premier profil, pour poser la clé d'API ou restaurer une sauvegarde.
 - Souvenirs : les réglages montrent ce que NEXUS retient, avec sa provenance. Chaque souvenir se corrige ou
   s'oublie, et ceux qui se ressemblent sont réunis. La base du profil passe en version 15.
 - Tâches en plusieurs étapes : NEXUS montre son plan et l'état de chaque étape. Il peut enchaîner
@@ -128,6 +129,12 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 - L'index de recherche de la mémoire efface lui aussi les textes oubliés ou modifiés.
 - La base d'un profil passe en version 7 et le registre des profils en version 6 : ils ne
   s'ouvrent plus avec NEXUS 0.1.0.
+
+### Fixed
+- Appel « Nexus » : une demande dite après une courte pause n'est plus perdue.
+- Clé d'API : si Windows ne répond pas, l'écran des profils se débloque au bout de dix secondes.
+- Réglages : la consommation se met à jour tant qu'ils sont ouverts, et le code PIN est demandé même si
+  l'interface croyait le profil sans code.
 
 ## [0.1.0] - 2026-12-21
 

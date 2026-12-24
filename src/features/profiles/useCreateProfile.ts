@@ -2,7 +2,9 @@ import { type SubmitEvent, useCallback, useEffect, useRef, useState } from "reac
 
 import { useAppContext } from "../../app/AppContext";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
+import { t } from "../../i18n/translate";
 import { createProfile } from "../../services/profileService";
+import type { ProfileSummary } from "../../types/Ipc.types";
 import {
   type Draft,
   type DraftErrors,
@@ -22,19 +24,20 @@ export function useCreateProfile() {
   const form = useRef<HTMLFormElement>(null);
   // Profil déjà créé dont l'ouverture a échoué : un nouvel essai l'ouvre au lieu d'en créer un
   // second (`-2`).
-  const created = useRef<string | null>(null);
+  const [created, setCreated] = useState<ProfileSummary | null>(null);
 
   const create = useCallback(
     async (name: string, pin: string | null) => {
-      if (created.current === null) {
-        const taken = state.profiles.map((profile) => profile.id);
-        const profile = await createProfile(profileId(name, taken), name, pin);
-        created.current = profile.id;
+      let profile = created;
+      if (profile === null) {
+        const taken = state.profiles.map((other) => other.id);
+        profile = await createProfile(profileId(name, taken), name, pin);
+        setCreated(profile);
         dispatch({ type: "profileCreated", profile });
       }
-      await unlock(created.current, pin);
+      await unlock(profile.id, pin);
     },
-    [state.profiles, dispatch, unlock],
+    [created, state.profiles, dispatch, unlock],
   );
   const action = useAsyncAction(create);
 
@@ -45,7 +48,7 @@ export function useCreateProfile() {
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const found = draftErrors(draft);
+    const found = created === null ? draftErrors(draft) : retryErrors(draft, created);
     setErrors(found);
     if (hasErrors(found)) return;
     setDraft({ name: draft.name, pin: "", confirmation: "" });
@@ -56,5 +59,11 @@ export function useCreateProfile() {
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
-  return { draft, errors, form, action, onSubmit, update };
+  return { draft, errors, form, action, created, onSubmit, update };
+}
+
+/** Le profil existe déjà : seul son PIN, vidé à l'envoi, est à retaper. */
+function retryErrors(draft: Draft, { hasPin }: ProfileSummary): DraftErrors {
+  const missing = hasPin && draft.pin === "";
+  return { ...NO_ERRORS, pin: missing ? t("profileSettings.form.pinError") : null };
 }

@@ -225,4 +225,20 @@ describe("VoiceSettings", () => {
     // Assert
     expect(await screen.findByText("Code PIN incorrect.")).toBeTruthy();
   });
+
+  it("should ask for the PIN when the core has one the interface did not know", async () => {
+    // Arrange
+    const { user } = openSettings({
+      [IPC_COMMANDS.setVoiceEnabled]: reject({ code: "PIN_REJECTED" }),
+    });
+    render(<App />);
+    await showSettings(user);
+
+    // Act
+    await user.click(await screen.findByRole("button", { name: ENABLE }));
+
+    // Assert
+    const pin = await screen.findByLabelText("Ton code PIN, pour changer la voix");
+    expect(document.activeElement).toBe(pin);
+  });
 });

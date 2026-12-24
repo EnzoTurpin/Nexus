@@ -273,4 +273,17 @@ describe("ConversationView sending", () => {
       expect(screen.getByTestId("conversation-announcement").textContent).toBe("NEXUS a répondu.");
     });
   });
+
+  it("should refuse a huge pasted text when it is over twice the limit", async () => {
+    // Arrange
+    openProfile({});
+    render(<App />);
+    const { input } = await typeMessage("Bonjour");
+
+    // Act
+    fireEvent.change(input, { target: { value: "a".repeat(200_001) } });
+
+    // Assert
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
 });

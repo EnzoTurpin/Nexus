@@ -1,6 +1,7 @@
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
 import { IPC_COMMANDS } from "../../src/constants/IPC_COMMANDS";
@@ -12,6 +13,7 @@ import { argsOf, openSettings, showSettings } from "./support/profileSettingsScr
 afterEach(() => {
   cleanup();
   clearMocks();
+  vi.useRealTimers();
 });
 
 function spentLine(): string {
@@ -152,5 +154,22 @@ describe("ProfileSettingsView navigation", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: "Réglages de Melvyn" }),
     );
+  });
+
+  it("should read the usage again when the settings stay open", async () => {
+    // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { calls } = openSettings();
+    render(<App />);
+    await showSettings(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
+    await screen.findByText(/dépensé/u);
+    const before = calls.filter((call) => call.command === IPC_COMMANDS.monthlyUsage).length;
+
+    // Act
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    // Assert
+    const after = calls.filter((call) => call.command === IPC_COMMANDS.monthlyUsage).length;
+    expect(after).toBeGreaterThan(before);
   });
 });
