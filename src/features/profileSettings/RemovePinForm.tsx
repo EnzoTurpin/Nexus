@@ -1,6 +1,7 @@
 import { type SubmitEvent, useId, useState } from "react";
 
 import { PinField } from "../../components/PinField";
+import { useWipeWhenSetAside } from "../../hooks/useSettingsSetAside";
 import { t } from "../../i18n/translate";
 import { clearPin } from "../../services/profileService";
 import { PinFormFooter } from "./PinFormFooter";
@@ -19,6 +20,9 @@ export function RemovePinForm({ busy, exclusive, onRemoved }: RemovePinFormProps
   const [error, setError] = useState<string | null>(null);
   const titleId = useId();
   const { form, action, tried } = usePinForm(exclusive, clearPin, onRemoved);
+  useWipeWhenSetAside(() => {
+    setPinText("");
+  });
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -1,9 +1,11 @@
 import { useCallback } from "react";
 
 import { useAppContext } from "../../app/AppContext";
+import type { MainView } from "../../app/appReducer";
 import { MicrophoneNotice } from "../../app/MicrophoneNotice";
 import { FormError } from "../../components/FormError";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
+import { useSettingsSetAside } from "../../hooks/useSettingsSetAside";
 import { t } from "../../i18n/translate";
 import { lockProfile } from "../../services/profileService";
 import type { ActiveProfile } from "../../types/Ipc.types";
@@ -62,10 +64,24 @@ export function MainScreen({ profile }: { readonly profile: ActiveProfile }) {
         <PinResetNotice resets={profile.pinResets} profiles={state.profiles} />
         <MissedRemindersNotice profileId={profile.id} />
       </div>
+      <MainViews profile={profile} view={view} />
+    </section>
+  );
+}
+
+/** Les deux vues ; celle qui n'est pas affichée garde ce qui y était commencé. */
+function MainViews({ profile, view }: { profile: ActiveProfile; view: MainView }) {
+  const setAside = useSettingsSetAside();
+  return (
+    <>
       <div className="main-screen__view" hidden={view !== "chat"}>
         <ConversationView />
       </div>
-      {view === "settings" ? <ProfileSettingsView profile={profile} /> : null}
-    </section>
+      {view === "settings" || setAside ? (
+        <div className="main-screen__view" hidden={view !== "settings"}>
+          <ProfileSettingsView profile={profile} />
+        </div>
+      ) : null}
+    </>
   );
 }

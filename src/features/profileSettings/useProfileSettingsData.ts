@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { trackAsync } from "../../hooks/trackAsync";
+import { useSettingsSetAside } from "../../hooks/useSettingsSetAside";
 import { fetchMonthlyUsage, fetchProfileSettings } from "../../services/profileService";
 import type { AsyncValue } from "../../types/AsyncValue.types";
 import type { MonthlyUsage, ProfileSettings } from "../../types/Ipc.types";
@@ -16,13 +17,15 @@ export interface ProfileSettingsData {
 
 /** Réglages et consommation du mois du profil ouvert, lus à l'ouverture de l'écran. */
 export function useProfileSettingsData(): ProfileSettingsData {
+  const setAside = useSettingsSetAside();
   const [settings, setSettings] = useState<AsyncValue<ProfileSettings>>({ status: "loading" });
   const [usage, setUsage] = useState<AsyncValue<MonthlyUsage>>({ status: "loading" });
   const [settingsAttempt, setSettingsAttempt] = useState(0);
   const [usageAttempt, setUsageAttempt] = useState(0);
 
   useEffect(() => trackAsync(fetchProfileSettings, setSettings), [settingsAttempt]);
-  useEffect(() => trackAsync(fetchMonthlyUsage, setUsage), [usageAttempt]);
+  // Un tour a pu dépenser pendant que les réglages étaient mis de côté.
+  useEffect(() => trackAsync(fetchMonthlyUsage, setUsage), [usageAttempt, setAside]);
 
   const reloadSettings = useCallback(() => {
     setSettings({ status: "loading" });

@@ -188,7 +188,7 @@ function useVoiceEvents(handler: (event: VoiceEvent) => void, onFailure: (error:
   }, [onFailure]);
 
   useEffect(() => {
-    if (open && !shown) dispatch({ type: "viewChanged", view: "chat" });
+    if (open && !shown) dispatch({ type: "conversationNeeded" });
   }, [open, shown, dispatch]);
 }
 

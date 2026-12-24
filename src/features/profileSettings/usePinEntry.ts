@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useWipeWhenSetAside } from "../../hooks/useSettingsSetAside";
 import { t } from "../../i18n/translate";
 import { isPinRefusal } from "./pinDraft";
 
@@ -30,6 +31,7 @@ export function usePinEntry(hasPin: boolean, failure: unknown) {
   const clear = () => {
     setValue("");
   };
+  useWipeWhenSetAside(clear);
 
   return { value, error, input, change, isMissing, clear };
 }

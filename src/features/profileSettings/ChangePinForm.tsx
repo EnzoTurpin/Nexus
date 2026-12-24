@@ -1,5 +1,6 @@
 import { type SubmitEvent, useId, useState } from "react";
 
+import { useWipeWhenSetAside } from "../../hooks/useSettingsSetAside";
 import { t } from "../../i18n/translate";
 import { setPin } from "../../services/profileService";
 import { PinFormFooter } from "./PinFormFooter";
@@ -33,6 +34,9 @@ export function ChangePinForm({ hasPin, busy, exclusive, onChanged }: ChangePinF
   const [errors, setErrors] = useState<PinDraftErrors>(NO_PIN_ERRORS);
   const titleId = useId();
   const { form, action, tried } = usePinForm(exclusive, setPin, onChanged);
+  useWipeWhenSetAside(() => {
+    setDraft(EMPTY_PIN_DRAFT);
+  });
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
