@@ -281,3 +281,26 @@ fn should_read_the_menu_when_right_click_opens_it() {
     // Assert
     assert_eq!(entry.map(|entry| entry.kind), Ok(ElementKind::Control));
 }
+
+#[test]
+#[ignore = "prend la souris et le clavier"]
+fn should_reach_the_button_when_aimed_from_the_picture() {
+    // Arrange
+    let test = TestWindow::open();
+    let watch = test.window.take_over(|| false).expect("main prise");
+    let half = |width: u32, height: u32| (width / 2, height / 2);
+    let (image, frame) = test.window.picture(half, &watch).expect("image prise");
+    let button = test.point(100, 210);
+
+    // Act : le point de l'image le plus proche du bouton.
+    let nearest = (0..image.width)
+        .flat_map(|x| (0..image.height).map(move |y| (x, y)))
+        .filter_map(|(x, y)| frame.at(x, y))
+        .min_by_key(|point| (point.x - button.x).abs() + (point.y - button.y).abs())
+        .expect("point trouvé");
+    let element = test.window.element_at(nearest).expect("bouton lu");
+
+    // Assert
+    assert_eq!(element.names, ["Suivant"]);
+    assert!(image.rgb.iter().any(|&value| value != 0));
+}
