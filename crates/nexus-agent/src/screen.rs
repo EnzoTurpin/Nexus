@@ -72,23 +72,34 @@ impl ScreenCapturer for NoScreen {
 /// Plus grande taille que l'API lit sans la réduire, aux proportions de `width` × `height`.
 #[must_use]
 pub fn fitted_size(width: u32, height: u32) -> (u32, u32) {
+    fitted_within(width, height, MAX_EDGE, MAX_PATCHES)
+}
+
+/// Plus grande taille aux proportions de `width` × `height`, sans dépasser `max_edge` points de côté ni
+/// `max_patches` carrés lus par l'API.
+pub(crate) fn fitted_within(
+    width: u32,
+    height: u32,
+    max_edge: u32,
+    max_patches: u32,
+) -> (u32, u32) {
     let longest = width.max(height).max(1);
     let scaled = |edge: u32| {
         let side = |length: u32| {
             let scaled = u64::from(length) * u64::from(edge) / u64::from(longest);
-            u32::try_from(scaled).unwrap_or(MAX_EDGE).max(1)
+            u32::try_from(scaled).unwrap_or(max_edge).max(1)
         };
         (side(width), side(height))
     };
-    (1..=longest.min(MAX_EDGE))
+    (1..=longest.min(max_edge))
         .rev()
         .map(scaled)
-        .find(|(width, height)| width.div_ceil(PATCH) * height.div_ceil(PATCH) <= MAX_PATCHES)
+        .find(|(width, height)| width.div_ceil(PATCH) * height.div_ceil(PATCH) <= max_patches)
         .unwrap_or((1, 1))
 }
 
 /// Image encodée, prête à partir.
-pub(crate) struct EncodedScreen(Vec<u8>);
+pub(crate) struct EncodedScreen(pub(crate) Vec<u8>);
 
 /// Encode `screenshot` en PNG : sans perte, le petit texte reste lisible.
 pub(crate) fn encode(screenshot: &Screenshot) -> Result<EncodedScreen, CaptureError> {

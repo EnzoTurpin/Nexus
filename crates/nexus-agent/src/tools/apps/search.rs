@@ -165,7 +165,7 @@ mod tests {
     /// Résultat d'une recherche dans un profil qui bloque Steam.
     async fn blocked_result(query: &str) -> Value {
         let mut store = ProfileStore::open_in_memory().expect("base ouverte");
-        store.block_app_for_tests("steam", "Steam");
+        store.choose_app_for_tests(nexus_storage::AppList::Blocked, "steam", "Steam");
         searched(store, vec![app("steam", "Steam")], query).await
     }
 

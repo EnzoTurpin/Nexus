@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{Autonomy, Capability};
-use nexus_storage::{ActionOutcome, ProfileStore, UserResponse};
+use nexus_storage::{ActionOutcome, AppList, ProfileStore, UserResponse};
 use serde_json::json;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio_util::sync::CancellationToken;
@@ -157,7 +157,7 @@ async fn should_open_nothing_when_profile_blocks_app() {
     store
         .lock()
         .expect("verrou libre")
-        .block_app_for_tests("steam", "Steam");
+        .choose_app_for_tests(AppList::Blocked, "steam", "Steam");
 
     // Act
     send_with(&mut agent, &free()).await.expect("tour terminé");
@@ -215,10 +215,11 @@ struct BlockingConfirmer(OnceLock<Arc<Mutex<ProfileStore>>>);
 impl Confirmer for BlockingConfirmer {
     fn confirm<'a>(&'a self, _request: &'a ConfirmationRequest) -> ConfirmFuture<'a> {
         let store = self.0.get().expect("stockage branché");
-        store
-            .lock()
-            .expect("verrou libre")
-            .block_app_for_tests("steam", "Steam");
+        store.lock().expect("verrou libre").choose_app_for_tests(
+            AppList::Blocked,
+            "steam",
+            "Steam",
+        );
         Box::pin(async { ConfirmationAnswer::Approved })
     }
 }

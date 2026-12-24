@@ -187,11 +187,11 @@ async fn should_apply_settings_to_session_when_pin_given() {
 }
 
 #[tokio::test]
-async fn should_refuse_settings_when_capability_has_no_tool() {
+async fn should_allow_mouse_and_keyboard_when_pin_given() {
     // Arrange
     let harness = unlocked_harness().await;
     let settings = ProfileSettingsInput {
-        capabilities: vec!["memory".to_owned(), "input".to_owned()],
+        capabilities: vec!["screen".to_owned(), "input".to_owned()],
         ..free_settings()
     };
 
@@ -199,26 +199,7 @@ async fn should_refuse_settings_when_capability_has_no_tool() {
     let updated = harness.core.update_profile_settings(pin(), settings).await;
 
     // Assert
-    assert!(matches!(updated, Err(SessionError::UnavailableCapability)));
-}
-
-#[tokio::test]
-async fn should_refuse_capability_before_pin_when_pin_wrong() {
-    // Arrange
-    let harness = unlocked_harness().await;
-    let settings = ProfileSettingsInput {
-        capabilities: vec!["input".to_owned()],
-        ..free_settings()
-    };
-
-    // Act
-    let updated = harness
-        .core
-        .update_profile_settings(Some(SecretString::from("0000")), settings)
-        .await;
-
-    // Assert
-    assert!(matches!(updated, Err(SessionError::UnavailableCapability)));
+    assert!(updated.is_ok());
 }
 
 #[tokio::test]

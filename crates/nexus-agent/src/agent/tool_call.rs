@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Agent;
 use super::call_audit::CallAudit;
-use super::outside_call::unrecorded;
+use super::outside_call::{TurnLink, unrecorded};
 use super::series::Stop;
 use super::turn::TurnState;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest};
@@ -92,9 +92,10 @@ impl Agent {
                 return self.not_run(&audit, None, call, &message).await;
             }
         };
+        let link = TurnLink { events, cancel };
         let mut user_response = None;
         if audit.decision == Decision::Confirm {
-            let asked = self.confirm_call(&audit, call, prepared.as_mut(), cancel);
+            let asked = self.confirm_call(&audit, call, prepared.as_mut(), link);
             match asked.await? {
                 ControlFlow::Break(answer) => return Ok(answer),
                 ControlFlow::Continue(response) => user_response = Some(response),
@@ -107,7 +108,7 @@ impl Agent {
         emit(events, TurnEvent::ToolCall(audit.tool));
         let executed_before = state.executed(tool.name());
         let answer = self
-            .execute_call(audit, user_response, call, prepared, state, cancel)
+            .execute_call(audit, user_response, call, prepared, state, link)
             .await?;
         if state.executed(tool.name()) > executed_before {
             follow_execution(tool, state, events);
@@ -125,9 +126,9 @@ impl Agent {
         audit: &CallAudit,
         call: &BetaToolUseBlock,
         prepared: &mut dyn PreparedCall,
-        cancel: &CancellationToken,
+        link: TurnLink<'_>,
     ) -> Result<ControlFlow<CallAnswer, UserResponse>, AgentError> {
-        let context = self.tool_context(cancel);
+        let context = self.tool_context(link);
         let text = match prepared.summary(&context).await {
             Ok(text) => text,
             Err(error) => {
@@ -144,7 +145,7 @@ impl Agent {
         };
         let answer = tokio::select! {
             biased;
-            () = cancel.cancelled() => None,
+            () = link.cancel.cancelled() => None,
             answer = self.confirmer.confirm(&request) => Some(answer),
         };
         match answer {
@@ -201,10 +202,10 @@ impl Agent {
         call: &BetaToolUseBlock,
         mut prepared: Box<dyn PreparedCall>,
         state: &mut TurnState,
-        cancel: &CancellationToken,
+        link: TurnLink<'_>,
     ) -> Result<CallAnswer, AgentError> {
         let call_audit = (&audit, user_response);
-        let gathered = self.gather(call_audit, call, prepared.as_mut(), cancel);
+        let gathered = self.gather(call_audit, call, prepared.as_mut(), link);
         if let ControlFlow::Break(answer) = gathered.await? {
             return Ok(answer);
         }
@@ -213,7 +214,7 @@ impl Agent {
             let message = denied_message(audit.capability);
             return self.unfinished(&audit, user_response, call, &message).await;
         }
-        let effect = self.act_outside(call_audit, call, prepared.as_ref(), state, cancel);
+        let effect = self.act_outside(call_audit, call, prepared.as_ref(), state, link.cancel);
         let acted = match effect.await? {
             ControlFlow::Break(answer) => return Ok(answer),
             ControlFlow::Continue(acted) => acted,

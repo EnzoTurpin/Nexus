@@ -10,7 +10,7 @@ use crate::applications::{AppLauncher, LaunchError, OpenableApp};
 use crate::error::AgentError;
 use nexus_storage::AppList;
 
-mod open;
+pub(super) mod open;
 mod search;
 
 /// Longueur maximale d'un nom ou d'une recherche, en caractères.
@@ -35,10 +35,10 @@ fn launch_error(error: LaunchError) -> ToolError {
 }
 
 /// Application que le profil peut ouvrir, avec son libellé.
-struct ListedApp {
-    app: OpenableApp,
+pub(super) struct ListedApp {
+    pub(super) app: OpenableApp,
     /// Nom et ce qu'il ouvre, unique dans la liste : c'est lui que l'utilisateur confirme.
-    label: String,
+    pub(super) label: String,
 }
 
 /// Applications proposées par le système, selon ce que le profil en fait.
@@ -74,7 +74,7 @@ async fn listing(
 }
 
 /// Donne à chaque application un libellé unique : deux entrées identiques sont numérotées.
-fn listed(apps: Vec<OpenableApp>) -> Vec<ListedApp> {
+pub(super) fn listed(apps: Vec<OpenableApp>) -> Vec<ListedApp> {
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     apps.into_iter()
         .map(|app| {

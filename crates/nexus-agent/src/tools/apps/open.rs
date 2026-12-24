@@ -50,7 +50,8 @@ impl Tool for OpenApplication {
         "Ouvre une application ou un jeu installé sur le PC, comme un clic dans le menu Démarrer. \
          Donne le nom de l'application, sans fichier, adresse ni option : NEXUS ne sait pas les \
          transmettre. À utiliser seulement quand l'utilisateur demande d'ouvrir ou de lancer \
-         quelque chose. NEXUS ne peut ni fermer ni piloter l'application ensuite. Au plus \
+         quelque chose. NEXUS ne peut pas fermer l'application ; pour y cliquer ou y \
+         écrire, il y a use_application. Au plus \
          5 ouvertures par message."
     }
 
@@ -121,7 +122,7 @@ fn find_in(listing: Listing, name: &str) -> Result<ListedApp, ToolError> {
 }
 
 /// Application de libellé `name`, sinon la seule qui porte ce nom.
-fn pick(apps: Vec<ListedApp>, name: &str) -> Result<ListedApp, ToolError> {
+pub(in crate::tools) fn pick(apps: Vec<ListedApp>, name: &str) -> Result<ListedApp, ToolError> {
     let mut named = Vec::new();
     for listed in apps {
         if folded(&listed.label) == name {

@@ -3,6 +3,8 @@
 use nexus_agent::{RestartReason, TurnEvent};
 use serde::Serialize;
 
+use super::display_text;
+
 /// Événement d'un tour. Il cite le texte de la réponse et des données personnelles : il
 /// n'implémente pas `Debug` et n'est jamais journalisé.
 #[derive(Clone, PartialEq, Eq, Serialize)]
@@ -38,6 +40,11 @@ pub enum TurnEventDto {
         id: u32,
         reason: ClosedReason,
     },
+    /// Geste fait dans une application.
+    Acting {
+        application: String,
+        gesture: &'static str,
+    },
     Compacting,
     ConversationRestarted {
         reason: RestartReasonDto,
@@ -68,6 +75,13 @@ impl TurnEventDto {
             TurnEvent::TextDelta(text) => Self::TextDelta { text },
             TurnEvent::BudgetAlert => Self::BudgetAlert,
             TurnEvent::ToolCall(tool) => Self::ToolCall { tool },
+            TurnEvent::Acting {
+                application,
+                gesture,
+            } => Self::Acting {
+                application: display_text(&application),
+                gesture,
+            },
             TurnEvent::Compacting => Self::Compacting,
             TurnEvent::ConversationRestarted(reason) => Self::ConversationRestarted {
                 reason: match reason {
@@ -127,6 +141,25 @@ mod tests {
         assert_eq!(
             sent,
             json!({ "kind": "conversationRestarted", "reason": "historyUnreadable" })
+        );
+    }
+
+    #[test]
+    fn should_say_where_when_acting_in_an_application() {
+        // Arrange
+        let event = TurnEventDto::from_agent(TurnEvent::Acting {
+            application: "Bloc-notes".to_owned(),
+            gesture: "click",
+        })
+        .expect("événement transmis");
+
+        // Act
+        let sent = json_of(event);
+
+        // Assert
+        assert_eq!(
+            sent,
+            json!({ "kind": "acting", "application": "Bloc-notes", "gesture": "click" })
         );
     }
 

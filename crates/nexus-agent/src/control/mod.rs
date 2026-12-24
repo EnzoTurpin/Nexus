@@ -1,9 +1,25 @@
-//! Règles du clavier et de la souris (ADR-0023) : ce que NEXUS fait seul dans une tâche acceptée, ce qui
-//! demande un accord de plus, et ce qu'il ne fait jamais. Au moindre doute, un accord.
+//! Clavier et souris (ADR-0023). Les règles disent ce que NEXUS fait seul dans une tâche acceptée, ce qui
+//! demande un accord de plus, et ce qu'il ne fait jamais : au moindre doute, un accord. La tâche elle-même se
+//! mène hors de la conversation, avec des images de la seule fenêtre choisie.
 
+mod exchange;
+mod gesture;
+mod pilot;
 mod rules;
+mod steps;
+pub(crate) mod task;
+#[cfg(test)]
+mod task_tests;
+#[cfg(test)]
+mod test_scene;
+#[cfg(test)]
+pub(crate) mod test_window;
 mod words;
 
+pub use pilot::{
+    CallReason, MouseButton, NoWindows, PictureArea, PicturePoint, PilotError, PilotedWindow,
+    WindowAct, WindowPilot,
+};
 pub use rules::{
     ControlKey, KeyPress, Permission, Target, TargetKind, for_click, for_key, for_text,
 };

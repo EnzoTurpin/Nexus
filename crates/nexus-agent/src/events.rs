@@ -13,6 +13,12 @@ pub enum TurnEvent {
     BudgetAlert,
     /// Un outil, nommé par le registre, commence son exécution.
     ToolCall(&'static str),
+    /// NEXUS fait un geste dans une application (ADR-0023).
+    Acting {
+        application: String,
+        /// `click`, `scroll`, `press` ou `write`.
+        gesture: &'static str,
+    },
     /// La réponse est finie et enregistrée ; NEXUS résume maintenant la conversation, ce qui
     /// peut prendre une minute avant que `send` ne rende la main.
     Compacting,
@@ -40,6 +46,7 @@ impl fmt::Debug for TurnEvent {
             Self::TextDelta(_) => formatter.write_str("TextDelta(..)"),
             Self::BudgetAlert => formatter.write_str("BudgetAlert"),
             Self::ToolCall(tool) => write!(formatter, "ToolCall({tool})"),
+            Self::Acting { gesture, .. } => write!(formatter, "Acting({gesture})"),
             Self::Compacting => formatter.write_str("Compacting"),
             Self::ConversationRestarted(reason) => {
                 write!(formatter, "ConversationRestarted({reason:?})")

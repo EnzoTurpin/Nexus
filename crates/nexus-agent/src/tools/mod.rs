@@ -7,22 +7,26 @@
 
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use jiff::Timestamp;
 use nexus_core::{Capability, RiskLevel};
 use nexus_storage::{OutsideContent, OutsideSource, ProfileStore};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
-use crate::confirmation::ConfirmationText;
+use crate::confirmation::{ConfirmationText, Confirmer};
 use crate::error::AgentError;
+use crate::events::TurnEvent;
 use crate::settings::TurnSettings;
 use crate::side::SideRequests;
 use crate::store::SharedStore;
 
 mod apps;
+mod control;
 mod files;
 mod memory;
 mod notes;
@@ -51,6 +55,9 @@ pub(crate) struct ToolContext {
     /// Réglages du profil, relus juste avant un envoi qui a pris du temps à préparer.
     pub(crate) settings: watch::Receiver<TurnSettings>,
     pub(crate) side: SideRequests,
+    /// Pour un appel qui demande d'autres accords en route.
+    pub(crate) confirmer: Arc<dyn Confirmer>,
+    pub(crate) events: UnboundedSender<TurnEvent>,
 }
 
 /// Échec d'un outil. Le texte renvoyé à Claude est une constante : jamais le détail d'une erreur.

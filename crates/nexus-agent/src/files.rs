@@ -9,6 +9,7 @@ use nexus_storage::AllowedFolder;
 use tokio_util::sync::CancellationToken;
 
 use crate::applications::{AppLauncher, NoApplications};
+use crate::control::{NoWindows, WindowPilot};
 use crate::screen::{NoScreen, ScreenCapturer};
 
 /// Endroit d'un dossier autorisé. Un chemin est personnel : pas de `Debug`.
@@ -230,6 +231,7 @@ pub struct Computer {
     pub apps: Arc<dyn AppLauncher>,
     pub files: Arc<dyn FileLibrary>,
     pub screen: Arc<dyn ScreenCapturer>,
+    pub windows: Arc<dyn WindowPilot>,
 }
 
 impl Computer {
@@ -240,6 +242,7 @@ impl Computer {
             apps: Arc::new(NoApplications),
             files: Arc::new(NoFiles),
             screen: Arc::new(NoScreen),
+            windows: Arc::new(NoWindows),
         }
     }
 }

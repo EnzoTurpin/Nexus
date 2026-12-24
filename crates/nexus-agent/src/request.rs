@@ -53,7 +53,7 @@ pub(crate) fn base_request(
 
 /// Réflexion adaptative. Un bloc de réflexion que l'API ne peut plus vérifier est écarté au lieu
 /// de faire échouer la requête (ADR-0011) ; l'agent journalise chaque bloc écarté.
-fn thinking() -> BetaThinkingConfigParam {
+pub(crate) fn thinking() -> BetaThinkingConfigParam {
     let binding = BetaThinkingBlockBinding::new()
         .prefix_mismatch_behavior(BetaThinkingPrefixMismatchBehavior::DropBlock);
     BetaThinkingConfigParam::Adaptive(BetaThinkingConfigAdaptive::new().block_binding(binding))
