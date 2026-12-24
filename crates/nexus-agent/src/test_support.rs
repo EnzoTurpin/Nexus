@@ -240,6 +240,14 @@ pub(crate) fn push_open_stream(mock: &MockHttpClient, text: &str) {
     mock.push_response(response);
 }
 
+/// Annule dès que la requête est partie : un délai fixe l'annulerait parfois avant, sans rien coûter.
+pub(crate) async fn cancel_once_sent(mock: &MockHttpClient, cancel: &CancellationToken) {
+    while mock.requests().is_empty() {
+        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+    }
+    cancel.cancel();
+}
+
 /// Réponse du petit modèle à une recherche sur le web, qui en a facturé une.
 pub(crate) fn search_reply(content: &[Value], stop_reason: &str) -> BetaMessage {
     serde_json::from_value(json!({

@@ -1,7 +1,6 @@
 //! Tests de la recherche sur le web, avec de fausses réponses de l'API.
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use anthropic::transport::mock::MockHttpClient;
 use nexus_core::{BillingMonth, MicroUsd};
@@ -11,8 +10,8 @@ use serde_json::{Value, json};
 use super::search::SearchWeb;
 use crate::error::AgentError;
 use crate::test_support::{
-    mock_client_with_timer, now, open_conversation, push_open_stream, search_reply,
-    tool_context_with,
+    cancel_once_sent, mock_client_with_timer, now, open_conversation, push_open_stream,
+    search_reply, tool_context_with,
 };
 use crate::tools::{Tool, ToolContext, ToolError};
 
@@ -223,10 +222,7 @@ async fn should_record_cost_when_search_is_cancelled() {
     let cancel = context.side.cancel.clone();
 
     // Act
-    let (found, ()) = tokio::join!(search(&context, &store), async {
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        cancel.cancel();
-    });
+    let (found, ()) = tokio::join!(search(&context, &store), cancel_once_sent(&mock, &cancel));
 
     // Assert
     assert!(found.is_err());
