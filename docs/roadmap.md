@@ -314,8 +314,8 @@ Points reportés par l'étape 3c :
 Plan accepté le 2026-12-24. Chaque étape aura son ADR, puis une PR par livraison. L'ordre met
 d'abord ce qui protège les données, puis ce qui sert chaque jour.
 
-12. **Sauvegarde.** Une base est déjà copiée avant sa migration ; rien ne la copie le reste du temps.
-    - 12a : une copie par jour, les 7 dernières étant gardées sur le PC ;
+12. **Sauvegarde.** Règles dans l'[ADR-0024](adr/0024-sauvegardes.md).
+    - 12a, fait : une copie par jour, les 7 dernières étant gardées sur le PC et dans un dossier choisi ;
     - 12b : restaurer une copie depuis les paramètres généraux, PIN du profil redemandé.
     - Limite : un souvenir oublié reste dans les copies jusqu'à 7 jours, et une copie sur le même disque ne
       protège pas d'une panne du disque.

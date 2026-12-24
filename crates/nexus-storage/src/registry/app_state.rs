@@ -18,6 +18,32 @@ impl ProfileRegistry {
         )?;
         Ok(changed > 0)
     }
+
+    /// Dossier choisi pour la seconde copie des sauvegardes (ADR-0024).
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si la base échoue.
+    pub fn backup_folder(&self) -> Result<Option<String>, StorageError> {
+        Ok(self.connection.query_row(
+            "SELECT backup_folder FROM app_state WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )?)
+    }
+
+    /// Change ce dossier ; `None` arrête la seconde copie.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlite`] si la base échoue.
+    pub fn set_backup_folder(&mut self, folder: Option<&str>) -> Result<(), StorageError> {
+        self.connection.execute(
+            "UPDATE app_state SET backup_folder = ?1 WHERE id = 1",
+            [folder],
+        )?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -49,6 +75,21 @@ mod tests {
 
         // Assert
         assert!(!claimed);
+    }
+
+    #[test]
+    fn should_forget_backup_folder_when_removed() {
+        // Arrange
+        let mut registry = ProfileRegistry::open_in_memory().expect("registre ouvert");
+        registry.set_backup_folder(Some(r"E:\")).expect("choisi");
+        let chosen = registry.backup_folder().expect("lu");
+
+        // Act
+        registry.set_backup_folder(None).expect("oublié");
+
+        // Assert
+        let forgotten = registry.backup_folder().expect("lu");
+        assert_eq!((chosen.as_deref(), forgotten), (Some(r"E:\"), None));
     }
 
     #[test]

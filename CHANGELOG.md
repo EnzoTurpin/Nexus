@@ -7,6 +7,8 @@ Les évolutions notables de NEXUS sont consignées ici, au format
 ## [Unreleased]
 
 ### Added
+- Sauvegardes : NEXUS copie chaque jour tous les profils et garde les 7 dernières copies, sur le PC et, si
+  tu le choisis dans les paramètres, sur une clé USB ou un autre disque.
 - Mise à jour plus sûre : avant de changer le format d'une base, NEXUS en garde une copie à côté,
   effacée après sept jours.
 - Demande d'accord : quand NEXUS modifie un texte, ce qui change est surligné dans l'ancien et le

@@ -71,6 +71,9 @@ pub enum StorageError {
     Io(#[from] std::io::Error),
     #[error("hachage du PIN impossible")]
     PinHash(#[source] argon2::password_hash::Error),
+    /// Une copie relue juste après son écriture n'est pas une base saine.
+    #[error("copie d'une base abîmée")]
+    DamagedBackup,
     #[error("mode WAL indisponible pour cette base")]
     WalUnavailable,
     #[error("valeur stockée invalide")]

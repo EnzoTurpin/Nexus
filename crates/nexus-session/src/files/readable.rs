@@ -99,9 +99,17 @@ const SECRET_EXTENSIONS: &[&str] = &[
     "agilekeychain",
 ];
 
-/// Fichiers et dossiers de clés ou de réglages sensibles, et données des applications.
+/// Fichiers et dossiers de clés ou de réglages sensibles, données des applications et sauvegardes
+/// de tous les profils ([`nexus_storage::BACKUP_FOLDER_NAME`]).
 const SECRET_ITEMS: &[&str] = &[
-    ".env", ".ssh", ".aws", ".gnupg", ".netrc", ".npmrc", "appdata",
+    ".env",
+    ".ssh",
+    ".aws",
+    ".gnupg",
+    ".netrc",
+    ".npmrc",
+    "appdata",
+    "sauvegardes nexus",
 ];
 
 /// Façon de lire le fichier `path`, d'après son chemin résolu.

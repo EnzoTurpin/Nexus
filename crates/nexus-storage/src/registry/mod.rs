@@ -35,6 +35,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/registry_v5.sql"),
     include_str!("../schema/registry_v6.sql"),
     include_str!("../schema/registry_v7.sql"),
+    include_str!("../schema/registry_v8.sql"),
 ];
 
 const SELECT_PROFILE: &str =

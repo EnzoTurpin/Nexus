@@ -2,6 +2,7 @@
 
 mod apps;
 mod autostart;
+mod backups;
 mod commands;
 mod control;
 mod disk;
@@ -13,7 +14,6 @@ mod labels;
 mod links;
 mod logging;
 mod notifier;
-mod old_copies;
 mod screen;
 #[cfg(test)]
 mod security_guard;
@@ -106,6 +106,9 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::links::open_link,
         commands::autostart::autostart_status,
         commands::autostart::set_autostart,
+        commands::backup::backup_status,
+        commands::backup::choose_backup_folder,
+        commands::backup::forget_backup_folder,
         commands::voice::voice_status,
         commands::voice::set_voice_enabled,
         commands::voice::install_voice,
@@ -149,7 +152,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(voice::LocalVoice::shared(&app.path().app_local_data_dir()?));
     app.manage(voice_shortcut::VoiceShortcut::default());
     notifier::start(app.handle());
-    old_copies::start(app.handle());
+    backups::start(app.handle());
     autostart::install(app.handle());
     let shortcut = emergency::install(app.handle());
     tray::install(app.handle(), shortcut)?;

@@ -52,6 +52,8 @@ pub enum IpcErrorCode {
     InvalidSite,
     ApplicationsUnavailable,
     FolderRefused,
+    /// Dossier de Windows, de NEXUS ou du réseau, choisi pour les sauvegardes.
+    BackupFolderRefused,
     FolderAlreadyAllowed,
     FolderChoiceExpired,
     TooManyFolders,
@@ -147,6 +149,7 @@ const fn session_code(error: &SessionError) -> IpcErrorCode {
         SessionError::InvalidSite => IpcErrorCode::InvalidSite,
         SessionError::AppCatalog(_) => IpcErrorCode::ApplicationsUnavailable,
         SessionError::FolderRefused => IpcErrorCode::FolderRefused,
+        SessionError::BackupFolderRefused => IpcErrorCode::BackupFolderRefused,
         SessionError::FolderAlreadyAllowed => IpcErrorCode::FolderAlreadyAllowed,
         SessionError::FolderChoiceExpired => IpcErrorCode::FolderChoiceExpired,
         SessionError::TooManyFolders => IpcErrorCode::TooManyFolders,
@@ -233,7 +236,7 @@ mod tests {
 
     /// Tous les codes, tenus à jour à la main : le `match` de `listed` force seulement à classer
     /// un nouveau code, pas à l'ajouter ici.
-    const ALL_CODES: [IpcErrorCode; 54] = [
+    const ALL_CODES: [IpcErrorCode; 55] = [
         IpcErrorCode::NoActiveProfile,
         IpcErrorCode::TurnInProgress,
         IpcErrorCode::EmptyMessage,
@@ -271,6 +274,7 @@ mod tests {
         IpcErrorCode::InvalidSite,
         IpcErrorCode::ApplicationsUnavailable,
         IpcErrorCode::FolderRefused,
+        IpcErrorCode::BackupFolderRefused,
         IpcErrorCode::FolderAlreadyAllowed,
         IpcErrorCode::FolderChoiceExpired,
         IpcErrorCode::TooManyFolders,
@@ -330,6 +334,7 @@ mod tests {
             | IpcErrorCode::InvalidSite
             | IpcErrorCode::ApplicationsUnavailable
             | IpcErrorCode::FolderRefused
+            | IpcErrorCode::BackupFolderRefused
             | IpcErrorCode::FolderAlreadyAllowed
             | IpcErrorCode::FolderChoiceExpired
             | IpcErrorCode::TooManyFolders

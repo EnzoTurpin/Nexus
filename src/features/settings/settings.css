@@ -12,6 +12,11 @@
   color: var(--color-muted);
 }
 
+.settings__fact {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .settings__section {
   box-sizing: border-box;
   display: flex;

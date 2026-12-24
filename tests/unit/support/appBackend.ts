@@ -11,6 +11,12 @@ export function appBackend(overrides: Readonly<Record<string, Handler>> = {}) {
     [IPC_COMMANDS.appVersion]: answer("0.1.0"),
     [IPC_COMMANDS.apiKeyStatus]: answer({ configured: true }),
     [IPC_COMMANDS.autostartStatus]: answer({ available: true, enabled: true }),
+    [IPC_COMMANDS.backupStatus]: answer({
+      lastLocal: "2026-12-24",
+      folder: null,
+      folderAvailable: false,
+      lastInFolder: null,
+    }),
     [IPC_COMMANDS.activeProfile]: answer(null),
     [IPC_COMMANDS.listProfiles]: answer([MELVYN, MAMAN]),
     [IPC_COMMANDS.conversationHistory]: answer([]),

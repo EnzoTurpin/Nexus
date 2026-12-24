@@ -58,6 +58,8 @@ pub enum SessionError {
     /// Disque entier, dossier du système, de configuration ou de NEXUS, ou partage réseau.
     #[error("dossier refusé")]
     FolderRefused,
+    #[error("dossier refusé pour les sauvegardes")]
+    BackupFolderRefused,
     /// Le dossier, ou un dossier qui le contient, est déjà autorisé.
     #[error("dossier déjà autorisé")]
     FolderAlreadyAllowed,
