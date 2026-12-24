@@ -9,8 +9,8 @@ Windows. Le raisonnement passe par l'API Claude ; la voix est traitée en local.
 
 NEXUS sait aujourd'hui tenir une conversation, se souvenir, gérer notes, tâches et rappels, ouvrir des
 applications, lire et ranger les fichiers des dossiers autorisés, chercher sur le web, écouter et
-répondre à voix haute, et regarder l'écran quand on le lui demande. Il ne se sert pas encore du clavier
-ni de la souris : voir la [feuille de route](docs/roadmap.md).
+répondre à voix haute, regarder l'écran quand on le lui demande, et mener une tâche au clavier et à la
+souris dans une application choisie. Il ne pilote pas encore le navigateur : voir la [feuille de route](docs/roadmap.md).
 
 ## Prérequis
 
