@@ -16,9 +16,11 @@ const KEPT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const UNFINISHED_KEPT: Duration = Duration::from_secs(60 * 60);
 
 const COPY_SUFFIX: &str = ".avant-migration";
-const UNFINISHED_SUFFIX: &str = ".copie-en-cours";
+pub(crate) const UNFINISHED_SUFFIX: &str = ".copie-en-cours";
+/// État d'un profil avant sa restauration (ADR-0024) : `melvyn.sqlite.1766570400000.avant-restauration`.
+pub(crate) const REPLACED_SUFFIX: &str = ".avant-restauration";
 
-fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+pub(crate) fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     PathBuf::from(name)
@@ -90,7 +92,10 @@ fn kept_for(path: &Path) -> Option<Duration> {
         name.strip_suffix(suffix)
             .is_some_and(|base| base.ends_with(".sqlite"))
     };
-    if is_copy(COPY_SUFFIX) {
+    let is_replaced = [REPLACED_SUFFIX.to_owned(), format!("{REPLACED_SUFFIX}-wal")]
+        .iter()
+        .any(|suffix| name.ends_with(suffix.as_str()) && name.contains(".sqlite."));
+    if is_copy(COPY_SUFFIX) || is_replaced {
         Some(KEPT)
     } else if is_copy(UNFINISHED_SUFFIX) {
         Some(UNFINISHED_KEPT)
@@ -99,7 +104,7 @@ fn kept_for(path: &Path) -> Option<Duration> {
     }
 }
 
-fn remove_if_present(path: &Path) -> io::Result<()> {
+pub(crate) fn remove_if_present(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
         Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
         _ => Ok(()),
@@ -279,6 +284,22 @@ mod tests {
 
         // Assert
         assert!(!unfinished.exists());
+    }
+
+    #[test]
+    fn should_remove_replaced_state_when_older_than_a_week() {
+        // Arrange
+        let dir = TempDir::new().expect("dossier temporaire");
+        let replaced = dir
+            .path()
+            .join("profiles/melvyn.sqlite.1766570400000.avant-restauration");
+        let now = file_aged(&replaced, KEPT + SECOND);
+
+        // Act
+        remove_expired_copies(dir.path(), now).expect("copies triées");
+
+        // Assert
+        assert!(!replaced.exists());
     }
 
     #[test]

@@ -51,7 +51,7 @@ use crate::error::StorageError;
 use crate::paths::profile_path;
 use crate::registry::UnlockedProfile;
 
-const MIGRATIONS: &[&str] = &[
+pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../schema/profile_v1.sql"),
     include_str!("../schema/profile_v2.sql"),
     include_str!("../schema/profile_v3.sql"),

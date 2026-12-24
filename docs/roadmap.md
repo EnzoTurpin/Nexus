@@ -316,7 +316,7 @@ d'abord ce qui protège les données, puis ce qui sert chaque jour.
 
 12. **Sauvegarde.** Règles dans l'[ADR-0024](adr/0024-sauvegardes.md).
     - 12a, fait : une copie par jour, les 7 dernières étant gardées sur le PC et dans un dossier choisi ;
-    - 12b : restaurer une copie depuis les paramètres généraux, PIN du profil redemandé.
+    - 12b, fait : restaurer une copie depuis les paramètres généraux, PIN du profil redemandé.
     - Limite : un souvenir oublié reste dans les copies jusqu'à 7 jours, et une copie sur le même disque ne
       protège pas d'une panne du disque.
 13. **Routines.** Une demande faite à heure fixe (« chaque matin, résume ma journée »), sur

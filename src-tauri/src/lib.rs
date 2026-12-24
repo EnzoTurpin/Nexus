@@ -109,6 +109,8 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::backup::backup_status,
         commands::backup::choose_backup_folder,
         commands::backup::forget_backup_folder,
+        commands::backup::profile_backups,
+        commands::backup::restore_profile,
         commands::voice::voice_status,
         commands::voice::set_voice_enabled,
         commands::voice::install_voice,

@@ -166,6 +166,8 @@ export const IPC_ERROR_CODES = [
   "APPLICATIONS_UNAVAILABLE",
   "FOLDER_REFUSED",
   "BACKUP_FOLDER_REFUSED",
+  "BACKUP_MISSING",
+  "BACKUP_DAMAGED",
   "FOLDER_ALREADY_ALLOWED",
   "FOLDER_CHOICE_EXPIRED",
   "TOO_MANY_FOLDERS",
@@ -184,3 +186,5 @@ export const IPC_ERROR_CODES = [
   "STORAGE",
   "INTERNAL",
 ] as const satisfies readonly IpcErrorCode[];
+
+export const BACKUP_PLACES = ["computer", "folder"] as const;

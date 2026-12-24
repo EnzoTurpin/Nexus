@@ -29,6 +29,7 @@ mod pilot;
 mod profiles;
 mod refused_sites;
 mod reminder_audit;
+mod restores;
 mod scheduler;
 mod speech;
 mod turn;

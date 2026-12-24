@@ -57,7 +57,7 @@ fn prepare(connection: &mut Connection, migrations: &[&str]) -> Result<(), Stora
 }
 
 /// Version du schéma, égale au nombre de migrations déjà appliquées.
-fn applied_migrations(connection: &Connection) -> Result<usize, StorageError> {
+pub(crate) fn applied_migrations(connection: &Connection) -> Result<usize, StorageError> {
     let current: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
     usize::try_from(current).map_err(|_| StorageError::CorruptValue)
 }

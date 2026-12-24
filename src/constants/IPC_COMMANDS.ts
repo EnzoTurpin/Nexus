@@ -33,6 +33,8 @@ export const IPC_COMMANDS = {
   backupStatus: "backup_status",
   chooseBackupFolder: "choose_backup_folder",
   forgetBackupFolder: "forget_backup_folder",
+  profileBackups: "profile_backups",
+  restoreProfile: "restore_profile",
   voiceStatus: "voice_status",
   setVoiceEnabled: "set_voice_enabled",
   installVoice: "install_voice",

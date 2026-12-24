@@ -25,6 +25,13 @@ PC, et une seconde dans un dossier choisi. Cet ADR en fixe les détails.
 - **D6. Hors de portée de l'agent.** « Sauvegardes NEXUS » ne s'autorise pas comme dossier d'un profil et ses
   fichiers sont refusés à l'agent : ils contiennent les conversations de tous.
 
+- **D7. Restaurer.** À l'écran des profils, dans les paramètres : un profil, une copie du PC ou du dossier
+  choisi, et le PIN du profil. La copie est relue avant l'échange, et une copie abîmée ou écrite par une
+  version plus récente est refusée sans rien changer. Seule la base du profil revient en arrière : son PIN et
+  ses réglages, tenus par le registre, restent ceux d'aujourd'hui.
+- **D8. État remplacé.** Il est gardé 7 jours à côté de la base (`….avant-restauration`), un fichier par
+  restauration. Pour y revenir : quitter NEXUS, puis le renommer en `<profil>.sqlite`.
+
 ## Conséquences
 
 - Une panne du disque ne fait plus tout perdre, si un second emplacement est choisi.
@@ -33,4 +40,6 @@ PC, et une seconde dans un dossier choisi. Cet ADR en fixe les détails.
 - Les copies ne sont pas chiffrées, comme les bases ([ADR-0007](0007-profils.md)). Qui trouve la clé USB lit
   les conversations, et peut essayer tous les codes PIN sur leurs empreintes. L'écran le dit aussi.
 - Une copie abîmée ou un disque plein est journalisé ; l'écran montre alors une date ancienne.
-- La restauration d'un profil suit dans une livraison séparée.
+- Restaurer fait aussi reculer le journal d'audit et la dépense du mois du profil : le budget mensuel peut alors
+  être dépassé du montant oublié. Un rappel passé depuis la copie est signalé comme manqué.
+- Sur un nouveau PC, il faut d'abord recréer le profil sous le même nom, puis choisir le dossier des copies.

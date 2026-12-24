@@ -64,6 +64,8 @@ pub const NAMES: &[&str] = &[
     "backup_status",
     "choose_backup_folder",
     "forget_backup_folder",
+    "profile_backups",
+    "restore_profile",
     "voice_status",
     "set_voice_enabled",
     "install_voice",

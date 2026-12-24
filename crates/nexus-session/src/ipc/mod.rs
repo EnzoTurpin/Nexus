@@ -17,7 +17,7 @@ mod usage;
 mod voice;
 
 pub use apps::ApplicationDto;
-pub use backup::BackupStatusDto;
+pub use backup::{BackupCopyDto, BackupPlace, BackupStatusDto};
 pub use day::{DaySummaryDto, NextReminderDto};
 #[cfg(test)]
 pub(crate) use display_text::MAX_CONFIRMATION_TEXT_CHARS;
