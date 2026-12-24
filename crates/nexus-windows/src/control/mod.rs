@@ -7,6 +7,9 @@ use crate::com::Interrupted;
 use crate::screen::ScreenError;
 
 mod act;
+mod browser;
+#[cfg(test)]
+mod browser_live_tests;
 mod element;
 mod input;
 mod picture;
@@ -14,6 +17,7 @@ mod program;
 mod target;
 mod watch;
 
+pub use browser::BrowserPart;
 pub use element::{Element, ElementKind};
 pub use input::{Button, Key, Stroke};
 pub use picture::{PictureFrame, PicturePart};

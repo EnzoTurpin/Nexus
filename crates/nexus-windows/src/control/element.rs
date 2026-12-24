@@ -17,6 +17,7 @@ use windows::Win32::UI::Accessibility::{
 };
 use windows::core::Interface as _;
 
+use super::browser::{BrowserPart, part};
 use super::{ControlError, ScreenPoint};
 use crate::com::on_com_thread;
 
@@ -61,6 +62,8 @@ pub struct Element {
     pub is_adjustable: bool,
     /// Contenu d'un champ d'une ligne, sauf mot de passe ou contenu trop long.
     pub value: Option<String>,
+    /// Partie du navigateur, quand la fenêtre en est un.
+    pub part: Option<BrowserPart>,
     /// Numéro donné par Windows, le même tant que l'élément existe.
     id: Vec<i32>,
 }
@@ -94,9 +97,9 @@ pub enum ElementKind {
     Unknown,
 }
 
-/// Élément affiché à `point`.
-pub(super) fn element_at(point: ScreenPoint) -> Result<Element, ControlError> {
-    read(move |automation| {
+/// Élément affiché à `point`. Sa partie du navigateur n'est lue que si `in_browser`.
+pub(super) fn element_at(point: ScreenPoint, in_browser: bool) -> Result<Element, ControlError> {
+    read(in_browser, move |automation| {
         // SAFETY: le point est passé par valeur ; l'objet vient d'être créé sur ce fil.
         unsafe {
             automation.ElementFromPoint(POINT {
@@ -107,15 +110,34 @@ pub(super) fn element_at(point: ScreenPoint) -> Result<Element, ControlError> {
     })
 }
 
-/// Élément qui reçoit le clavier.
-pub(super) fn focused_element() -> Result<Element, ControlError> {
+/// Élément qui reçoit le clavier, lu comme [`element_at`].
+pub(super) fn focused_element(in_browser: bool) -> Result<Element, ControlError> {
     // SAFETY: aucun argument ; l'objet vient d'être créé sur ce fil.
-    read(|automation| unsafe { automation.GetFocusedElement() })
+    read(in_browser, |automation| unsafe {
+        automation.GetFocusedElement()
+    })
 }
 
 fn read(
+    in_browser: bool,
     find: impl FnOnce(&IUIAutomation) -> windows::core::Result<IUIAutomationElement> + Send + 'static,
 ) -> Result<Element, ControlError> {
+    with_automation(move |automation, walker| {
+        let found = find(automation)?;
+        let mut described = describe(&found, walker)?;
+        if in_browser {
+            described.part = Some(part(&found, walker)?);
+        }
+        Ok(described)
+    })
+}
+
+/// Fait `work` avec UI Automation, sur un fil à part.
+pub(super) fn with_automation<T: Send + 'static>(
+    work: impl FnOnce(&IUIAutomation, &IUIAutomationTreeWalker) -> Result<T, ControlError>
+    + Send
+    + 'static,
+) -> Result<T, ControlError> {
     on_com_thread(move || {
         // SAFETY: COM est ouvert sur ce fil pour toute la fermeture ; les appels suivants ne prennent que
         // des valeurs.
@@ -127,7 +149,7 @@ fn read(
             let walker = automation.ControlViewWalker()?;
             (automation.cast::<IUIAutomation>()?, walker)
         };
-        describe(&find(&automation)?, &walker)
+        work(&automation, &walker)
     })
 }
 
@@ -149,6 +171,7 @@ fn describe(
         is_password,
         is_adjustable: is_adjustable(control),
         value: None,
+        part: None,
         id: runtime_id(element)?,
     };
     if described.kind == (ElementKind::Text { multiline: false }) {
