@@ -36,6 +36,8 @@ pub type AgentFactory = Arc<
 pub struct AppCore {
     pub(crate) registry: Arc<Mutex<ProfileRegistry>>,
     pub(crate) vault: Arc<KeyVault>,
+    /// Tenu jusqu'à la vraie fin d'une écriture de la clé, même abandonnée : la suivante l'attend.
+    pub(crate) key_writes: Arc<tokio::sync::Mutex<()>>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) data_dir: PathBuf,
     /// Session active ; son verrou est tenu pendant tout un changement de profil.
@@ -126,6 +128,7 @@ impl AppCore {
         Ok(Self {
             registry: Arc::new(Mutex::new(registry)),
             vault: Arc::new(vault),
+            key_writes: Arc::default(),
             clock,
             data_dir: data_dir.to_owned(),
             session: tokio::sync::Mutex::new(None),

@@ -1,5 +1,7 @@
 //! Tests de la clé d'API : réglée sans profil ni PIN, et jamais renvoyée.
 
+use std::time::Duration;
+
 use secrecy::SecretString;
 use serde::Serialize;
 
@@ -168,4 +170,49 @@ async fn should_never_return_key_when_any_key_operation_answers() {
             "{answer}"
         );
     }
+}
+
+#[tokio::test]
+async fn should_free_profiles_when_keyring_does_not_answer() {
+    // Arrange
+    let harness = harness();
+    let (answer, silence) = std::sync::mpsc::channel::<()>();
+    let stuck = move || {
+        assert!(silence.recv().is_err());
+        Ok(())
+    };
+
+    // Act
+    let changed = harness.core.change_key(Duration::from_millis(20), stuck);
+    let result = changed.await;
+
+    // Assert
+    assert!(matches!(result, Err(SessionError::KeyringUnavailable)));
+    assert!(harness.core.session.try_lock().is_ok());
+    drop(answer);
+}
+
+#[tokio::test]
+async fn should_not_overtake_stuck_write_when_key_changes_again() {
+    // Arrange
+    let harness = harness();
+    let (answer, silence) = std::sync::mpsc::channel::<()>();
+    let stuck = move || {
+        assert!(silence.recv().is_err());
+        Ok(())
+    };
+    let first = harness.core.change_key(Duration::from_millis(20), stuck);
+    assert!(first.await.is_err());
+
+    // Act
+    let second = harness
+        .core
+        .change_key(Duration::from_millis(20), || Ok(()));
+    let overtaking = second.await;
+    drop(answer);
+    let third = harness.core.change_key(Duration::from_secs(5), || Ok(()));
+
+    // Assert
+    assert!(matches!(overtaking, Err(SessionError::KeyringUnavailable)));
+    third.await.expect("écriture suivante");
 }
