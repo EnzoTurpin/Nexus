@@ -14,6 +14,70 @@ const HOME: &str = "https://www.exemple.com/";
 const OTHER: &str = "https://autre.fr/";
 const BANK: &str = "https://secure.paypal.com/";
 
+/// Tâche dont l'adresse se lit après deux lectures vides : la page se chargeait.
+#[tokio::test(start_paused = true)]
+async fn should_wait_when_page_is_still_loading() {
+    // Arrange
+    let window = browser(&[HOME]);
+    *window.pages.lock().expect("verrou libre") =
+        vec![Vec::new(), Vec::new(), vec![HOME.to_owned()]];
+    let scene = scene(window, ConfirmationAnswer::Rejected, vec![done()]);
+
+    // Act
+    let report = scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(report.stopped, None);
+}
+
+#[tokio::test]
+async fn should_send_no_image_when_site_never_stays_the_same() {
+    // Arrange : départ, puis un nouveau site après chacune des trois images.
+    let addresses = [
+        HOME,
+        HOME,
+        "https://a.fr/",
+        "https://a.fr/",
+        "https://b.fr/",
+        "https://b.fr/",
+        "https://c.fr/",
+    ];
+    let scene = scene(
+        browser(&addresses),
+        ConfirmationAnswer::Approved,
+        vec![asking(&[looking()]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(scene.results(1)[0]["is_error"], true);
+    assert!(!scene.results(1)[0].to_string().contains("base64"));
+}
+
+#[tokio::test]
+async fn should_show_destination_when_address_is_confirmed() {
+    // Arrange : rien n'a été écrit, l'adresse était déjà là.
+    let mut window = browser(&[HOME]);
+    window.target.kind = TargetKind::Text { multiline: false };
+    window.target.part = Some(BrowserPart::AddressBar);
+    window.target.value = Some("autre.fr/page".to_owned());
+    let enter = ("key", json!({ "text": "Return" }));
+    let scene = scene(
+        window,
+        ConfirmationAnswer::Approved,
+        vec![asking(&[enter]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert
+    let asked = scene.confirmer.requests();
+    assert_eq!(asked[0].text.replaced.as_deref(), Some("autre.fr/page"));
+}
+
 /// Navigateur qui montre tour à tour `addresses`, une par lecture, puis garde la dernière.
 fn browser(addresses: &[&str]) -> FakeWindow {
     let mut window = FakeWindow::showing(TargetKind::Control, "Suivant");

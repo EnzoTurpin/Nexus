@@ -1,14 +1,17 @@
 //! Une action de la tâche : règles, accord de plus s'il le faut, journal, puis geste (ADR-0023, D6 et D10).
 
+use std::collections::BTreeSet;
+
 use nexus_core::{Capability, Decision, RiskLevel};
 use nexus_storage::{ActionOutcome, AuditEntry, UserResponse};
 
-use super::browser::{for_address, for_browser};
+use super::browser::{Sites, for_address, for_browser};
 use super::pilot::{CallReason, PilotError, WindowAct};
 use super::rules::{
     BrowserPart, ControlKey, KeyPress, Permission, Target, TargetKind, edits, for_click, for_key,
     for_line, for_scroll, for_text, keeps_editing,
 };
+use super::sites::site_name;
 use super::task::{CHANGED, Stop, Task, Told};
 use super::visit::added_sites;
 use crate::confirmation::{ConfirmationAnswer, ConfirmationRequest, ConfirmationText};
@@ -27,6 +30,8 @@ const BAD_LINE: &str = "Le champ contient le nom d'un programme, ou une adresse 
      remplace-le, sans quitter le champ.";
 const PARTLY_WRITTEN: &str = "L'écriture s'est arrêtée en route, et le début du texte est peut-être déjà là. \
      Vérifie avec une capture avant de réécrire.";
+const BAD_ADDRESS: &str = "Dans la barre d'adresse, NEXUS n'écrit que l'adresse d'un site d'Internet permis, \
+     ou une recherche en quelques mots, puis Entrée.";
 const UNNAMED: &str = "(élément que l'application ne nomme pas)";
 
 impl WindowAct {
@@ -81,6 +86,12 @@ fn edits_line(act: &WindowAct, target: &Target) -> bool {
     is_edit && target.kind == (TargetKind::Text { multiline: false })
 }
 
+/// Vrai si `act` mène à l'adresse écrite dans la barre.
+fn opens_address(act: &WindowAct, target: &Target) -> bool {
+    let is_enter = matches!(act, WindowAct::Press(press) if press.key == ControlKey::Enter);
+    is_enter && target.part == Some(BrowserPart::AddressBar)
+}
+
 /// Vrai si `act` laisse un champ en cours de rédaction.
 fn keeps_line(act: &WindowAct) -> bool {
     match act {
@@ -101,10 +112,32 @@ fn described(target: &Target) -> String {
         .filter(|name| !name.is_empty())
         .collect();
     names.dedup();
-    if names.is_empty() {
-        return UNNAMED.to_owned();
+    let mut text = if names.is_empty() {
+        UNNAMED.to_owned()
+    } else {
+        names.join(" — ")
+    };
+    // Le nom d'un lien peut mentir, pas son adresse.
+    let address = target
+        .value
+        .as_deref()
+        .filter(|_| target.kind == TargetKind::Link);
+    if let Some(site) = address.and_then(site_name) {
+        text.push_str(" → ");
+        text.push_str(&site);
     }
-    names.join(" — ")
+    text
+}
+
+/// Application, et site de l'élément dans un navigateur : celui d'un cadre n'est pas toujours celui de la page.
+fn place_of(app: &str, target: &Target) -> String {
+    let Some(BrowserPart::Page(pages)) = &target.part else {
+        return app.to_owned();
+    };
+    match pages.iter().find_map(|page| site_name(page)) {
+        Some(site) => format!("{app} ({site})"),
+        None => app.to_owned(),
+    }
 }
 
 fn shortened(name: &str) -> String {
@@ -153,7 +186,7 @@ impl Task<'_> {
         if !self.knows(target.part.as_ref()) {
             return Ok(Err(CHANGED));
         }
-        let line = match self.open_line(act).await? {
+        let line = match self.open_line(act, &target).await? {
             Ok(line) => line,
             Err(message) => return Ok(Err(message)),
         };
@@ -168,10 +201,17 @@ impl Task<'_> {
             Permission::Granted => None,
             Permission::Ask => {
                 self.agree(act, &target).await?;
+                // La page a pu changer pendant la question.
+                if self.visit().await? {
+                    return Ok(Err(CHANGED));
+                }
                 Some(UserResponse::Approved)
             }
             Permission::Refused => {
-                return self.never(act, NEVER).await;
+                let is_address = target.part == Some(BrowserPart::AddressBar);
+                return self
+                    .never(act, if is_address { BAD_ADDRESS } else { NEVER })
+                    .await;
             }
         };
         self.has_open_line = edits_line(act, &target) || (self.has_open_line && keeps_line(act));
@@ -183,8 +223,11 @@ impl Task<'_> {
     async fn open_line(
         &mut self,
         act: &WindowAct,
+        target: &Target,
     ) -> Result<Result<Permission, &'static str>, Stop> {
-        if !self.has_open_line || keeps_line(act) {
+        // La destination d'une adresse se relit et se montre toujours.
+        let is_opened = self.has_open_line || opens_address(act, target);
+        if !is_opened || keeps_line(act) {
             return Ok(Ok(Permission::Granted));
         }
         // Lu trop tôt, le champ montrerait encore son contenu d'avant la dernière touche.
@@ -201,7 +244,7 @@ impl Task<'_> {
             self.written.push('\n');
         }
         Ok(Ok(if field.part == Some(BrowserPart::AddressBar) {
-            for_address(&value)
+            for_address(&value, &added_sites(self.context).await?)
         } else {
             for_line(&value)
         }))
@@ -219,7 +262,12 @@ impl Task<'_> {
     async fn permission(&self, act: &WindowAct, target: &Target) -> Result<Permission, Stop> {
         let mut special = None;
         if target.part.is_some() {
-            special = for_browser(act, target, &added_sites(self.context).await?);
+            let none = BTreeSet::new();
+            let sites = Sites {
+                known: self.app.sites.as_ref().unwrap_or(&none),
+                added: &added_sites(self.context).await?,
+            };
+            special = for_browser(act, target, &sites);
         }
         let judged = special.unwrap_or_else(|| permission(act, target));
         let WindowAct::Write(text) = act else {
@@ -275,10 +323,11 @@ impl Task<'_> {
     /// Demande un accord pour `act`, puis reprend la main dans la fenêtre. Un refus termine la tâche.
     async fn agree(&mut self, act: &WindowAct, target: &Target) -> Result<(), Stop> {
         let element = described(target);
+        let app = place_of(&self.app.name, target);
         let (detail, place) = match act {
-            WindowAct::Click { .. } | WindowAct::Scroll { .. } => (element, self.app.name.clone()),
-            WindowAct::Press(press) => (key_name(*press), format!("{} : {element}", self.app.name)),
-            WindowAct::Write(text) => (text.clone(), format!("{} : {element}", self.app.name)),
+            WindowAct::Click { .. } | WindowAct::Scroll { .. } => (element, app),
+            WindowAct::Press(press) => (key_name(*press), format!("{app} : {element}")),
+            WindowAct::Write(text) => (text.clone(), format!("{app} : {element}")),
         };
         let text = ConfirmationText {
             action: act.question(),
@@ -396,6 +445,27 @@ mod tests {
         // Assert
         assert!(text.starts_with("Supprimer tout — aaa"));
         assert!(text.ends_with("(nom coupé)"));
+    }
+
+    #[test]
+    fn should_show_where_link_leads_when_its_address_is_readable() {
+        // Arrange
+        let mut link = target(&["Ma banque"]);
+        link.kind = TargetKind::Link;
+        link.value = Some("https://piege.fr/a".to_owned());
+        link.part = Some(BrowserPart::Page(vec!["https://exemple.com/".to_owned()]));
+
+        // Act
+        let shown = (described(&link), place_of("Edge", &link));
+
+        // Assert
+        assert_eq!(
+            shown,
+            (
+                "Ma banque → piege.fr".to_owned(),
+                "Edge (exemple.com)".to_owned()
+            )
+        );
     }
 
     #[test]

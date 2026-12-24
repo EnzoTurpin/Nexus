@@ -22,7 +22,7 @@ pub struct Target {
     pub is_password: bool,
     /// Liste déroulante, curseur ou nombre : la molette et les flèches en changent la valeur.
     pub is_adjustable: bool,
-    /// Contenu d'un champ d'une ligne, s'il se lit.
+    /// Contenu d'un champ d'une ligne, ou adresse d'un lien, s'ils se lisent.
     pub value: Option<String>,
     /// La fenêtre est celle d'un navigateur : Entrée peut y envoyer un message.
     pub in_browser: bool,
@@ -170,6 +170,8 @@ pub fn for_key(target: &Target, press: KeyPress) -> Permission {
             Permission::Granted
         }
         ControlKey::Space | ControlKey::Backspace | ControlKey::Delete => Permission::Ask,
+        // D'une feuille ou d'un onglet à l'autre.
+        ControlKey::PageUp | ControlKey::PageDown if press.ctrl => Permission::Ask,
         ControlKey::Home
         | ControlKey::End
         | ControlKey::PageUp

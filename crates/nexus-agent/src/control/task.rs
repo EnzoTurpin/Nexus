@@ -201,7 +201,11 @@ impl<'a> Task<'a> {
         self.visit().await?;
         let site = self.app.sites.as_ref().map_or_else(String::new, |sites| {
             let sites: Vec<&str> = sites.iter().map(String::as_str).collect();
-            format!("Site affiché : {}\n", sites.join(", "))
+            if sites.is_empty() {
+                "Page affichée : nouvel onglet\n".to_owned()
+            } else {
+                format!("Site affiché : {}\n", sites.join(", "))
+            }
         });
         let goal = format!(
             "Application : {}\n{site}Tâche : {}",
