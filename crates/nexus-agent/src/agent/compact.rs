@@ -21,7 +21,10 @@ use crate::events::{RestartReason, TurnEvent, TurnOutcome, emit};
 pub(super) fn needs_compaction(outcome: TurnOutcome, state: &TurnState, threshold: u64) -> bool {
     let settled = matches!(
         outcome,
-        TurnOutcome::Completed | TurnOutcome::Truncated | TurnOutcome::ToolLimitReached
+        TurnOutcome::Completed
+            | TurnOutcome::Truncated
+            | TurnOutcome::ToolLimitReached
+            | TurnOutcome::TaskCapReached
     );
     settled && state.last_context_tokens() >= threshold
 }

@@ -30,14 +30,17 @@ pub(crate) struct SideRequests {
     pub(crate) monthly_budget: Option<MicroUsd>,
     /// Plafond de la routine en cours, s'il y en a une.
     pub(crate) cap: Option<SpendCap>,
+    /// Plafond de la tâche suivie par un plan, s'il y en a une.
+    pub(crate) task_cap: Option<SpendCap>,
     /// Arrêt d'urgence.
     pub(crate) cancel: CancellationToken,
 }
 
 impl SideRequests {
-    /// Refuse une requête quand le budget du mois ou le plafond de la routine est épuisé.
+    /// Refuse une requête quand le budget du mois, le plafond de la routine ou celui de la tâche est épuisé.
     pub(crate) async fn check_budget(&self) -> Result<(), AgentError> {
         if is_spent(&self.store, self.cap).await?
+            || is_spent(&self.store, self.task_cap).await?
             || is_exhausted(&self.store, self.clock.now(), self.monthly_budget).await?
         {
             return Err(AgentError::BudgetExhausted);
