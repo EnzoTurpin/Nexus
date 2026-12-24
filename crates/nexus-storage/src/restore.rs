@@ -98,12 +98,14 @@ fn migrate_copy(path: &Path) -> Result<(), StorageError> {
     prepare(&mut connection, MIGRATIONS)
 }
 
-/// Objets du schéma, sauf ceux que SQLite crée lui-même.
+/// Objets du schéma, sauf ceux que SQLite crée lui-même : ses index sans texte, ses tables et celles de
+/// la recherche. Un nom réservé ne suffit pas, il se falsifie.
 fn schema(connection: &Connection) -> Result<Vec<[String; 3]>, StorageError> {
     let mut statement = connection.prepare(
         "SELECT type, name, coalesce(sql, '') FROM sqlite_schema \
-         WHERE name NOT GLOB 'sqlite_*' \
-           AND NOT (type = 'table' AND name GLOB '*_fts_*') ORDER BY type, name",
+         WHERE NOT (type = 'index' AND sql IS NULL) AND NOT (type = 'table' \
+           AND (name IN ('sqlite_sequence', 'sqlite_stat1', 'sqlite_stat4') OR name GLOB '*_fts_*')) \
+         ORDER BY type, name",
     )?;
     let rows = statement.query_map([], |row| Ok([row.get(0)?, row.get(1)?, row.get(2)?]))?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -126,15 +128,23 @@ fn set_aside(database: &Path, now: Timestamp) -> Result<Option<PathBuf>, Storage
         }
         Err(error) => return Err(error),
     }
-    fs::copy(database, &aside)?;
-    settle(&aside)?;
+    keep_as_is(database, &aside)?;
     let journal = with_suffix(database, "-wal");
     if journal.exists() {
-        let kept = with_suffix(&aside, "-wal");
-        fs::copy(journal, &kept)?;
-        settle(&kept)?;
+        keep_as_is(&journal, &with_suffix(&aside, "-wal"))?;
     }
     Ok(None)
+}
+
+/// Copie un fichier sans le comprendre. S'il ne se lit plus, le disque lâche : il est renommé, ce qui ne
+/// demande pas de le lire.
+fn keep_as_is(file: &Path, kept: &Path) -> io::Result<()> {
+    if let Err(error) = fs::copy(file, kept) {
+        tracing::warn!(%error, "fichier abîmé illisible : renommé");
+        remove_if_present(kept)?;
+        fs::rename(file, kept)?;
+    }
+    settle(kept)
 }
 
 /// Remplace les permissions de la copie par celles d'aujourd'hui : restaurer ne rend pas un dossier ou
