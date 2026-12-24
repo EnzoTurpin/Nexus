@@ -20,7 +20,8 @@ dit pas d'avance ce qu'il déclenche.
   application en fait partie.
 - **D3. Applications choisies.** Chaque profil coche les applications où NEXUS peut agir ; la liste est vide au
   départ et le PIN est redemandé. Ne peuvent pas être cochés : terminaux et interpréteurs, gestionnaires de mots
-  de passe connus, réglages et sécurité de Windows, jeux, NEXUS. Une fenêtre lancée en administrateur est hors
+  de passe connus, réglages et sécurité de Windows, jeux, NEXUS, et les raccourcis avec options, qui
+  ouvriraient tout leur programme. Une fenêtre lancée en administrateur est hors
   de portée : Windows le refuse.
 - **D4. Arrêt.** Ctrl+Alt+Échap, le bouton du bandeau, un geste de l'utilisateur à la souris ou au clavier, ou
   Windows verrouillé arrêtent la tâche avant l'action suivante. Les touches et boutons enfoncés sont relâchés.
@@ -51,6 +52,8 @@ dit pas d'avance ce qu'il déclenche.
 
 - D6 n'est pas une garantie : une application peut mal nommer ses boutons, ou mentir. D1, D2, D3 et D7 limitent
   ce qu'une erreur peut toucher.
+- La liste des terminaux, jeux et gestionnaires de mots de passe écartés n'est pas complète : la vraie limite est
+  ce que le profil coche. Une application qui n'est plus proposée perd son autorisation.
 - Une banque absente de la liste n'est arrêtée que par l'accord sur le site.
 - Les applications qui n'exposent pas leurs boutons à Windows demanderont un accord à presque chaque clic.
 - L'utilisateur ne peut pas se servir de son PC pendant une tâche : y toucher l'arrête.

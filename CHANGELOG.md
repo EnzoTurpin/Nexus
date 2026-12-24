@@ -74,6 +74,9 @@ Les évolutions notables de NEXUS sont consignées ici, au format
   part sur le PC. Après un regard, agir ou chercher sur le web demande un accord. La capacité est décochée au
   départ ; un regard coûte environ trois centimes, comptés dans le budget. La base du profil passe en
   version 11. Nouvelle dépendance directe : la crate `png`.
+- Réglages « Clavier et souris » : chaque profil choisit, PIN redemandé, les applications où NEXUS pourra cliquer
+  et écrire. Aucune au départ, et sans effet pour l'instant : la capacité arrive ensuite. La base du profil passe
+  en version 12.
 
 ### Changed
 - Nouvel habillage de l'interface, dans l'esprit de JARVIS : fond presque noir, lumière cyan, ambre pour
