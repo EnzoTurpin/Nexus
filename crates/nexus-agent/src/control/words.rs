@@ -72,7 +72,13 @@ pub(super) fn names_program(names: &[String]) -> bool {
 pub(super) fn names_clipboard(names: &[String]) -> bool {
     names.iter().any(|name| {
         let words: Vec<String> = words(name).take(MAX_BUTTON_WORDS + 1).collect();
-        words.len() <= MAX_BUTTON_WORDS && words.iter().any(|word| holds(CLIPBOARD, word))
+        // Un nom long ne compte que par son premier mot : « Coller en conservant la mise en forme source ».
+        let judged = if words.len() > MAX_BUTTON_WORDS {
+            1
+        } else {
+            words.len()
+        };
+        words.iter().take(judged).any(|word| holds(CLIPBOARD, word))
     })
 }
 
@@ -288,6 +294,21 @@ mod tests {
 
         // Assert
         assert_eq!(found, [true, true, true, false, false]);
+    }
+
+    #[test]
+    fn should_recognise_clipboard_when_long_name_starts_with_it() {
+        // Arrange
+        let names = [
+            "Coller en conservant la mise en forme source",
+            "Un long texte qui parle de copier une image",
+        ];
+
+        // Act
+        let found = names.map(|name| names_clipboard(&[name.to_owned()]));
+
+        // Assert
+        assert_eq!(found, [true, false]);
     }
 
     #[test]

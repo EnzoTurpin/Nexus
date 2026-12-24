@@ -176,3 +176,20 @@ async fn should_show_whole_field_when_pieces_make_a_formula() {
     let shown = scene.confirmer.requests()[0].text.replaced.clone();
     assert!(shown.is_some_and(|text| text.ends_with(formula)));
 }
+
+#[tokio::test]
+async fn should_read_field_again_when_arrow_may_have_changed_it() {
+    // Arrange
+    let down = ("key", json!({ "text": "Down" }));
+    let scene = Scene::new(
+        line_holding("x.bat"),
+        ConfirmationAnswer::Approved,
+        vec![asking(&[down, tab()]), done()],
+    );
+
+    // Act
+    scene.run().await.expect("tâche finie");
+
+    // Assert
+    assert_eq!(scene.results(1)[1]["is_error"], true);
+}
