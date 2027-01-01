@@ -15,7 +15,7 @@ auto-launch = "=0.6.1"
 # Les crates en 0.x sont épinglées à leur version exacte (CLAUDE.md).
 # SDK officiel de l'API Claude (ADR-0002), avec rustls seulement : sans journalisation `log` ni
 # Managed Agents.
-anthropic = { version = "=0.2.0", default-features = false, features = ["rustls"] }
+anthropic = { version = "=0.5.0", default-features = false, features = ["rustls"] }
 argon2 = "=0.6.0"
 # Capture du micro (ADR-0020), par l'API audio de Windows (WASAPI).
 cpal = "=0.18.2"
