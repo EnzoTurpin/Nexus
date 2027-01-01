@@ -62,7 +62,7 @@ tracing = "0.1.45"
 tracing-appender = "0.2.6"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 windows = { version = "0.62.2", features = ["Data_Xml_Dom", "UI_Notifications"] }
-windows-core = "0.62.2"
+windows-core = "0.101.0"
 windows-native-keyring-store = "1.1.0"
 # Enveloppe des documents Word : décompression en mémoire seulement, sans chiffrement ni extraction.
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
