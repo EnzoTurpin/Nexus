@@ -36,7 +36,7 @@ nexus-windows = { path = "crates/nexus-windows" }
 # Image de l'écran, encodée sans perte (ADR-0022) ; déjà présente par tauri.
 png = "=0.18.1"
 # Contenu XML des documents Word.
-quick-xml = "=0.42.0"
+quick-xml = "=0.43.0"
 # Téléchargement des modèles de voix (ADR-0020) ; même version que celle du SDK anthropic.
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "stream"] }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
